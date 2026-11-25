@@ -16,8 +16,7 @@
  */
 import { Any2orcaError, type Any2orcaErrorCode } from "./errors.js";
 import type { Inspection } from "./inspect.js";
-import type { FilamentComplianceMode } from "./engine/filamentComplianceNames.js";
-import type { ProfileSummary, SlicerRelease } from "./profiles.js";
+import type { ProfileListing } from "./profileListing.js";
 import type { ConvertReport, ConvertStage, ProfileChoice } from "./project.js";
 import type { DiffOptions, SettingsDiff } from "./diff/diffSettings.js";
 import type { ExtractedPreset, Preset, ResolvedPreset } from "./presets/preset.js";
@@ -57,23 +56,6 @@ export interface WorkerProject {
 
 /** One side of a settings diff: an open project (with the name to show for it), Snapmaker's stock profile by id, or a preset as it converts. */
 export type DiffSide = { project: WorkerProject; label: string } | { stock: string } | { preset: Preset };
-
-export interface ProfileListing {
-  profiles: ProfileSummary[];
-  /** The catalog's version, e.g. "0.1.0". */
-  dataVersion: string;
-  /** The Snapmaker Orca release these profiles are for. */
-  slicer: { name: string; version: string };
-  defaultProfileId: string;
-  /** Every Snapmaker Orca release the catalog holds, newest (the default) first: for a version picker. */
-  releases: SlicerRelease[];
-  /**
-   * The nozzle sizes each filament naming option has presets of its own for, in this release, lowest first: for
-   * example `polymaker: ["0.4"]`, so a UI can gray an option out on the other sizes and say why. The same as
-   * `filamentModeNozzleSizes` gives on a page that holds the catalog. Absent when the catalog has no filament names.
-   */
-  filamentModes?: Partial<Record<FilamentComplianceMode, string[]>>;
-}
 
 export interface ConverterWorker {
   /**
@@ -237,6 +219,7 @@ function releaseField(release: WorkerReleaseOption | undefined): { release?: Wor
 }
 
 export type { WorkerConvertOptions, WorkerReleaseOption } from "./workerProtocol.js";
+export type { ProfileListing } from "./profileListing.js";
 export type { FilamentComplianceMode } from "./engine/filamentComplianceNames.js";
 export type { SlicerRelease } from "./profiles.js";
 export type { DiffOptions, SettingsDiff } from "./diff/diffSettings.js";

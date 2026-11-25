@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { unzipSync, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { STAMP_PATH } from "./stamp.js";
-import { PROFILES_DATA_DIR, readFixture } from "./test-helpers.js";
+import { profileListing } from "./profileListing.js";
+import { loadCatalog } from "./profiles.js";
+import { PROFILES_DATA_DIR, readFixture, testProfileSource } from "./test-helpers.js";
 import { createConverterWorker, type WorkerLike } from "./worker.js";
 
 /**
@@ -96,6 +98,13 @@ describe("createConverterWorker", () => {
       expect(listing.filamentModes?.polymaker, version).toEqual(["0.4"]);
       expect(listing.filamentModes?.snapmaker, version).toEqual(["0.2", "0.4", "0.6", "0.8"]);
       expect(listing.filamentModes?.generic, version).toEqual(["0.2", "0.4", "0.6", "0.8"]);
+    }
+  });
+
+  it("sends the listing profileListing() builds from the same catalog, for each release and with a nozzle size", async () => {
+    const top = await loadCatalog(testProfileSource());
+    for (const filter of [undefined, { nozzleDiameter: "0.6" }, ...top.releases().map((r) => ({ snapmakerOrcaVersion: r.version }))]) {
+      expect(await converter.listProfiles(filter), JSON.stringify(filter)).toEqual(await profileListing(top, filter));
     }
   });
 

@@ -885,6 +885,25 @@ export interface ProfileIndexSource {
 }
 
 // @public
+export interface ProfileListing {
+    dataVersion: string;
+    defaultProfileId: string;
+    filamentModes?: Partial<Record<FilamentComplianceMode, string[]>>;
+    profiles: ProfileSummary[];
+    releases: SlicerRelease[];
+    slicer: {
+        name: string;
+        version: string;
+    };
+}
+
+// @public
+export function profileListing(source: ProfileSource | ProfileCatalog, filter?: {
+    nozzleDiameter?: string;
+    snapmakerOrcaVersion?: string;
+}): Promise<ProfileListing>;
+
+// @public
 export interface ProfileMatch {
     // (undocumented)
     exact: boolean;

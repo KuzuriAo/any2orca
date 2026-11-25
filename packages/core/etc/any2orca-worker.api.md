@@ -91,15 +91,12 @@ export interface PresetChange {
     yours: string;
 }
 
-// @public (undocumented)
+// @public
 export interface ProfileListing {
     dataVersion: string;
-    // (undocumented)
     defaultProfileId: string;
     filamentModes?: Partial<Record<FilamentComplianceMode, string[]>>;
     // Warning: (ae-forgotten-export) The symbol "ProfileSummary" needs to be exported by the entry point worker.d.ts
-    //
-    // (undocumented)
     profiles: ProfileSummary[];
     releases: SlicerRelease[];
     slicer: {
@@ -213,8 +210,8 @@ export type WorkerReleaseOption = {
 
 // Warnings were encountered during analysis:
 //
-// dist/worker.d.ts:38:9 - (ae-forgotten-export) The symbol "ConvertStage" needs to be exported by the entry point worker.d.ts
-// dist/worker.d.ts:83:9 - (ae-forgotten-export) The symbol "Inspection" needs to be exported by the entry point worker.d.ts
+// dist/worker.d.ts:37:9 - (ae-forgotten-export) The symbol "ConvertStage" needs to be exported by the entry point worker.d.ts
+// dist/worker.d.ts:63:9 - (ae-forgotten-export) The symbol "Inspection" needs to be exported by the entry point worker.d.ts
 
 // (No @packageDocumentation comment for this package)
 

@@ -1,0 +1,18 @@
+{
+  "name": "@any2orca/example-profile-listing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The listing a settings page gets from the worker, built from the catalog with no worker running: a page's filament choices per nozzle size, unit-tested on the real listing.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node listing.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "any2orca": "0.18.2"
+  },
+  "devDependencies": {
+    "any2orca-profiles": "0.6.0"
+  }
+}

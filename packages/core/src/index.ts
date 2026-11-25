@@ -40,6 +40,9 @@ export type {
   SlicerRelease,
 } from "./profiles.js";
 
+export { profileListing } from "./profileListing.js";
+export type { ProfileListing } from "./profileListing.js";
+
 export { FILAMENT_COMPLIANCE_MODES, filamentModeHasPresets, filamentModeNozzleSizes, matchFilamentBrand, resolveFilamentName } from "./engine/filamentComplianceNames.js";
 export type {
   FilamentBrand,
