@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { LARGE_PROJECT_BYTES, filamentModeHasPresets, filamentNotes, type ConvertNote, type Shifts, type Inspection, type PlateFilaments, type SwapPlan, type WhatChanged, type ProfileCatalog } from "any2orca";
-  import { mergeReportLayerNotes, resolveWarningEntries } from "../warningFilaments";
+  import { hasUnmarkedPrintSettingsNote, mergeReportLayerNotes, resolveWarningEntries } from "../warningFilaments";
   import { zipSync } from "fflate";
   import { onDestroy, untrack } from "svelte";
   import { getConverter, isHighFlowSupported, isHardenedNozzleSupported, fetchProfileCatalog, matchOpenedProject, type WorkerProject } from "../api";
@@ -25,6 +25,8 @@
   import SnapmakerOrcaVersionSelector from "./SnapmakerOrcaVersionSelector.svelte";
   import { snapmakerOrcaReleaseStore } from "../snapmakerOrcaReleaseState.svelte";
   import { hardenedNozzleStore } from "../hardenedNozzleState.svelte";
+  import { printSettingsStore } from "../printSettingsState.svelte";
+  import PrintSettingsToggle from "./PrintSettingsToggle.svelte";
   import { nozzleSizeStore } from "../nozzleSizeState.svelte";
   import StampToggle from "./StampToggle.svelte";
   import PlateVisualizer from "./PlateVisualizer.svelte";
@@ -520,6 +522,7 @@
       item.selectedProfileId,
       item.selectedPresetName ?? globalPresetName,
       hardenedNozzleStore.enabled,
+      printSettingsStore.enabled,
       highFlowStore.installed,
       highFlowStore.toolheads,
       item.filamentComplianceMode,
@@ -596,6 +599,7 @@
           ...(item.filamentComplianceMode ? { filamentComplianceMode: item.filamentComplianceMode } : {}),
           ...(sendHighFlow ? { highFlowHotends: sendHighFlow } : {}),
           hardenedNozzles: hardenedNozzleStore.enabled,
+          printSettings: printSettingsStore.mode,
           stamp: stampStore.enabled,
           preset: Boolean(activePresetObj),
           ...(item.aboveStockChoices ? { aboveStock: { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } } : {}),
@@ -612,6 +616,7 @@
           filamentComplianceMode: item.filamentComplianceMode || undefined,
           highFlowHotends: sendHighFlow,
           hardenedNozzles: hardenedNozzleStore.enabled ? true : undefined,
+          printSettings: printSettingsStore.mode,
           stamp: stampStore.enabled ? undefined : false,
           explain: true,
           aboveStock: item.aboveStockChoices ? { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } : undefined,
@@ -764,6 +769,7 @@
       ...(item.filamentComplianceMode ? { filamentComplianceMode: item.filamentComplianceMode } : {}),
       ...(sendHighFlow ? { highFlowHotends: sendHighFlow } : {}),
       hardenedNozzles: hardenedNozzleStore.enabled,
+          printSettings: printSettingsStore.mode,
       stamp: stampStore.enabled,
       preset: Boolean(activePresetObj),
       ...(item.aboveStockChoices ? { aboveStock: { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } } : {}),
@@ -780,6 +786,7 @@
         filamentComplianceMode: item.filamentComplianceMode || undefined,
         highFlowHotends: sendHighFlow,
         hardenedNozzles: hardenedNozzleStore.enabled ? true : undefined,
+          printSettings: printSettingsStore.mode,
         stamp: stampStore.enabled ? undefined : false,
         explain: true,
         aboveStock: item.aboveStockChoices ? { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } : undefined,
@@ -918,6 +925,9 @@
         compact={false}
       />
     {/if}
+    <PrintSettingsToggle
+      compact={false}
+    />
     <StampToggle
       compact={false}
     />
@@ -1150,6 +1160,17 @@
                       </li>
                     {/each}
                   </ul>
+                  {#if hasUnmarkedPrintSettingsNote(item.notes) && !printSettingsStore.enabled}
+                    <div class="batch-note-action" data-testid={`batch-print-settings-action-${index}`}>
+                      <button
+                        type="button"
+                        class="btn-secondary btn-sm"
+                        onclick={() => printSettingsStore.setEnabled(true)}
+                      >
+                        Turn on "Keep this file's print settings"
+                      </button>
+                    </div>
+                  {/if}
                 </div>
               {/if}
               <!-- What Changed Panel -->
@@ -1810,4 +1831,13 @@
 
 
 
+  .batch-warning-text {
+    overflow-wrap: anywhere;
+  }
+
+  .batch-note-action {
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-subtle);
+  }
 </style>

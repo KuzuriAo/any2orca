@@ -5,6 +5,7 @@
   import { fetchProfileCatalog } from "../api";
   import { snapmakerOrcaReleaseStore } from "../snapmakerOrcaReleaseState.svelte";
   import { nozzleSizeStore } from "../nozzleSizeState.svelte";
+  import { printSettingsStore } from "../printSettingsState.svelte";
   import { availableLayerHeights, findLayersOutsideLimits, nearestSupportedLayerHeight } from "../layerHeight";
   import StatusBanner from "./StatusBanner.svelte";
   import PlateVisualizer from "./PlateVisualizer.svelte";
@@ -97,6 +98,7 @@
     onSelectFilamentSlot={onSelectFilamentSlot}
     suggestedLayerHeight={suggestedLayerHeight}
     onSelectLayerHeight={onSelectLayerHeight}
+    onKeepFilePrintSettings={() => printSettingsStore.setEnabled(true)}
   />
 
   {#if pendingManifest}

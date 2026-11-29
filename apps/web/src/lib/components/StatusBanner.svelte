@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import type { ConvertNote } from "any2orca";
-  import { resolveWarningEntries } from "../warningFilaments";
+  import { hasUnmarkedPrintSettingsNote, resolveWarningEntries } from "../warningFilaments";
   import { formatLayerHeightMm } from "../layerHeight";
   import CopyReportButton from "./CopyReportButton.svelte";
 
@@ -16,6 +16,7 @@
     onSelectFilamentSlot,
     suggestedLayerHeight = null,
     onSelectLayerHeight,
+    onKeepFilePrintSettings,
   }: {
     errorMessage: string | null;
     errorCode: string | null;
@@ -28,11 +29,13 @@
     onSelectFilamentSlot?: (slot: number) => void;
     suggestedLayerHeight?: number | null;
     onSelectLayerHeight?: (height: number | null) => void;
+    onKeepFilePrintSettings?: () => void;
   } = $props();
 
   let showWarnings = $state(true);
 
   const warningEntries = $derived(resolveWarningEntries(warnings, notes, filaments));
+  const showKeepPrintSettingsAction = $derived(Boolean(onKeepFilePrintSettings) && hasUnmarkedPrintSettingsNote(notes));
 </script>
 
 {#if errorMessage}
@@ -129,6 +132,18 @@
             onclick={() => onSelectLayerHeight(suggestedLayerHeight)}
           >
             Use {formatLayerHeightMm(suggestedLayerHeight)} for every layer
+          </button>
+        </div>
+      {/if}
+      {#if showKeepPrintSettingsAction && onKeepFilePrintSettings}
+        <div class="warning-layer-action" data-testid="print-settings-banner-action">
+          <button
+            type="button"
+            class="warning-layer-btn"
+            data-testid="enable-file-print-settings"
+            onclick={onKeepFilePrintSettings}
+          >
+            Turn on "Keep this file's print settings"
           </button>
         </div>
       {/if}
@@ -261,6 +276,7 @@
 
   .warning-item {
     line-height: 1.45;
+    overflow-wrap: anywhere;
   }
 
   .warning-filaments {

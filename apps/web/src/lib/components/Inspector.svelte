@@ -7,6 +7,7 @@
   import HighFlowHotendToggle from "./HighFlowHotendToggle.svelte";
   import FilamentSwatches from "./FilamentSwatches.svelte";
   import StampToggle from "./StampToggle.svelte";
+  import PrintSettingsToggle from "./PrintSettingsToggle.svelte";
   import HardenedNozzleToggle from "./HardenedNozzleToggle.svelte";
   import NozzleSizeSelector from "./NozzleSizeSelector.svelte";
   import LayerHeightSelector from "./LayerHeightSelector.svelte";
@@ -214,6 +215,11 @@
           polymakerSupported={polymakerSupported}
           compact={true}
         />
+      </section>
+
+      <!-- Section 3b: Print Settings Option -->
+      <section class="inspector-group" aria-label="Print settings option">
+        <PrintSettingsToggle compact={true} />
       </section>
 
       <!-- Section 4: Version Note Option -->

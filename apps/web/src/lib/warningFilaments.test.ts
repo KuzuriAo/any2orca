@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { extractMentionedSlots, mergeReportLayerNotes, resolveWarningEntries } from "./warningFilaments";
+import { extractMentionedSlots, hasUnmarkedPrintSettingsNote, mergeReportLayerNotes, resolveWarningEntries } from "./warningFilaments";
 import { NEUTRAL_SWATCH } from "./plateFilaments";
 
 describe("extractMentionedSlots", () => {
@@ -161,5 +161,33 @@ describe("mergeReportLayerNotes", () => {
     const warnings = ["The project has layers as thin as 0.1 mm"];
     const notes = [{ topic: "layers", text: "The project has layers as thin as 0.1 mm." }];
     assert.deepEqual(mergeReportLayerNotes(warnings, notes), warnings);
+  });
+});
+
+describe("hasUnmarkedPrintSettingsNote", () => {
+  it("returns true only for a settings note starting with the unmarked-settings prefix", () => {
+    assert.equal(hasUnmarkedPrintSettingsNote(null), false);
+    assert.equal(hasUnmarkedPrintSettingsNote([]), false);
+    assert.equal(
+      hasUnmarkedPrintSettingsNote([
+        { topic: "layers", text: "This file marks none of its print settings as changed." },
+      ]),
+      false,
+    );
+    assert.equal(
+      hasUnmarkedPrintSettingsNote([
+        { topic: "settings", text: "Kept 19 of this file's print settings that weren't marked as changed." },
+      ]),
+      false,
+    );
+    assert.equal(
+      hasUnmarkedPrintSettingsNote([
+        {
+          topic: "settings",
+          text: "This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them.",
+        },
+      ]),
+      true,
+    );
   });
 });
