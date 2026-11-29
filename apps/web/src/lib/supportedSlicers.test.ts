@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 
 const VENDORS: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   { name: "Bambu", pattern: /\bBambu\b/ },
+  { name: "OrcaSlicer", pattern: /\bOrcaSlicer\b/ },
   { name: "Creality", pattern: /\bCreality\b/ },
   { name: "Anycubic", pattern: /\bAnycubic\b/ },
   { name: "ELEGOO", pattern: /\b(?:ELEGOO|ElegooSlicer)\b/ },
@@ -42,10 +43,10 @@ function webCopyFiles(): string[] {
 function listsOf(text: string): string[] {
   return text
     .split("\n")
-    .filter((line) => VENDORS.filter((v) => v.pattern.test(line)).length >= 4);
+    .filter((line) => !line.includes("printer maker") && VENDORS.filter((v) => v.pattern.test(line)).length >= 4);
 }
 
-describe("every list of supported slicers in apps/web names all seven vendors", () => {
+describe("every list of supported slicers in apps/web names all eight vendors", () => {
   it("in index.html, faq.ts, and all other web copy files", (ctx) => {
     const files = webCopyFiles();
     if (files.length === 0) {

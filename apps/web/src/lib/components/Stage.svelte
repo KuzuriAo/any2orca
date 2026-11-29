@@ -5,6 +5,7 @@
   import { fetchProfileCatalog } from "../api";
   import { snapmakerOrcaReleaseStore } from "../snapmakerOrcaReleaseState.svelte";
   import { nozzleSizeStore } from "../nozzleSizeState.svelte";
+  import { printSettingsStore } from "../printSettingsState.svelte";
   import { availableLayerHeights, findLayersOutsideLimits, nearestSupportedLayerHeight } from "../layerHeight";
   import StatusBanner from "./StatusBanner.svelte";
   import PlateVisualizer from "./PlateVisualizer.svelte";
@@ -97,6 +98,7 @@
     onSelectFilamentSlot={onSelectFilamentSlot}
     suggestedLayerHeight={suggestedLayerHeight}
     onSelectLayerHeight={onSelectLayerHeight}
+    onKeepFilePrintSettings={() => printSettingsStore.setEnabled(true)}
   />
 
   {#if pendingManifest}
@@ -221,7 +223,7 @@
             {isDragging ? "Release 3MF onto Build Plate" : "Drop your .3mf project here"}
           </h2>
           <p class="drop-subline">
-            Translates Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer projects for Snapmaker U1 with zero uploads. Your files never leave your device.
+            Translates Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer projects for Snapmaker U1 with zero uploads. Your files never leave your device.
           </p>
 
           <div class="drop-cta-row">

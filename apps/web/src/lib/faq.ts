@@ -85,17 +85,18 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
       id: "what-any-covers",
       group: "Getting started",
       question: 'What does the "any" in any2orca cover?',
-      answerHtml: `<p>It covers seven slicers: <strong>Bambu Studio</strong> and the slicers built from it, <strong>Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio</strong>, and <strong>PrusaSlicer</strong>, which has a project format of its own. Those seven are what any2orca converts today, each tested on a project saved by that slicer.</p>
-        <p>Projects that other slicers built on Bambu Studio save in its format are read the same way, but they aren't tested. Found another slicer whose projects convert, or one whose projects don't? <a href="https://github.com/KuzuriAo/any2orca/issues/new?template=other_slicer.yml" target="_blank" rel="noopener noreferrer">Report it on GitHub</a>. A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, isn't converted: any2orca refuses it with a message and changes nothing. A 3MF that holds only the model, such as one saved by a CAD or modeling app, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile.</p>`,
+      answerHtml: `<p>It covers eight slicers: <strong>Bambu Studio</strong> and the slicers built from it, <strong>OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio</strong>, and <strong>PrusaSlicer</strong>, which has a project format of its own. Those eight are what any2orca converts today, each tested on a project saved by that slicer.</p>
+        <p>Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested. Found another slicer whose projects convert, or one whose projects don't? <a href="https://github.com/KuzuriAo/any2orca/issues/new?template=other_slicer.yml" target="_blank" rel="noopener noreferrer">Report it on GitHub</a>. A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, isn't converted: any2orca refuses it with a message and changes nothing. A 3MF that holds only the model, such as one saved by a CAD or modeling app, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile.</p>`,
     },
     {
       id: "supported-slicers",
       group: "Getting started",
       question: "Can I convert projects from slicers other than Bambu Studio?",
-      answerHtml: `<p>Projects saved by Bambu Studio, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio convert; they share one project format. Projects saved by PrusaSlicer convert too: its settings are translated to Snapmaker Orca's, an object's parts keep their filaments, painting is kept, a color change at a height becomes a pause (the U1 stops there for the swap), and variable layer heights are kept. A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile.</p>
+      answerHtml: `<p>Projects saved by Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio convert; they share one project format. Projects saved by PrusaSlicer convert too: its settings are translated to Snapmaker Orca's, an object's parts keep their filaments, painting is kept, a color change at a height becomes a pause (the U1 stops there for the swap), and variable layer heights are kept. A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile.</p>
         <p><strong>Why this works:</strong> Modern slicers share the same underlying project archive structure and multi-plate configuration layout:</p>
         <ul>
           <li><strong>Bambu Lab:</strong> Bambu Studio & MakerWorld (X1C, P1S, P2S, H2C, H2D, A1, A1 Mini series <code>.3mf</code>).</li>
+          <li><strong>OrcaSlicer:</strong> OrcaSlicer itself (Bambu Lab, Sovol and any other printer it has a profile for, <code>.3mf</code>).</li>
           <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series <code>.3mf</code>).</li>
           <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series <code>.3mf</code>).</li>
           <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>).</li>
@@ -109,7 +110,7 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
       id: "convert-bambu-3mf-to-u1",
       group: "Getting started",
       question: "Can I convert a Bambu 3MF to U1?",
-      answerHtml: `<p><strong>Yes:</strong> drag any Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or Prusa <code>.3mf</code> file into any2orca and it converts directly to U1 (Snapmaker U1) format in your browser, with no upload.</p>
+      answerHtml: `<p><strong>Yes:</strong> drag any Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or Prusa <code>.3mf</code> file into any2orca and it converts directly to U1 (Snapmaker U1) format in your browser, with no upload.</p>
         <p>The conversion preserves your filament assignments, painted colors, and print settings while automatically adapting plate coordinates and clearance margins for the Snapmaker U1 build volume.</p>`,
     },
     {
@@ -178,6 +179,13 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
 
     // Group 3: If something looks different
     {
+      id: "resaved-lost-settings",
+      group: "If something looks different",
+      question: "My project was saved again in OrcaSlicer and lost its settings",
+      answerHtml: `<p>A project opened in another slicer and saved again can lose the marks that say which print settings its creator changed; OrcaSlicer does this to a Bambu Studio project. By default, any2orca uses Snapmaker's tuned values for unmarked settings and lists what was replaced in the conversion notes.</p>
+        <p>Turn on <strong>Keep this file's print settings</strong> in the sidebar (or use the button beside the note) to keep the file's own walls, shells, infill, seams, supports and similar choices. Speeds and accelerations stay at the U1's values and limits either way.</p>`,
+    },
+    {
       id: "print-fidelity",
       group: "If something looks different",
       question: "Are multi-color painted meshes and custom slicer settings preserved?",
@@ -239,7 +247,7 @@ export function generateCrawlerFallback(
 ): string {
   const intro = `<header>
         <h1>any2orca — Bambu Studio &amp; PrusaSlicer 3MF to Snapmaker U1</h1>
-        <p>any2orca converts Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects for the Snapmaker U1, entirely in your browser. Multi-color painting, supports and the creator's print settings are kept, and your files are never uploaded.</p>
+        <p>any2orca converts Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects for the Snapmaker U1, entirely in your browser. Multi-color painting, supports and the creator's print settings are kept, and your files are never uploaded.</p>
       </header>`;
 
   const starterItemsHtml = faqItems
@@ -278,7 +286,7 @@ export function generateFaqPageCrawlerFallback(
 ): string {
   const intro = `<header>
         <h1>Frequently Asked Questions — any2orca</h1>
-        <p>Answers on converting Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects for the Snapmaker U1 in your browser.</p>
+        <p>Answers on converting Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects for the Snapmaker U1 in your browser.</p>
         <p><a href="/">Back to converter</a></p>
       </header>`;
 

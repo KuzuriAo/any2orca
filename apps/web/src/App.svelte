@@ -12,6 +12,7 @@
   import { highFlowStore } from "./lib/highFlowState.svelte";
   import { stampStore } from "./lib/stampState.svelte";
   import { hardenedNozzleStore } from "./lib/hardenedNozzleState.svelte";
+  import { printSettingsStore } from "./lib/printSettingsState.svelte";
   import { nozzleSizeStore } from "./lib/nozzleSizeState.svelte";
   import { snapmakerOrcaReleaseStore } from "./lib/snapmakerOrcaReleaseState.svelte";
   import { loadedFilesStore } from "./lib/loadedFilesState.svelte";
@@ -437,7 +438,7 @@
       convState.stage = "error";
       const errObj = err as { code?: string; message?: string };
       convState.errorCode = errObj.code || "invalid_file";
-      convState.errorMessage = errObj.message || "Failed to parse 3MF file. Ensure it is a valid Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or PrusaSlicer project.";
+      convState.errorMessage = errObj.message || "Failed to parse 3MF file. Ensure it is a valid Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or PrusaSlicer project.";
       void setProblemReport({ error: err, stage: "opening" });
     }
   }
@@ -493,6 +494,7 @@
       highFlowStore.installed,
       highFlowStore.toolheads,
       convState.filamentComplianceMode,
+      printSettingsStore.enabled,
       stampStore.enabled,
     ]);
   }
@@ -601,6 +603,7 @@
         ...(convState.filamentComplianceMode ? { filamentComplianceMode: convState.filamentComplianceMode } : {}),
         ...(sendHighFlow ? { highFlowHotends: sendHighFlow } : {}),
         hardenedNozzles: hardenedNozzleStore.enabled,
+        printSettings: printSettingsStore.mode,
         stamp: stampStore.enabled,
         preset: Boolean(selectedPresetObj),
         ...(convState.aboveStockChoices ? { aboveStock: { keep: [...convState.aboveStockChoices.keep], stock: [...convState.aboveStockChoices.stock] } } : {}),
@@ -618,6 +621,7 @@
         highFlowHotends: sendHighFlow,
         hardenedNozzles: hardenedNozzleStore.enabled ? true : undefined,
         filamentComplianceMode: convState.filamentComplianceMode || undefined,
+        printSettings: printSettingsStore.mode,
         stamp: stampStore.enabled ? undefined : false,
         explain: true,
         aboveStock: convState.aboveStockChoices ? { keep: [...convState.aboveStockChoices.keep], stock: [...convState.aboveStockChoices.stock] } : undefined,

@@ -190,6 +190,7 @@ test.describe("PrusaSlicer projects through the web app", { tag: "@appearance" }
     await expect(errorBanner).toContainText("SuperSlicer");
     for (const slicer of [
       "Bambu Studio",
+      "OrcaSlicer",
       "Creality Print",
       "Anycubic Slicer Next",
       "ElegooSlicer",
@@ -216,7 +217,7 @@ test.describe("PrusaSlicer projects through the web app", { tag: "@appearance" }
         // Verify updated FAQ answers on /faq
         await page.locator("#faq-question-convert-bambu-3mf-to-u1").click();
         await expect(
-          page.getByText("Drag any Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or Prusa"),
+          page.getByText("Drag any Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or Prusa"),
         ).toBeVisible();
 
         await page.locator("#faq-question-compliance-mode").click();

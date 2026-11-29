@@ -7,6 +7,7 @@ import { demoModel, file, openProject, removeSavePicker, SCHEMES, VIEWPORTS, wai
 const SWITCHES = [
   { testId: "high-flow-toggle", name: "Liber High Flow", on: false },
   { testId: "hardened-nozzle-toggle", name: "Hardened steel nozzles", on: false },
+  { testId: "print-settings-toggle", name: "Keep this file's print settings", on: false },
   { testId: "stamp-toggle", name: "Version note", on: true },
 ];
 
