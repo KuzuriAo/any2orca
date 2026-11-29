@@ -223,7 +223,7 @@
             {isDragging ? "Release 3MF onto Build Plate" : "Drop your .3mf project here"}
           </h2>
           <p class="drop-subline">
-            Translates Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer projects for Snapmaker U1 with zero uploads. Your files never leave your device.
+            Translates Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer projects for Snapmaker U1 with zero uploads. Your files never leave your device.
           </p>
 
           <div class="drop-cta-row">

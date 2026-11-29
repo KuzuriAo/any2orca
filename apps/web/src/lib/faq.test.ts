@@ -55,7 +55,7 @@ const PREVIOUS_18_IDS = [
 ] as const;
 
 describe("FAQ items and beacon sentence", () => {
-  it("every question has a group, an id and an answer; the three groups cover all 19 questions; no question has a badge; starter set is a subset; all previous ids preserved; 'All N' comes from the list", () => {
+  it("every question has a group, an id and an answer; the three groups cover all 20 questions; no question has a badge; starter set is a subset; all previous ids preserved; 'All N' comes from the list", () => {
     const all = getFaqItems(false);
     const starter = getStarterFaqItems(false);
     assert.deepEqual(FAQ_GROUPS, [
@@ -63,7 +63,7 @@ describe("FAQ items and beacon sentence", () => {
       "Options",
       "If something looks different",
     ]);
-    assert.equal(all.length, 19);
+    assert.equal(all.length, 20);
     assert.equal(starter.length, STARTER_FAQ_IDS.length);
 
     const seenIds = new Set<string>();
@@ -87,7 +87,7 @@ describe("FAQ items and beacon sentence", () => {
     // Group counts: Getting started (7), Options (7), If something looks different (5)
     assert.equal(all.filter((i) => i.group === "Getting started").length, 7);
     assert.equal(all.filter((i) => i.group === "Options").length, 7);
-    assert.equal(all.filter((i) => i.group === "If something looks different").length, 5);
+    assert.equal(all.filter((i) => i.group === "If something looks different").length, 6);
 
     for (const item of starter) {
       assert.ok(seenIds.has(item.id), `starter item ${item.id} must be in getFaqItems()`);
@@ -179,14 +179,14 @@ describe("FAQ items and beacon sentence", () => {
     }
   });
 
-  it("defines what the \"any\" in any2orca covers, with seven slicers in the first sentence, in getFaqItems, fallback, and faq/index.html", () => {
+  it("defines what the \"any\" in any2orca covers, with eight slicers in the first sentence, in getFaqItems, fallback, and faq/index.html", () => {
     const items = getFaqItems(false);
     const item = items.find((i) => i.id === "what-any-covers")!;
     assert.ok(item, "what-any-covers FAQ item should exist");
     assert.equal(item.question, 'What does the "any" in any2orca cover?');
     const firstSentence = item.answerHtml.split(".")[0];
-    assert.match(firstSentence, /seven slicers/i);
-    for (const slicer of ["Bambu Studio", "Creality Print", "Anycubic Slicer Next", "ElegooSlicer", "Flash Studio", "QIDI Studio", "PrusaSlicer"]) {
+    assert.match(firstSentence, /eight slicers/i);
+    for (const slicer of ["Bambu Studio", "OrcaSlicer", "Creality Print", "Anycubic Slicer Next", "ElegooSlicer", "Flash Studio", "QIDI Studio", "PrusaSlicer"]) {
       assert.ok(item.answerHtml.includes(slicer), slicer);
     }
     assert.ok(
@@ -297,15 +297,15 @@ describe("FAQ items and beacon sentence", () => {
     assert.ok(faqHtml.includes(expectedSentence));
   });
 
-  it("generateCrawlerFallback and generateFaqPageCrawlerFallback produce semantic fallbacks with h1 and no OrcaSlicer", () => {
+  it("generateCrawlerFallback and generateFaqPageCrawlerFallback produce semantic fallbacks with h1 and OrcaSlicer", () => {
     const items = getFaqItems(false);
     const starterItems = getStarterFaqItems(false);
     const homeFallback = generateCrawlerFallback(starterItems, false, items.length);
     assert.ok(homeFallback.includes("<h1>any2orca — Bambu Studio &amp; PrusaSlicer 3MF to Snapmaker U1</h1>"));
-    assert.ok(homeFallback.includes("any2orca converts Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects"));
+    assert.ok(homeFallback.includes("any2orca converts Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects"));
     assert.ok(homeFallback.includes("<h2>Common questions</h2>"));
     assert.ok(homeFallback.includes(`<a href="/faq">All ${items.length} questions →</a>`));
-    assert.ok(!homeFallback.includes("OrcaSlicer"));
+    assert.ok(homeFallback.includes("OrcaSlicer"));
     assert.ok(!homeFallback.includes("Snorca"));
 
     const faqFallback = generateFaqPageCrawlerFallback(items);
@@ -313,7 +313,7 @@ describe("FAQ items and beacon sentence", () => {
     assert.ok(faqFallback.includes("<li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>).</li>"));
     assert.ok(faqFallback.includes("<li><strong>Flashforge:</strong> Flash Studio (Creator 5 Pro <code>.3mf</code>).</li>"));
     assert.ok(faqFallback.includes("<li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>).</li>"));
-    assert.ok(!faqFallback.includes("OrcaSlicer"));
+    assert.ok(faqFallback.includes("OrcaSlicer"));
     assert.ok(!faqFallback.includes("Snorca"));
     assert.ok(faqFallback.includes("A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile."));
     assert.ok(faqFallback.includes('<a href="https://shop.snapmaker.com/products/liber-high-flow-hotend" target="_blank" rel="noopener noreferrer">Snapmaker Liber High Flow Hotend</a>'));
@@ -356,7 +356,7 @@ describe("index.html SEO metadata and structured data", () => {
   const indexHtml = fs.readFileSync(indexHtmlPath, "utf8");
 
   it("has new description across description, og:description, and twitter:description", () => {
-    const expectedDesc = "Convert Bambu Studio, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects for the Snapmaker U1. Painting, supports and print settings kept. No uploads, no account.";
+    const expectedDesc = "Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI and PrusaSlicer .3mf projects for the Snapmaker U1. Painting, supports and print settings kept. No uploads, no account.";
     assert.ok(indexHtml.includes(`content="${expectedDesc}"`));
     const descMatches = indexHtml.match(new RegExp(expectedDesc, "g"));
     assert.equal(descMatches?.length, 3, "description, og:description, and twitter:description match");
@@ -384,11 +384,11 @@ describe("index.html SEO metadata and structured data", () => {
     assert.ok(Array.isArray(parsed.featureList));
   });
 
-  it("contains no OrcaSlicer in index.html or faq/index.html head or crawler fallback", () => {
+  it("names OrcaSlicer and contains no Snorca in index.html or faq/index.html head or crawler fallback", () => {
     const faqHtml = fs.readFileSync(faqHtmlPath, "utf8");
-    assert.ok(!indexHtml.includes("OrcaSlicer"));
+    assert.ok(indexHtml.includes("OrcaSlicer"));
     assert.ok(!indexHtml.includes("Snorca"));
-    assert.ok(!faqHtml.includes("OrcaSlicer"));
+    assert.ok(faqHtml.includes("OrcaSlicer"));
     assert.ok(!faqHtml.includes("Snorca"));
     assert.ok(faqHtml.includes("<h1>Frequently Asked Questions — any2orca</h1>"));
     assert.ok(faqHtml.includes("A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile."));
