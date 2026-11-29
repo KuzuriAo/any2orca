@@ -114,6 +114,7 @@ export interface ConvertOptions {
     nozzle?: NozzleChoice;
     onProgress?: (stage: ConvertStage) => void;
     preset?: Preset;
+    printSettings?: PrintSettingsMode;
     profileId?: string;
     profiles: ProfileSource | ProfileCatalog;
     snapmakerOrcaVersion?: string;
@@ -415,6 +416,9 @@ export interface FilamentSwap {
 export type FilamentUse = KnownFilamentUse | (string & {});
 
 // @public
+export const FILE_PRINT_SETTING_KEYS: readonly string[];
+
+// @public
 export function formatWhatChanged(record: WhatChanged, options?: {
     cliHints?: boolean;
 }): string;
@@ -591,6 +595,7 @@ export interface OutputStamp {
         filamentComplianceMode: "generic" | "snapmaker" | "polymaker" | (string & {}) | null;
         preset?: OutputStampPreset;
         aboveStock?: OutputStampAboveStock;
+        printSettings?: "file" | (string & {});
     };
     // (undocumented)
     profileId: string;
@@ -721,6 +726,12 @@ export interface PresetFile {
 export type PresetValue = string | string[];
 
 // @public
+export const PRINT_SETTINGS_MODES: readonly ["changed", "file"];
+
+// @public
+export type PrintSettingsMode = (typeof PRINT_SETTINGS_MODES)[number];
+
+// @public
 export function problemReport(input: ProblemReportInput): string;
 
 // @public
@@ -747,6 +758,7 @@ export interface ProblemReportOptions {
     layerHeight?: number;
     nozzle?: string;
     preset?: boolean;
+    printSettings?: "changed" | "file";
     profileId?: string;
     snapmakerOrcaVersion?: string;
     stamp?: boolean;

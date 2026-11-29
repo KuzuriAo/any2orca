@@ -25,6 +25,7 @@ import { applyHighFlowHotends, resolveHighFlowSelection, type HighFlowTuning } f
 import { applyPresetChanges } from "./applyPresetChanges.js";
 import { ABOVE_STOCK_DEFAULTS, firstNumber, largestNumber, type ResolvedAboveStockChoice } from "./aboveStock.js";
 import { buildProjectSettings } from "./buildProjectSettings.js";
+import { filePrintSettingKeys, type PrintSettingsMode } from "./filePrintSettings.js";
 import { carrySourceLayerHeight } from "./carrySourceLayerHeight.js";
 import { computeShifts } from "./computeShifts.js";
 import { detectNozzleDiameter, sourceNozzleSizes } from "./detectNozzleDiameter.js";
@@ -100,6 +101,17 @@ export interface RunConvertPipelineOptions {
    * preset's calibration for its material at this size. Absent: no filament is treated that way.
    */
   targetNozzleDiameter?: string;
+  /**
+   * "file": take the creator's print settings from the file whether or not it marks them as changed
+   * (filePrintSettings.ts). Absent or "changed": only what the file marks as changed, as always.
+   */
+  printSettings?: PrintSettingsMode;
+}
+
+/** Whether every nozzle the source project uses is the size the file is converted for (unknown sizes: no). */
+function sameNozzleSize(projectSettings: JsonRecord, target: string | undefined): boolean {
+  const sizes = sourceNozzleSizes(projectSettings).sizes;
+  return target !== undefined && sizes.length > 0 && sizes.every((size) => Number(size) === Number(target));
 }
 
 export interface RunConvertPipelineResult {
@@ -351,7 +363,7 @@ export function runConvertPipeline(
   const useStock = options.aboveStock?.stock ?? new Set<string>();
   // Keeping the creator's acceleration or travel speed above stock: take it as it is, instead of only when lower.
   const keptHigher = [...keep].filter((key) => p.minComparisonKeys.has(key));
-  const { newSettings: mergedSettings, notCarried } = buildProjectSettings(
+  const { newSettings: mergedSettings, notCarried, keptFromFile: fileKept } = buildProjectSettings(
     p.baselineProjectSettings,
     request.projectSettings,
     filamentKeyArrays,
@@ -360,12 +372,19 @@ export function runConvertPipeline(
     keptHigher.length > 0 ? new Set([...p.alwaysTransferKeys, ...keptHigher]) : p.alwaysTransferKeys,
     warnings,
     p.release,
+    {
+      // Line widths are made for their nozzle: taken only when the file is converted for the size it was set up for.
+      keys: filePrintSettingKeys(sameNozzleSize(request.projectSettings, options.targetNozzleDiameter)),
+      carry: options.printSettings === "file",
+    },
   );
+  const keptFromFile = new Set(fileKept.map(([key]) => key));
   // Filament settings are the creator's, carried as a whole; they're summarized in one line below.
   tracker.compare(p.baselineProjectSettings, mergedSettings, (key) => {
     if (filamentKeyArrays && Object.hasOwn(filamentKeyArrays, key)) return null;
     if (key === "print_sequence") return { reason: "layout", note: "kept to match how the model is laid out" };
     if (keep.has(key) && p.minComparisonKeys.has(key)) return { reason: "yours", note: "you chose to keep the creator's value" };
+    if (keptFromFile.has(key)) return { reason: "yours", note: "you chose to keep this file's print settings" };
     if (p.minComparisonKeys.has(key)) return { reason: "creator", note: "lower than Snapmaker's stock value" };
     return { reason: "creator" };
   });

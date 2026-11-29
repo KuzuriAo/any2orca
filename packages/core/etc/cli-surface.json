@@ -41,6 +41,9 @@
         "filament-compliance": {
           "type": "string"
         },
+        "print-settings": {
+          "type": "string"
+        },
         "high-flow": {
           "type": "boolean",
           "default": false

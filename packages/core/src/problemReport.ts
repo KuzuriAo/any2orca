@@ -44,6 +44,8 @@ export interface ProblemReportOptions {
   preset?: boolean;
   /** Settings kept above stock, and settings set to stock, by their Snapmaker Orca names. */
   aboveStock?: { keep?: readonly string[]; stock?: readonly string[] };
+  /** Which of the file's print settings were taken: "file" when the user chose to keep them all; leave out for the default. */
+  printSettings?: "changed" | "file";
 }
 
 /** What {@link problemReport} builds its text from: give it what you have, and leave the rest out. */
@@ -105,6 +107,18 @@ const PIECES: Readonly<Record<string, string>> = {
   onsizes: String.raw`filament \d+ on ${N} mm(?:, filament \d+ on ${N} mm)*`,
   size: String.raw`\d+(?:\.\d+)? [MG]B`,
   unit: String.raw`mm/s²?|mm³/s|mm`,
+  // A note's examples of settings (filePrintSettings.ts): a setting's name in Snapmaker Orca's own words, and plain
+  // values only (numbers, percentages, on/off, its own choices), which is all the note quotes.
+  unmarked: (() => {
+    const name = String.raw`[a-z][a-z0-9 ()/'-]{1,80}`;
+    const value = String.raw`(?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|[a-z][a-z0-9 ()_-]{0,40})`;
+    const item = String.raw`${name} ${value} → ${value}`;
+    return String.raw`${item}(?:, ${item})*(?:, and \d+ more| and ${item})?`;
+  })(),
+  kept: (() => {
+    const item = String.raw`[a-z][a-z0-9 ()/'-]{1,80} \((?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|[a-z][a-z0-9 ()_-]{0,40})\)`;
+    return String.raw`${item}(?: and ${item})?`;
+  })(),
   // A filament preset's changed settings, as filamentNotes words them: a setting it names, and two numbers with its unit.
   changes: (() => {
     const item = String.raw`(?:nozzle temperature|first-layer nozzle temperature|flow ratio|max volumetric speed|pressure advance|retraction length|bed temperature \((?:smooth|textured) PEI\)|max fan speed) -?[\d.]{1,12}(?: °C| mm³/s| mm|%)? → -?[\d.]{1,12}(?: °C| mm³/s| mm|%)?`;
@@ -156,6 +170,13 @@ export const PLAIN_NOTES: readonly string[] = [
   "This profile has no separate high-flow speeds in Snapmaker's presets, so it uses its normal speeds; the selected toolheads are still set to the Liber High Flow Hotend.",
   // Settings.
   "No changed print settings were marked in this file. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over.",
+  'This file marks none of its print settings as changed, so Snapmaker\'s tuned values were used for them: {unmarked}. A project saved again in a second slicer can lose the creator\'s marks this way. To keep the file\'s own values, convert with "Keep this file\'s print settings" on.',
+  'This file marks none of its print settings as changed, so Snapmaker\'s tuned values were used for them: {unmarked}. A project saved again in a second slicer can lose the creator\'s marks this way. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over. To keep the file\'s own values, convert with "Keep this file\'s print settings" on.',
+  'This file marks none of its print settings as changed, so Snapmaker\'s tuned values were used for {n} of them. A project saved again in a second slicer can lose the creator\'s marks this way. To keep the file\'s own values, convert with "Keep this file\'s print settings" on.',
+  'This file marks none of its print settings as changed, so Snapmaker\'s tuned values were used for {n} of them. A project saved again in a second slicer can lose the creator\'s marks this way. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over. To keep the file\'s own values, convert with "Keep this file\'s print settings" on.',
+  "Kept {n} of this file's print settings that {wasn't|weren't} marked as changed.",
+  "Kept {n} of this file's print settings that weren't marked as changed, such as {kept}.",
+  "Kept {n} of this file's print settings that wasn't marked as changed: {kept}.",
   "Filament max volumetric speed lowered to at most {n} mm³/s, Snapmaker's value for its fastest U1 filament. Raise it in Snapmaker Orca if your filament can melt faster.",
   "Filament max volumetric speed lowered to at most {n} mm³/s ({n} mm³/s on a high-flow toolhead), Snapmaker's value for its fastest U1 filament. Raise it in Snapmaker Orca if your filament can melt faster.",
   "{key} lowered to {n} {unit}, the U1's machine limit.",
@@ -292,6 +313,7 @@ function optionsLine(options: ProblemReportOptions): string {
     `hardened nozzles ${options.hardenedNozzles === true ? "yes" : "no"}`,
     `version note ${options.stamp === false ? "off" : "on"}`,
     `own preset ${options.preset === true ? "yes" : "no"}`,
+    `print settings ${options.printSettings === "file" ? "file" : "changed"}`,
     ...(typeof options.layerHeight === "number" && Number.isFinite(options.layerHeight) && options.layerHeight > 0 && options.layerHeight <= 10 ? [`layer height ${Number(options.layerHeight.toFixed(3))} mm`] : []),
     ...(keep.length > 0 ? [`kept above stock: ${keep.join(", ")}`] : []),
     ...(stock.length > 0 ? [`set to stock: ${stock.join(", ")}`] : []),

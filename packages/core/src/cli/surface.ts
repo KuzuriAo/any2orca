@@ -51,6 +51,7 @@ export const CONVERT_OPTIONS = {
   "use-stock": { type: "string", multiple: true },
   "keep-higher": { type: "string", multiple: true },
   "filament-compliance": { type: "string" },
+  "print-settings": { type: "string" },
   "high-flow": { type: "boolean", default: false },
   "high-flow-toolheads": { type: "string" },
   "hardened-nozzle": { type: "boolean", default: false },

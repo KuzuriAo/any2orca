@@ -5,6 +5,7 @@ import { SETTINGS_CATALOG } from "../diff/settingsCatalog.js";
 import { coerceValue } from "./coerceValue.js";
 import { collapseNozzleVariants } from "./collapseNozzleVariants.js";
 import { detectVariantIndex } from "./detectVariantIndex.js";
+import { byNoteInterest, quotableValue, settingName } from "./filePrintSettings.js";
 import { jsonEqual } from "./internal/jsonEqual.js";
 import { PRINTER_KEYS_KEPT } from "./policy.js";
 import { resolveMinIfLower } from "./resolveMinIfLower.js";
@@ -45,6 +46,57 @@ export interface BuildProjectSettingsResult {
   transferableCount: number;
   /** Keys the creator changed whose values couldn't be fitted to the U1's layout, so the U1's stock value was kept (each with a warning). */
   notCarried: string[];
+  /** Under `fileSettings.carry`: settings taken from the file that it didn't mark as changed, with the U1's value and the file's. */
+  keptFromFile: ChangedTriple[];
+}
+
+/** The print settings `printSettings: "file"` may take, and whether it's on (filePrintSettings.ts). */
+export interface FilePrintSettingsChoice {
+  keys: ReadonlySet<string>;
+  /** Take them whether or not the file marks them as changed. */
+  carry: boolean;
+}
+
+const NO_CHANGES_MARKED =
+  "  WARN: No changed print settings were marked in this file. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over.";
+
+/** "a, b and c", or "a, b, and 4 more". */
+function listed(items: readonly string[], more: number): string {
+  if (more > 0) return `${items.join(", ")}, and ${more} more`;
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** Up to `max` settings a note can quote, the well-known ones first: only plain numbers, percentages and Snapmaker Orca's own choices. */
+function quoted(triples: readonly ChangedTriple[], max: number, show: (key: string, u1: string, file: string) => string): string[] {
+  const out: string[] = [];
+  for (const [key, u1, file] of [...triples].sort(([a], [b]) => byNoteInterest(a, b))) {
+    const shownU1 = quotableValue(key, u1);
+    const shownFile = quotableValue(key, file);
+    if (shownU1 === null || shownFile === null) continue;
+    out.push(show(key, shownU1, shownFile));
+    if (out.length === max) break;
+  }
+  return out;
+}
+
+/** The note for a file that marks none of its print settings as changed while some of its values differ from the U1's. */
+function unmarkedNote(unmarked: readonly ChangedTriple[], nothingCarried: boolean): string {
+  const examples = quoted(unmarked, 3, (key, u1, file) => `${settingName(key)} ${file} → ${u1}`);
+  const what =
+    examples.length > 0
+      ? `so Snapmaker's tuned values were used for them: ${listed(examples, unmarked.length - examples.length)}.`
+      : `so Snapmaker's tuned values were used for ${unmarked.length} of them.`;
+  const switched = nothingCarried ? " If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over." : "";
+  return `  WARN: This file marks none of its print settings as changed, ${what} A project saved again in a second slicer can lose the creator's marks this way.${switched} To keep the file's own values, convert with "Keep this file's print settings" on.`;
+}
+
+/** The note for settings kept from the file under `printSettings: "file"`. */
+function keptNote(kept: readonly ChangedTriple[]): string {
+  const examples = quoted(kept, 2, (key, _u1, file) => `${settingName(key)} (${file})`);
+  const n = kept.length;
+  const head = `Kept ${n} of this file's print settings that ${n === 1 ? "wasn't" : "weren't"} marked as changed`;
+  if (examples.length === 0) return `  WARN: ${head}.`;
+  return `  WARN: ${head}${n === 1 ? ": " : ", such as "}${listed(examples, 0)}.`;
 }
 
 /**
@@ -70,6 +122,11 @@ export function buildProjectSettings(
   warnings: string[],
   /** The Snapmaker Orca release the file is for: a choice is checked against what it offers. Absent: the newest. */
   release?: string,
+  /**
+   * The settings `printSettings: "file"` may take. With `carry`, they're taken whether or not the file marks them as
+   * changed; without it, they're only compared, for the note on a file that marks none of its print settings.
+   */
+  fileSettings?: FilePrintSettingsChoice,
 ): BuildProjectSettingsResult {
   // Bambu's OWN customized-keys signal (from the source file, before any
   // of our merging) -- the creator explicitly touched these in Bambu
@@ -84,16 +141,17 @@ export function buildProjectSettings(
 
   // Ordinary transfer: only keys the creator explicitly customized in
   // Bambu Studio. Everything else keeps the selected U1 tier's own tuned
-  // value (see the customization gate's comment in policy.ts).
-  const transferable = sharedKeys
+  // value (see the customization gate's comment in policy.ts), unless the
+  // user asked to keep the file's print settings (filePrintSettings.ts).
+  const candidates = sharedKeys
     .filter((k) => !blocklist.has(k) && !minComparisonKeys.has(k) && !alwaysTransferKeys.has(k))
     // Filament arrays and flush volumes are overlaid as a whole below, sized to the project's filaments.
     .filter((k) => !(filamentKeyArrays && Object.hasOwn(filamentKeyArrays, k)) && !k.startsWith("flush_volumes_"))
     // The flow layout is written for the U1's nozzles afterwards (applyFilamentFlowVariants); a file already set up
     // for the U1 lists it as changed, which isn't the creator's doing.
-    .filter((k) => !FLOW_LAYOUT_KEYS.has(k))
-    .filter((k) => bambuCustomizedKeys.has(k))
-    .sort();
+    .filter((k) => !FLOW_LAYOUT_KEYS.has(k));
+  const takeFromFile = (k: string) => fileSettings?.carry === true && fileSettings.keys.has(k);
+  const transferable = candidates.filter((k) => bambuCustomizedKeys.has(k) || takeFromFile(k)).sort();
 
   const newSettings: JsonRecord = { ...baselineSettings };
   const changedKeys: ChangedTriple[] = [];
@@ -116,6 +174,9 @@ export function buildProjectSettings(
       newSettings[key] = newVal;
     }
   }
+
+  // What the ordinary transfer took only because the user asked to keep the file's print settings.
+  const keptFromFile = changedKeys.filter(([key]) => !bambuCustomizedKeys.has(key));
 
   // Motion-safety keys: unconditional (not gated on the customization
   // flag above) -- Bambu's value is honored only when it's lower/more
@@ -146,13 +207,23 @@ export function buildProjectSettings(
     }
   }
 
-  // No setting marked as changed, and nothing carried over anyway: an Anycubic Slicer Next export after a
-  // printer profile switch looks like this, because the switch resets every setting without marking it,
-  // so the creator's tuning is gone before the file is saved. Nothing can recover it; the note says so.
-  if (bambuCustomizedKeys.size === 0 && changedKeys.length === 0) {
-    warnings.push(
-      "  WARN: No changed print settings were marked in this file. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over.",
-    );
+  // No print setting marked as changed. Two kinds of file look like this. A project saved again in a second slicer
+  // (OrcaSlicer, opening a Bambu Studio file, treats the presets it loads as its baseline) still holds the
+  // creator's values, unmarked; the note says which were replaced and that the option keeps them. An export after
+  // a printer profile switch (Anycubic Slicer Next) has lost the creator's tuning before the file was saved, and
+  // nothing can recover it; when nothing carried over at all, the note says that too.
+  if (keptFromFile.length > 0) {
+    warnings.push(keptNote(keptFromFile));
+  } else if (bambuCustomizedKeys.size === 0) {
+    const unmarked: ChangedTriple[] = [];
+    if (fileSettings && !fileSettings.carry) {
+      for (const key of candidates.filter((k) => fileSettings.keys.has(k)).sort()) {
+        const [fileValue, differs, didNotFit] = coerceValue(baselineSettings[key], source[key], key, [], variantIndex);
+        if (differs && !didNotFit && unknownChoice(key, fileValue, release) === null) unmarked.push([key, baselineSettings[key], fileValue]);
+      }
+    }
+    if (unmarked.length > 0) warnings.push(unmarkedNote(unmarked, changedKeys.length === 0));
+    else if (changedKeys.length === 0) warnings.push(NO_CHANGES_MARKED);
   }
 
   // Only for keys that were actually carried over: a disagreement in a setting the U1 doesn't take from the source isn't news.
@@ -205,5 +276,6 @@ export function buildProjectSettings(
     filamentChanged,
     transferableCount: transferable.length + minCompareApplicable.length + alwaysTransferApplicable.length,
     notCarried,
+    keptFromFile,
   };
 }

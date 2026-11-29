@@ -24,6 +24,8 @@ export interface ConvertOptions {
   /** --use-stock / --keep-higher: the choice for values above stock. */
   aboveStock?: AboveStockChoice;
   filamentCompliance?: "generic" | "snapmaker" | "polymaker";
+  /** --print-settings file: also take the creator's print settings the file doesn't mark as changed. */
+  printSettings?: "file";
   /** The nozzle size the user's U1 has ("0.4"), or "match" for the creator's; what every file is converted for. */
   nozzle: string;
   /** One layer height for the whole project (--layer-height), the profile's own for the nozzle. */
@@ -208,6 +210,7 @@ async function convertOne(
         snapmakerOrcaVersion: options.catalog.index.slicer.version,
         ...(options.profile ? { profileId: options.profile } : {}),
         ...(options.filamentCompliance ? { filamentComplianceMode: options.filamentCompliance } : {}),
+        ...(options.printSettings ? { printSettings: options.printSettings } : {}),
         ...(options.highFlow ? { highFlowHotends: options.highFlow } : {}),
         hardenedNozzles: options.hardenedNozzle === true,
         stamp: !options.noStamp,
@@ -258,6 +261,7 @@ async function convertOne(
       ...(options.preset ? { preset: options.preset } : {}),
       ...(options.aboveStock ? { aboveStock: options.aboveStock } : {}),
       ...(options.filamentCompliance ? { filamentComplianceMode: options.filamentCompliance } : {}),
+      ...(options.printSettings ? { printSettings: options.printSettings } : {}),
       ...(options.highFlow ? { highFlowHotends: options.highFlow } : {}),
       ...(options.hardenedNozzle ? { hardenedNozzles: true } : {}),
       ...(options.noStamp ? { stamp: false } : {}),

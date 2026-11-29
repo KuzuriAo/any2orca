@@ -118,6 +118,16 @@ describe("createConverterWorker", () => {
     await project.close();
   });
 
+  it("keeps the file's print settings through the worker when asked, and refuses an unknown value", async () => {
+    const { project } = await converter.open(readFixture("sources/orcaslicer-2.5.3-reset.3mf"));
+    const { output, report } = await project.convert({ printSettings: "file" });
+    const settings = JSON.parse(new TextDecoder().decode(unzipSync(output)["Metadata/project_settings.config"])) as { top_surface_pattern: string };
+    expect(settings.top_surface_pattern).toBe("concentric");
+    expect(report.stamp?.options.printSettings).toBe("file");
+    await expect(project.convert({ printSettings: "all" as "file" })).rejects.toThrow(/printSettings/);
+    await project.close();
+  });
+
   it("passes errors back with their code, and the slicer's name with unsupported_slicer", async () => {
     await expect(converter.open(new Uint8Array([1, 2, 3]))).rejects.toMatchObject({ code: "invalid_file" });
     const entries = unzipSync(new Uint8Array(readFileSync(new URL("./test-fixtures/prusaslicer/prusaslicer-2.9.6.3mf", import.meta.url))));

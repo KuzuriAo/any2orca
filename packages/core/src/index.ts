@@ -44,6 +44,7 @@ export { profileListing } from "./profileListing.js";
 export type { ProfileListing } from "./profileListing.js";
 
 export { FILAMENT_COMPLIANCE_MODES, filamentModeHasPresets, filamentModeNozzleSizes, matchFilamentBrand, resolveFilamentName } from "./engine/filamentComplianceNames.js";
+export { FILE_PRINT_SETTING_KEYS, PRINT_SETTINGS_MODES, type PrintSettingsMode } from "./engine/filePrintSettings.js";
 export type {
   FilamentBrand,
   FilamentBrandLine,

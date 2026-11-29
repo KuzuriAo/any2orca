@@ -153,6 +153,7 @@ export type WorkerConvertOptions = {
     highFlowHotends?: boolean | readonly boolean[];
     hardenedNozzles?: boolean;
     filamentComplianceMode?: "generic" | "snapmaker" | "polymaker";
+    printSettings?: "changed" | "file";
     layerHeight?: number;
     stamp?: boolean;
     explain?: boolean;

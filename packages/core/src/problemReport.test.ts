@@ -34,7 +34,7 @@ describe("a problem report for a finished conversion", () => {
     // Bambu Studio 2.9 names the edited preset after the project file; the report cuts that off.
     expect(lines).toContain("Filament 4: PLA, #C12E1F, Bambu PLA Basic @BBL X1C -> Snapmaker PLA SnapSpeed @U1");
     expect(lines).toContain("Plate 3: 2 objects; filaments 1 (object), 2 (object), 3 (paint); most at the same height 3; layers 0.2 mm");
-    expect(lines).toContain("Options: nozzle default; Snapmaker Orca newest; profile matched; filament names snapmaker; high flow none; hardened nozzles no; version note on; own preset no");
+    expect(lines).toContain("Options: nozzle default; Snapmaker Orca newest; profile matched; filament names snapmaker; high flow none; hardened nozzles no; version note on; own preset no; print settings changed");
     expect(lines).toContain("Result: converted with snapmaker-u1-0.4-standard (matched, auto-tier-name), for 0.4 mm nozzles");
     expect(text).toMatch(/^What changed: (?:[a-z]+ \d+(?:, )?)+$/m);
     expect(lines).toContain(`Notes: ${report.notes.length}`);
@@ -56,14 +56,16 @@ describe("a problem report for a finished conversion", () => {
         stamp: false,
         preset: true,
         aboveStock: { keep: ["outer_wall_speed", "not_a_setting_of_snapmaker_orca"], stock: ["travel_speed"] },
+        printSettings: "file",
       },
     });
     expect(linesOf(text)).toContain(
-      "Options: nozzle 0.6; Snapmaker Orca 2.4.0; profile snapmaker-u1-0.6-standard (chosen); filament names generic; high flow toolheads 1 and 3; hardened nozzles yes; version note off; own preset yes; kept above stock: outer_wall_speed; set to stock: travel_speed",
+      "Options: nozzle 0.6; Snapmaker Orca 2.4.0; profile snapmaker-u1-0.6-standard (chosen); filament names generic; high flow toolheads 1 and 3; hardened nozzles yes; version note off; own preset yes; print settings file; kept above stock: outer_wall_speed; set to stock: travel_speed",
     );
     // A value that isn't one of the forms an option takes is shown as the default, never as it came.
-    const odd = problemReport({ environment: "x", options: { nozzle: "/srv/someone/secret", snapmakerOrcaVersion: "../../etc", profileId: "A Name With Spaces" } });
+    const odd = problemReport({ environment: "x", options: { nozzle: "/srv/someone/secret", snapmakerOrcaVersion: "../../etc", profileId: "A Name With Spaces", printSettings: "/srv/x" as "file" } });
     expect(odd).toContain("Options: nozzle default; Snapmaker Orca newest; profile matched;");
+    expect(odd).toContain("; print settings changed");
     expect(odd).not.toMatch(/someone|etc|A Name/);
   });
 
@@ -201,7 +203,7 @@ describe("the notes a problem report shows in full", () => {
     expect(text).not.toContain("secret_name_of_person");
   });
 
-  // Every committed project, converted three ways: each note is either shown, or one of the kinds listed here as
+  // Every committed project, converted four ways: each note is either shown, or one of the kinds listed here as
   // withheld on purpose. A note worded differently in a later change lands here as a failure, to be decided:
   // add its wording to PLAIN_NOTES when it can't quote the file, or to this list when it can.
   const WITHHELD_ON_PURPOSE = [
@@ -213,6 +215,7 @@ describe("the notes a problem report shows in full", () => {
     /^Snapmaker makes no preset for /, // a product line or material
     /^No Snapmaker or Generic preset fits /,
     /^The project has layers as (thin|thick) as [\d.]+ mm, .* The creator made the layer height vary on /, // object names, quoted
+    /^The creator's [a-z0-9_]+ \(".*"\) isn't one of Snapmaker Orca's choices, so Snapmaker's stock value is used\.$/, // the file's value, quoted
   ];
   const fixtures = ["sources", "prusaslicer", "."].flatMap((dir) =>
     readdirSync(fileURLToPath(new URL(`./test-fixtures/${dir}/`, import.meta.url)))
@@ -224,7 +227,7 @@ describe("the notes a problem report shows in full", () => {
     const unexplained: string[] = [];
     let shown = 0;
     for (const fixture of fixtures) {
-      for (const options of [{}, { filamentComplianceMode: "snapmaker" as const, nozzle: "0.6" }, { filamentComplianceMode: "generic" as const, highFlowHotends: true, nozzle: "match" }]) {
+      for (const options of [{}, { filamentComplianceMode: "snapmaker" as const, nozzle: "0.6" }, { filamentComplianceMode: "generic" as const, highFlowHotends: true, nozzle: "match" }, { printSettings: "file" as const }]) {
         const project = openProject(readFixture(fixture));
         const { report } = await project.convert({ profiles: catalog, ...options });
         const noteLines = linesOf(problemReport({ environment: "x", inspection: project.inspect(), report, options, catalog })).filter((l) => l.startsWith("  ["));

@@ -72,6 +72,8 @@ export const OutputStampSchema = z
         preset: PresetStampSchema.optional(),
         /** Present when the user chose differently for values above stock: settings kept at the creator's value, and set to stock. */
         aboveStock: AboveStockStampSchema.optional(),
+        /** "file" when the user chose to keep the file's print settings; absent otherwise (only what the file marks as changed). */
+        printSettings: z.literal("file").optional(),
       })
       .strict(),
   })
@@ -120,6 +122,12 @@ export interface OutputStamp {
     filamentComplianceMode: "generic" | "snapmaker" | "polymaker" | (string & {}) | null;
     preset?: OutputStampPreset;
     aboveStock?: OutputStampAboveStock;
+    /**
+     * "file" when the user chose to keep the file's print settings, whether or not the file marked them as changed.
+     * Absent when only what it marked was carried (and in files written before 0.19.0). A later release may add
+     * values, so show an unknown one as it is.
+     */
+    printSettings?: "file" | (string & {});
   };
 }
 
@@ -153,6 +161,8 @@ const StampReadSchema = z.object({
     // Added with presets; absent means no preset.
     preset: z.object({ base: noteText(64), keys: z.array(noteText(100)).max(400), sha256: noteText(64) }).optional(),
     aboveStock: z.object({ keep: z.array(noteText(100)).max(100), stock: z.array(noteText(100)).max(100) }).optional(),
+    // Added with the option to keep the file's print settings; absent means only what the file marked was carried.
+    printSettings: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(),
   }),
 });
 
@@ -182,6 +192,7 @@ export function decodeStamp(bytes: Uint8Array | undefined): OutputStamp | null {
         filamentComplianceMode: options.filamentComplianceMode,
         ...(options.preset ? { preset: { base: options.preset.base, keys: [...options.preset.keys], sha256: options.preset.sha256 } } : {}),
         ...(options.aboveStock ? { aboveStock: { keep: [...options.aboveStock.keep], stock: [...options.aboveStock.stock] } } : {}),
+        ...(options.printSettings !== undefined ? { printSettings: options.printSettings } : {}),
       },
     };
   } catch {

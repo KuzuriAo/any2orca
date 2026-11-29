@@ -36,20 +36,24 @@ interface Source {
   plates?: number;
   /** How many objects the file has, where it has more than the scene's five (default 5). */
   objects?: number;
+  /** The scene's values are in the file but not marked as changed (a project saved again in OrcaSlicer). */
+  unmarkedScene?: boolean;
+  /** The sparse infill density the file has, where it isn't the scene's 10%. */
+  infillDensity?: string;
 }
 
 const SOURCES: Source[] = [
   { file: "bambu-studio-2.8.4.57-beta.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "bambu-studio-2.8.4.57-beta-object-override.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "anycubic-slicer-next-2.0.0.3-scene.3mf", vendor: "anycubic", printerModel: "Anycubic Kobra S1", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
-  { file: "anycubic-slicer-next-2.0.0.3-reset.3mf", vendor: "anycubic", printerModel: "Anycubic Kobra S1", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, warnings: [] },
+  { file: "anycubic-slicer-next-2.0.0.3-reset.3mf", vendor: "anycubic", printerModel: "Anycubic Kobra S1", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, warnings: ["This file marks none of its print settings as changed"] },
   { file: "creality-print-7.3.0.6157-scene.3mf", vendor: "creality", printerModel: "Creality K2 Plus", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: ["dont_slow_down_outer_wall", "max volumetric speed"] },
   // Creality Print reset the process to 0.12mm Standard on load but kept the four changes.
   { file: "creality-print-7.3.0.6157-reset.3mf", vendor: "creality", printerModel: "Creality K2 Plus", profileId: "snapmaker-u1-0.4-0.12fin", sceneSettings: true, warnings: ["dont_slow_down_outer_wall", "max volumetric speed"] },
   { file: "elegoo-slicer-1.5.3.5-scene.3mf", vendor: "elegoo", printerModel: "Elegoo Centauri Carbon 2", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "flash-studio-1.7.20-scene.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // Flash Studio dropped every change on load and switched to 0.08mm.
-  { file: "flash-studio-1.7.20-reset.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-0.08hq", sceneSettings: false, warnings: ["No changed print settings were marked"] },
+  { file: "flash-studio-1.7.20-reset.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-0.08hq", sceneSettings: false, warnings: ["This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: sparse infill pattern grid → gyroid"] },
   { file: "qidi-studio-2.7.2.73-scene.3mf", vendor: "qidi", printerModel: "Q1 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // QIDI Studio switched to the QIDI Q1 Pro and QIDI PLA Basic (colors kept, 210 °C) and kept the four process changes.
   { file: "qidi-studio-2.7.2.73-reset.3mf", vendor: "qidi", printerModel: "Q1 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
@@ -90,6 +94,11 @@ const SOURCES: Source[] = [
       "8 values for 4 filaments",
     ],
   },
+  // OrcaSlicer 2.5.3 opened the Bambu Studio scene and saved it, X1 Carbon kept: the scene's values are in the file,
+  // but Orca treats the presets it loaded as its baseline, so it marks none of them as changed.
+  { file: "orcaslicer-2.5.3-reset.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, unmarkedScene: true, warnings: ["This file marks none of its print settings as changed"] },
+  // The same, with wall loops 3 → 4 and infill 10% → 15% set in Orca afterwards: only those two are marked.
+  { file: "orcaslicer-2.5.3-edited.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, unmarkedScene: true, wallLoops: "4", infillDensity: "15%", warnings: [] },
   // The scene with five more plates for the prime tower's place and a plate with five filaments, on Polymaker's presets for the X1C.
   {
     file: "bambu-studio-2.9.1.70-polymaker-prime-tower.3mf",
@@ -175,10 +184,34 @@ describe.each(SOURCES)("$file", (source) => {
       expect(settings.sparse_infill_density).toBe("10%");
       expect(settings.sparse_infill_pattern).toBe("gyroid");
     } else {
-      // Nothing was marked as changed, so none of the scene's values can have come from the creator.
+      // Nothing of the scene was marked as changed, so the settings the creator must mark can't have come from it
+      // (the infill density always transfers, so it isn't one of them).
       expect(settings.wall_loops).not.toBe("3");
-      expect(settings.sparse_infill_density).not.toBe("10%");
+      expect(settings.top_surface_pattern).not.toBe("concentric");
     }
+  });
+});
+
+describe.each(SOURCES.filter((s) => s.unmarkedScene))("$file, with the file's print settings kept", (source) => {
+  const input = readFixture(`sources/${source.file}`);
+
+  it("takes the scene's values the file holds without marking them, and says how many it kept", { timeout: 20_000 }, async () => {
+    const { output, report } = await convert(input, { profiles: testProfileSource(), printSettings: "file" });
+    const settings = settingsOf(unzipSync(output));
+    expect(settings.wall_loops).toBe(source.wallLoops ?? "3");
+    expect(settings.top_surface_pattern).toBe("concentric");
+    expect(settings.sparse_infill_density).toBe(source.infillDensity ?? "10%");
+    expect(settings.sparse_infill_pattern).toBe("gyroid");
+    // Speeds keep their own rules: the X1 Carbon's own unmarked speeds don't reach the U1.
+    const stock = settingsOf(unzipSync((await convert(input, { profiles: testProfileSource() })).output));
+    for (const key of ["outer_wall_speed", "inner_wall_speed", "sparse_infill_speed", "travel_speed", "default_acceleration"]) expect(settings[key], key).toEqual(stock[key]);
+    // So do the source printer's own settings and the prime tower.
+    for (const key of ["curr_bed_type", "nozzle_height", "printer_structure", "time_lapse_gcode", "prime_tower_width", "wipe_tower_x"]) expect(settings[key], key).toEqual(stock[key]);
+    const kept = report.notes.filter((n) => n.topic === "settings" && n.text.startsWith("Kept "));
+    expect(kept).toHaveLength(1);
+    expect(kept[0]!.text).toMatch(/^Kept \d+ of this file's print settings that weren't marked as changed, such as /);
+    expect(kept[0]!.text).toContain("top surface pattern (concentric)");
+    expect(report.notes.some((n) => n.text.startsWith("This file marks none"))).toBe(false);
   });
 });
 

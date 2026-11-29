@@ -272,6 +272,7 @@ ${formatOptions([
   ["--use-stock <setting,...>", "Use Snapmaker's stock value for these settings instead of the creator's faster one (print speeds, e.g. outer_wall_speed)"],
   ["--keep-higher <setting,...>", "Keep the creator's value for these settings even when higher than stock (accelerations, travel speed, filament_max_volumetric_speed). The U1's machine limits still apply"],
   ["--filament-compliance <mode>", '"snapmaker", "polymaker" or "generic": set each filament to a preset Snapmaker Orca ships, with that preset\'s own settings, for marketplace uploads (e.g. Snapmaker Space); colors and order stay. "polymaker" sets each PLA to Polymaker\'s preset for its kind (0.4 nozzle only) and the rest as "snapmaker" does. Omit to keep the creator\'s filaments, names and settings'],
+  ["--print-settings changed|file", "Which of the file's print settings to take. changed (the default): only those the file marks as changed from its printer's own preset; the rest use the U1 profile's tuned values. file: also the creator's choices the file holds without marking them (walls, shells, infill, seams, supports, ironing, fuzzy skin and the like), as a project saved again in a second slicer can. Speeds and accelerations keep their own rules either way, and the U1's machine limits still apply"],
   ["--high-flow", "All four toolheads have the Snapmaker Liber High Flow Hotend. The converted file records it, so Snapmaker Orca matches your printer; colors you put on a high-flow nozzle when slicing use Snapmaker's high-flow speeds on profiles that have them (today only 0.20mm Standard, 0.4mm nozzle). Gains are largest on big prints with long, continuous paths. Ignored, with a note, on nozzle sizes with no high-flow option"],
   ["--high-flow-toolheads <list>", "Only these toolheads have the Liber hotend, numbered 1 to 4, e.g. 1 or 1,3. Otherwise the same as --high-flow; use one or the other"],
   ["--hardened-nozzle", "Your U1 has hardened steel nozzles instead of the stock stainless steel 0.4. The file records it, so Snapmaker Orca warns about abrasive filaments correctly. Only changes 0.4 nozzle conversions; Snapmaker's other sizes are hardened steel already"],
@@ -513,6 +514,10 @@ async function runCommand(command: string | undefined, rest: string[], io: CliIo
       if (filamentCompliance !== undefined && filamentCompliance !== "generic" && filamentCompliance !== "snapmaker" && filamentCompliance !== "polymaker") {
         throw new Error(`--filament-compliance must be "snapmaker", "polymaker" or "generic", got "${filamentCompliance}" (see: any2orca convert --help)`);
       }
+      const printSettings = values["print-settings"];
+      if (printSettings !== undefined && printSettings !== "changed" && printSettings !== "file") {
+        throw new Error(`--print-settings must be "changed" or "file", got "${printSettings.slice(0, 40)}" (see: any2orca convert --help)`);
+      }
       if (values["high-flow"] && values["high-flow-toolheads"] !== undefined) {
         throw new Error("Use --high-flow (all four toolheads) or --high-flow-toolheads <list>, not both (see: any2orca convert --help)");
       }
@@ -559,6 +564,7 @@ async function runCommand(command: string | undefined, rest: string[], io: CliIo
         ...(preset ? { preset } : {}),
         ...(aboveStock ? { aboveStock } : {}),
         filamentCompliance,
+        ...(printSettings === "file" ? { printSettings } : {}),
         highFlow,
         hardenedNozzle: Boolean(values["hardened-nozzle"]),
         noStamp: Boolean(values["no-stamp"]),

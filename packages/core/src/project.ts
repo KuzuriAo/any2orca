@@ -15,6 +15,7 @@ import { unwrapIfBundle, type BundleEntry } from "./archive/unwrapBundle.js";
 import { DEFAULT_NOZZLE, detectNozzleDiameter, NOZZLE_CHOICES, sourceNozzleSizes, type NozzleChoice } from "./engine/detectNozzleDiameter.js";
 import { parseTierName } from "./engine/parseTierName.js";
 import { FILAMENT_COMPLIANCE_MODES, type FilamentComplianceMode } from "./engine/filamentComplianceNames.js";
+import { PRINT_SETTINGS_MODES, type PrintSettingsMode } from "./engine/filePrintSettings.js";
 import { pickProfile } from "./engine/pickProfile.js";
 import { runConvertPipeline } from "./engine/runConvertPipeline.js";
 import { diffSettings } from "./diff/diffSettings.js";
@@ -121,6 +122,15 @@ export interface ConvertOptions {
    * (the PLA it has U1 presets for; the rest get what `"snapmaker"` gives them) or Generic. Colors and order stay.
    */
   filamentComplianceMode?: FilamentComplianceMode;
+  /**
+   * Which of the file's print settings to take. `"changed"` (the default): only those the file marks as changed from
+   * its printer's own preset; the rest keep the U1 profile's tuned values. `"file"`: also the creator's choices the
+   * file holds without marking them (walls, shells, infill, seams, supports, ironing, fuzzy skin and the like), which
+   * is how a project saved again in a second slicer can look. Speeds and accelerations keep their own rules either
+   * way, and the U1's machine limits still apply. A note says what was kept; with `"changed"`, a file that marks no
+   * print settings while some of its values differ from the U1's gets a note that names them.
+   */
+  printSettings?: PrintSettingsMode;
   /** Add the output stamp (Metadata/any2orca.json). Default true. */
   stamp?: boolean;
   /**
@@ -425,6 +435,9 @@ function checkConvertOptions(options: ConvertOptions | undefined): void {
   if (o.filamentComplianceMode !== undefined && !(FILAMENT_COMPLIANCE_MODES as readonly unknown[]).includes(o.filamentComplianceMode)) {
     throw new TypeError('The `filamentComplianceMode` option must be "snapmaker", "polymaker" or "generic", or left out.');
   }
+  if (o.printSettings !== undefined && !(PRINT_SETTINGS_MODES as readonly unknown[]).includes(o.printSettings)) {
+    throw new TypeError('The `printSettings` option must be "changed" or "file", or left out.');
+  }
   for (const key of BOOLEAN_OPTIONS) {
     if (o[key] !== undefined && typeof o[key] !== "boolean") throw new TypeError(`The \`${key}\` option must be true or false.`);
   }
@@ -619,6 +632,7 @@ export class Project {
       ...(matchedNozzle ? { nozzle: { choice: matchedNozzle.choice, size: matchedNozzle.size, sourceSizes: matchedNozzle.sourceSizes } } : {}),
       ...(preset ? { presetChanges: preset.changes } : {}),
       ...(aboveStock.keep.size + aboveStock.stock.size > 0 ? { aboveStock } : {}),
+      ...(options.printSettings === "file" ? { printSettings: "file" } : {}),
     });
     const checked = ConvertResponseSchema.safeParse(
       viaJson({
@@ -654,6 +668,7 @@ export class Project {
               filamentComplianceMode: options.filamentComplianceMode ?? null,
               ...(preset ? { preset: { base: preset.profileId, keys: Object.keys(preset.changes).sort(), sha256: await presetFingerprint(preset.changes) } } : {}),
               ...(aboveStock.keep.size + aboveStock.stock.size > 0 ? { aboveStock: { keep: [...aboveStock.keep].sort(), stock: [...aboveStock.stock].sort() } } : {}),
+              ...(options.printSettings === "file" ? { printSettings: "file" } : {}),
             },
           };
 

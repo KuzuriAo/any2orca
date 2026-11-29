@@ -17,6 +17,8 @@ export type WorkerConvertOptions = {
   highFlowHotends?: boolean | readonly boolean[];
   hardenedNozzles?: boolean;
   filamentComplianceMode?: "generic" | "snapmaker" | "polymaker";
+  /** "file": also take the creator's print settings the file doesn't mark as changed; default "changed" (see `ConvertOptions.printSettings`). */
+  printSettings?: "changed" | "file";
   /**
    * One layer height for the whole project, in mm: one of the heights the U1's profiles for the nozzle have
    * (`listProfiles({ nozzleDiameter })`, each profile's `layerHeight`). It replaces the creator's variable layer
