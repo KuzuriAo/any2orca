@@ -22,7 +22,7 @@ mkdir models
 cp apps/web/public/demo-model.3mf models/
 ```
 
-Any Bambu Studio, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio or PrusaSlicer project works the same way; a model downloaded from MakerWorld is a good real test. (`mkdir` and `cp` work as shown in PowerShell too.)
+Any Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio or PrusaSlicer project works the same way; a model downloaded from MakerWorld is a good real test. (`mkdir` and `cp` work as shown in PowerShell too.)
 
 **Publishing to Snapmaker Space?** Space accepts a file only if every filament's name starts with Snapmaker or Generic. Add `--filaments snapmaker` (or `polymaker`, or `generic`): each filament is set to a preset Snapmaker Orca ships, with that preset's own settings, and its color and place in the order stay. `polymaker` gives every PLA Polymaker's preset for its kind (General, Silk or Tough PLA Family, which Snapmaker Orca ships for the 0.4 mm nozzle only) and everything else what `snapmaker` gives it; Space's review rules name Polymaker next to Snapmaker and Generic. The log and the manifest say which filaments that changed and what it replaced, such as "Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C, ...". Without it, your filaments are kept exactly, names and settings.
 

@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        any2orca is tested with projects from Bambu Studio, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and PrusaSlicer. Projects that other slicers save in Bambu Studio's format are read the same way, but they aren't tested, so I'd like to know how yours went, whether it worked or not. **Please don't attach a file you aren't comfortable sharing**; the slicer and the printer are often enough.
+        any2orca is tested with projects from Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer. Projects that other slicers save in Bambu Studio's format are read the same way, but they aren't tested, so I'd like to know how yours went, whether it worked or not. **Please don't attach a file you aren't comfortable sharing**; the slicer and the printer are often enough.
   - type: input
     id: slicer
     attributes:
       label: Slicer and version
-      description: As the slicer's About window shows it, for example "OrcaSlicer 2.3.1".
+      description: The slicer's name and version, as its About window shows them.
     validations:
       required: true
   - type: input
