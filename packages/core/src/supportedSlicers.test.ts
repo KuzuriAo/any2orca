@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Every place that lists the slicers any2orca converts must list all of them. A new source slicer is added in one
 // place (the readers), and this test is what finds the copy that still names the old set: the CLI's help, the
-// package description, the READMEs, the docs and the examples.
+// package description, the refusal message for another slicer's project, the READMEs, the docs, the examples and the
+// issue forms.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -10,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { VERSION } from "./version.js";
 
 /** The slicers any2orca converts, as public text names them. */
-const SLICERS = ["Bambu Studio", "Creality Print", "Anycubic Slicer Next", "ElegooSlicer", "Flash Studio", "QIDI Studio", "PrusaSlicer"];
+const SLICERS = ["Bambu Studio", "OrcaSlicer", "Creality Print", "Anycubic Slicer Next", "ElegooSlicer", "Flash Studio", "QIDI Studio", "PrusaSlicer"];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
@@ -18,13 +19,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 function publicTextFiles(): string[] {
   let listed: string;
   try {
-    listed = execFileSync("git", ["ls-files", "--", "README.md", "docs", "examples", "packages/core/README.md", "packages/core/package.json", "packages/core/src/cli", "packages/core/src/index.ts", "packages/profiles/README.md"], { cwd: root, encoding: "utf8" });
+    listed = execFileSync("git", ["ls-files", "--", "README.md", "docs", "examples", "packages/core/README.md", "packages/core/package.json", "packages/core/src/cli", "packages/core/src/index.ts", "packages/core/src/archive/zip.ts", "packages/profiles/README.md", ".github/ISSUE_TEMPLATE"], { cwd: root, encoding: "utf8" });
   } catch {
     return [];
   }
   return listed
     .split("\n")
-    .filter((file) => /\.(md|json|ts|mjs|html)$/.test(file) && !/(^|\/)(node_modules|test-results)\//.test(file) && !/\.test\.(ts|mjs)$|package-lock\.json$|\/CHANGELOG\.md$/.test(file));
+    .filter((file) => /\.(md|json|ts|mjs|html|yml)$/.test(file) && !/(^|\/)(node_modules|test-results)\//.test(file) && !/\.test\.(ts|mjs)$|package-lock\.json$|\/CHANGELOG\.md$/.test(file));
 }
 
 /** A list of slicers is a line that names three or more of them. */

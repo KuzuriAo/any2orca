@@ -1,7 +1,7 @@
-<img width="1280" height="720" alt="any2orca: Bambu Studio &amp; PrusaSlicer to Snapmaker U1. Also Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio projects. No uploads. No account. Just convert." src="docs/assets/readme-cover.png" />
+<img width="1280" height="720" alt="any2orca: Bambu Studio &amp; PrusaSlicer to Snapmaker U1. Also OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio projects. No uploads. No account. Just convert." src="docs/assets/readme-cover.png" />
 
 
-Convert Bambu Studio, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer `.3mf` projects for the Snapmaker U1 (Snapmaker Orca), **entirely on your own machine.** Your file is never uploaded: the conversion runs in your browser, your terminal or your own code.
+Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer `.3mf` projects for the Snapmaker U1 (Snapmaker Orca), **entirely on your own machine.** Your file is never uploaded: the conversion runs in your browser, your terminal or your own code.
 
 [![CI](https://github.com/KuzuriAo/any2orca/actions/workflows/ci.yml/badge.svg)](https://github.com/KuzuriAo/any2orca/actions/workflows/ci.yml)
 
@@ -10,6 +10,7 @@ Convert Bambu Studio, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash 
 | Slicer | Printers (examples) | Tested with |
 |---|---|---|
 | **Bambu Studio** | X1C, P1S, P2S, H2C, H2D, A1 and A1 Mini series, and MakerWorld downloads | 2.8 |
+| **OrcaSlicer** | Bambu Lab and Sovol printers, and the others it has profiles for | 2.5 |
 | **Creality Print** | K1, K2 Plus, Ender series | 7.3 |
 | **Anycubic Slicer Next** | Kobra series | 2.0 |
 | **ElegooSlicer** | Centauri Carbon 2 | 1.5 |
@@ -19,7 +20,11 @@ Convert Bambu Studio, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash 
 
 Every filament, its color and its order are kept, whatever the slicer.
 
-Projects that other slicers save in Bambu Studio's format, such as OrcaSlicer and the slicers built on it, are read the same way, but they aren't tested. Found one that converts, or one that doesn't? [Tell me about it](https://github.com/KuzuriAo/any2orca/issues/new?template=other_slicer.yml). A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, gets a message naming the slicer, and nothing is converted.
+A project opened in another slicer and saved again can lose the marks that say which print settings its creator changed; OrcaSlicer does this to a Bambu Studio project. The conversion's notes say so when it happens, and the option to keep the file's print settings keeps them.
+
+Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested. Found one that converts, or one that doesn't? [Tell me about it](https://github.com/KuzuriAo/any2orca/issues/new?template=other_slicer.yml).
+
+A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, gets a message naming the slicer, and nothing is converted.
 
 ## Use it
 
