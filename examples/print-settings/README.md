@@ -21,9 +21,9 @@ npm run start -w @any2orca/example-print-settings -- packages/core/src/test-fixt
 ```
 orcaslicer-2.5.3-reset.3mf
   Only what the file marks as changed (the default):
-    This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2, top surface pattern concentric → monotonicline, sparse infill pattern gyroid → grid, and 16 more. ...
+    This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2, top surface pattern "Concentric" → "Monotonic line", sparse infill pattern "Gyroid" → "Grid", and 16 more. ...
   With the file's print settings kept:
-    Kept 19 of this file's print settings that weren't marked as changed, such as wall loops (3) and top surface pattern (concentric).
+    Kept 19 of this file's print settings that weren't marked as changed, such as wall loops (3) and top surface pattern (Concentric).
   19 print settings differ:
     ...
     Strength > Walls > Wall loops: 2 → 3

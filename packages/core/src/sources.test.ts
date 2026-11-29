@@ -53,7 +53,7 @@ const SOURCES: Source[] = [
   { file: "elegoo-slicer-1.5.3.5-scene.3mf", vendor: "elegoo", printerModel: "Elegoo Centauri Carbon 2", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "flash-studio-1.7.20-scene.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // Flash Studio dropped every change on load and switched to 0.08mm.
-  { file: "flash-studio-1.7.20-reset.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-0.08hq", sceneSettings: false, warnings: ["This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: sparse infill pattern grid → gyroid"] },
+  { file: "flash-studio-1.7.20-reset.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-0.08hq", sceneSettings: false, warnings: ["This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: sparse infill pattern \"Grid\" → \"Gyroid\""] },
   { file: "qidi-studio-2.7.2.73-scene.3mf", vendor: "qidi", printerModel: "Q1 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // QIDI Studio switched to the QIDI Q1 Pro and QIDI PLA Basic (colors kept, 210 °C) and kept the four process changes.
   { file: "qidi-studio-2.7.2.73-reset.3mf", vendor: "qidi", printerModel: "Q1 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
@@ -210,7 +210,7 @@ describe.each(SOURCES.filter((s) => s.unmarkedScene))("$file, with the file's pr
     const kept = report.notes.filter((n) => n.topic === "settings" && n.text.startsWith("Kept "));
     expect(kept).toHaveLength(1);
     expect(kept[0]!.text).toMatch(/^Kept \d+ of this file's print settings that weren't marked as changed, such as /);
-    expect(kept[0]!.text).toContain("top surface pattern (concentric)");
+    expect(kept[0]!.text).toContain("top surface pattern (Concentric)");
     expect(report.notes.some((n) => n.text.startsWith("This file marks none"))).toBe(false);
   });
 });

@@ -108,15 +108,16 @@ const PIECES: Readonly<Record<string, string>> = {
   size: String.raw`\d+(?:\.\d+)? [MG]B`,
   unit: String.raw`mm/s²?|mm³/s|mm`,
   // A note's examples of settings (filePrintSettings.ts): a setting's name in Snapmaker Orca's own words, and plain
-  // values only (numbers, percentages, on/off, its own choices), which is all the note quotes.
+  // values only (numbers, percentages, on/off, and the names Snapmaker Orca gives its own choices, quoted), which is
+  // all the note quotes.
   unmarked: (() => {
     const name = String.raw`[a-z][a-z0-9 ()/'-]{1,80}`;
-    const value = String.raw`(?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|[a-z][a-z0-9 ()_-]{0,40})`;
+    const value = String.raw`(?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|"[A-Za-z0-9 ()./-]{1,40}")`;
     const item = String.raw`${name} ${value} → ${value}`;
     return String.raw`${item}(?:, ${item})*(?:, and \d+ more| and ${item})?`;
   })(),
   kept: (() => {
-    const item = String.raw`[a-z][a-z0-9 ()/'-]{1,80} \((?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|[a-z][a-z0-9 ()_-]{0,40})\)`;
+    const item = String.raw`[a-z][a-z0-9 ()/'-]{1,80} \((?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|[A-Za-z0-9 ()./-]{1,40})\)`;
     return String.raw`${item}(?: and ${item})?`;
   })(),
   // A filament preset's changed settings, as filamentNotes words them: a setting it names, and two numbers with its unit.

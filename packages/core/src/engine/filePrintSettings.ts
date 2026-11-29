@@ -53,16 +53,28 @@ export function filePrintSettingKeys(sameNozzleSize: boolean): ReadonlySet<strin
 /** Types whose values a note may quote: numbers, percentages, on/off and Snapmaker Orca's own choices. */
 const QUOTABLE_TYPES: ReadonlySet<string> = new Set(["coInt", "coInts", "coFloat", "coFloats", "coPercent", "coPercents", "coFloatOrPercent", "coFloatsOrPercents", "coBool", "coBools", "coEnum"]);
 
-/** A value as a note shows it, or null when it isn't a short plain number, percentage, on/off or choice (a file can put anything in a value). */
+/**
+ * A value as a note shows it, or null when it isn't a short plain number, percentage, on/off or one of Snapmaker
+ * Orca's choices (a file can put anything in a value). A choice is shown by the name Snapmaker Orca's settings pages
+ * give it ("Monotonic line" for "monotonicline"), or by its value where the catalog has no name for it.
+ */
 export function quotableValue(key: string, value: unknown): string | null {
   const info = Object.hasOwn(SETTINGS_CATALOG, key) ? SETTINGS_CATALOG[key] : undefined;
   if (!info || info.type === null || !QUOTABLE_TYPES.has(info.type)) return null;
   const first = Array.isArray(value) ? value[0] : value;
   if (typeof first !== "string" && typeof first !== "number") return null;
   const text = String(first);
-  if (info.type === "coEnum") return info.choices?.includes(text) ? text : null;
+  if (info.type === "coEnum") {
+    const i = info.choices?.indexOf(text) ?? -1;
+    return i === -1 ? null : (info.choiceLabels?.[i] ?? text);
+  }
   if (info.type === "coBool" || info.type === "coBools") return text === "1" ? "on" : text === "0" ? "off" : null;
   return /^-?\d{1,6}(?:\.\d{1,4})?%?$/.test(text) ? text : null;
+}
+
+/** Whether a setting's value is one of a fixed set of choices, which a note quotes by its name. */
+export function isChoiceSetting(key: string): boolean {
+  return Object.hasOwn(SETTINGS_CATALOG, key) && SETTINGS_CATALOG[key].type === "coEnum";
 }
 
 /**

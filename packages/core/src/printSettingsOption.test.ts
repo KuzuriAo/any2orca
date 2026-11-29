@@ -54,12 +54,13 @@ describe("the settings printSettings: \"file\" may take", () => {
 });
 
 describe("how a note quotes a setting", () => {
-  it("shows numbers, percentages, on/off and Snapmaker Orca's own choices, and nothing else from a file", () => {
+  it("shows numbers, percentages, on/off and Snapmaker Orca's own choices by the names it shows, and nothing else from a file", () => {
     expect(quotableValue("wall_loops", "3")).toBe("3");
     expect(quotableValue("seam_gap", "10%")).toBe("10%");
     expect(quotableValue("spiral_mode", "1")).toBe("on");
-    expect(quotableValue("top_surface_pattern", "concentric")).toBe("concentric");
-    expect(quotableValue("top_surface_pattern", ["concentric", "x"])).toBe("concentric");
+    expect(quotableValue("top_surface_pattern", "concentric")).toBe("Concentric");
+    expect(quotableValue("top_surface_pattern", "monotonicline")).toBe("Monotonic line");
+    expect(quotableValue("top_surface_pattern", ["concentric", "x"])).toBe("Concentric");
     for (const [key, value] of [
       ["top_surface_pattern", "My House.3mf"],
       ["wall_loops", "../../private/thing"],
@@ -96,7 +97,7 @@ describe("buildProjectSettings with the file's print settings", () => {
     expect(result.newSettings.outer_wall_speed).toEqual(["200"]);
     expect(result.newSettings.nozzle_height).toBe("2.5");
     expect(result.keptFromFile.map(([k]) => k).sort()).toEqual(["top_surface_pattern", "wall_loops"]);
-    expect(warnings).toEqual(["  WARN: Kept 2 of this file's print settings that weren't marked as changed, such as wall loops (3) and top surface pattern (concentric)."]);
+    expect(warnings).toEqual(["  WARN: Kept 2 of this file's print settings that weren't marked as changed, such as wall loops (3) and top surface pattern (Concentric)."]);
   });
 
   it("keeps the U1's values when not asked, and the note names what was replaced", () => {
@@ -107,7 +108,7 @@ describe("buildProjectSettings with the file's print settings", () => {
     expect(result.keptFromFile).toEqual([]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toBe(
-      `  WARN: This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2 and top surface pattern concentric → monotonicline. A project saved again in a second slicer can lose the creator's marks this way. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over. To keep the file's own values, convert with "Keep this file's print settings" on.`,
+      `  WARN: This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2 and top surface pattern "Concentric" → "Monotonic line". A project saved again in a second slicer can lose the creator's marks this way. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over. To keep the file's own values, convert with "Keep this file's print settings" on.`,
     );
   });
 
@@ -154,7 +155,7 @@ describe("convert() with printSettings", () => {
     expect(settingsOf(plain.output).wall_loops).toBe("2");
     const note = plain.report.notes.find((n) => n.text.startsWith("This file marks none of its print settings as changed"));
     expect(note?.topic).toBe("settings");
-    expect(note?.text).toContain("wall loops 3 → 2, top surface pattern concentric → monotonicline, sparse infill pattern gyroid → grid, and ");
+    expect(note?.text).toContain('wall loops 3 → 2, top surface pattern "Concentric" → "Monotonic line", sparse infill pattern "Gyroid" → "Grid", and ');
   });
 
   it('"file" keeps the creator\'s values, credits them to the user\'s choice, and records it in the stamp', async () => {

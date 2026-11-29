@@ -1033,6 +1033,7 @@ export type SettingGroup = "print" | "filament" | "machine";
 
 // @public (undocumented)
 export interface SettingInfo {
+    readonly choiceLabels?: readonly string[] | null;
     readonly choices: readonly string[] | null;
     // (undocumented)
     readonly group: SettingGroup;

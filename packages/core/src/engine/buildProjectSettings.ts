@@ -5,7 +5,7 @@ import { SETTINGS_CATALOG } from "../diff/settingsCatalog.js";
 import { coerceValue } from "./coerceValue.js";
 import { collapseNozzleVariants } from "./collapseNozzleVariants.js";
 import { detectVariantIndex } from "./detectVariantIndex.js";
-import { byNoteInterest, quotableValue, settingName } from "./filePrintSettings.js";
+import { byNoteInterest, isChoiceSetting, quotableValue, settingName } from "./filePrintSettings.js";
 import { jsonEqual } from "./internal/jsonEqual.js";
 import { PRINTER_KEYS_KEPT } from "./policy.js";
 import { resolveMinIfLower } from "./resolveMinIfLower.js";
@@ -81,7 +81,9 @@ function quoted(triples: readonly ChangedTriple[], max: number, show: (key: stri
 
 /** The note for a file that marks none of its print settings as changed while some of its values differ from the U1's. */
 function unmarkedNote(unmarked: readonly ChangedTriple[], nothingCarried: boolean): string {
-  const examples = quoted(unmarked, 3, (key, u1, file) => `${settingName(key)} ${file} → ${u1}`);
+  // A choice is quoted, since its name can be several words ("No ironing" → "Top surfaces").
+  const q = (key: string, value: string) => (isChoiceSetting(key) ? `"${value}"` : value);
+  const examples = quoted(unmarked, 3, (key, u1, file) => `${settingName(key)} ${q(key, file)} → ${q(key, u1)}`);
   const what =
     examples.length > 0
       ? `so Snapmaker's tuned values were used for them: ${listed(examples, unmarked.length - examples.length)}.`
