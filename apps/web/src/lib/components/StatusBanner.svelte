@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import type { ConvertNote } from "any2orca";
-  import { hasUnmarkedPrintSettingsNote, resolveWarningEntries } from "../warningFilaments";
+  import { resolveWarningEntries } from "../warningFilaments";
   import { formatLayerHeightMm } from "../layerHeight";
   import CopyReportButton from "./CopyReportButton.svelte";
 
@@ -16,6 +16,7 @@
     onSelectFilamentSlot,
     suggestedLayerHeight = null,
     onSelectLayerHeight,
+    showKeepFilePrintSettings = false,
     onKeepFilePrintSettings,
   }: {
     errorMessage: string | null;
@@ -29,13 +30,14 @@
     onSelectFilamentSlot?: (slot: number) => void;
     suggestedLayerHeight?: number | null;
     onSelectLayerHeight?: (height: number | null) => void;
+    showKeepFilePrintSettings?: boolean;
     onKeepFilePrintSettings?: () => void;
   } = $props();
 
   let showWarnings = $state(true);
 
   const warningEntries = $derived(resolveWarningEntries(warnings, notes, filaments));
-  const showKeepPrintSettingsAction = $derived(Boolean(onKeepFilePrintSettings) && hasUnmarkedPrintSettingsNote(notes));
+  const showKeepPrintSettingsAction = $derived(showKeepFilePrintSettings && Boolean(onKeepFilePrintSettings));
 </script>
 
 {#if errorMessage}

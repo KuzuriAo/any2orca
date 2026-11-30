@@ -182,8 +182,8 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
       id: "resaved-lost-settings",
       group: "If something looks different",
       question: "My project was saved again in OrcaSlicer and lost its settings",
-      answerHtml: `<p>A project opened in another slicer and saved again can lose the marks that say which print settings its creator changed; OrcaSlicer does this to a Bambu Studio project. By default, any2orca uses Snapmaker's tuned values for unmarked settings and lists what was replaced in the conversion notes.</p>
-        <p>Turn on <strong>Keep this file's print settings</strong> in the sidebar (or use the button beside the note) to keep the file's own walls, shells, infill, seams, supports and similar choices. Speeds and accelerations stay at the U1's values and limits either way.</p>`,
+      answerHtml: `<p>A project opened in another slicer and saved again can lose the marks that say which print settings its creator changed. OrcaSlicer can do this to a Bambu Studio project, depending on how OrcaSlicer is set up. any2orca recognizes such a file, adds a note naming what was replaced, and shows the <strong>Keep this file's print settings</strong> switch in the sidebar for it.</p>
+        <p>Turn that switch on (or use the button beside the note) to keep the file's own walls, shells, infill, seams, supports and similar choices; speeds and accelerations stay at the U1's values and limits either way. On other files there is nothing to keep, so the switch isn't shown.</p>`,
     },
     {
       id: "print-fidelity",

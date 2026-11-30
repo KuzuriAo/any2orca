@@ -110,21 +110,3 @@ export function resolveWarningEntries(
   });
 }
 
-export const UNMARKED_PRINT_SETTINGS_NOTE_PREFIX =
-  "This file marks none of its print settings as changed";
-
-/**
- * Returns true when `report.notes` includes the settings note saying the file
- * marked none of its print settings as changed, so the UI can offer to turn on
- * "Keep this file's print settings" right beside the note.
- */
-export function hasUnmarkedPrintSettingsNote(
-  notes: readonly ConvertNote[] | null | undefined,
-): boolean {
-  if (!notes || notes.length === 0) return false;
-  return notes.some(
-    (note) =>
-      note.topic === "settings" &&
-      note.text.startsWith(UNMARKED_PRINT_SETTINGS_NOTE_PREFIX),
-  );
-}

@@ -18,12 +18,12 @@ function make06DemoModel(): Buffer {
 
 const demo06Model = make06DemoModel();
 
-/** The demo model with plain PETG in slot 2 and PA6-GF in slot 3. */
+/** The demo model with PC in slot 2 and PA6-GF in slot 3. */
 function makeMixedMaterialsModel(): Buffer {
   const unzipped = unzipSync(new Uint8Array(demoModel));
   const settings = JSON.parse(strFromU8(unzipped["Metadata/project_settings.config"]!));
-  settings.filament_type = ["PLA", "PETG", "PA-GF"];
-  settings.filament_settings_id = [settings.filament_settings_id[0], "Bambu PETG Basic @BBL X1C", "Bambu PA6-GF @BBL X1C"];
+  settings.filament_type = ["PLA", "PC", "PA-GF"];
+  settings.filament_settings_id = [settings.filament_settings_id[0], "Bambu PC @BBL X1C", "Bambu PA6-GF @BBL X1C"];
   unzipped["Metadata/project_settings.config"] = strToU8(JSON.stringify(settings));
   return Buffer.from(zipSync(unzipped));
 }
@@ -47,9 +47,9 @@ test.describe("Filament names preview and converted file matching (0.4 profile)"
 
     // Switch to Snapmaker mode
     await page.getByTestId("filament-mode-snapmaker").click();
-    await expect(swatches.nth(0)).toHaveText("Snapmaker PLA SnapSpeed @U1");
-    await expect(swatches.nth(1)).toHaveText("Snapmaker PLA SnapSpeed @U1");
-    await expect(swatches.nth(2)).toHaveText("Snapmaker PLA Matte @U1");
+    await expect(swatches.nth(0)).toHaveText("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
+    await expect(swatches.nth(1)).toHaveText("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
+    await expect(swatches.nth(2)).toHaveText("Snapmaker PLA Matte @U1 0.4 nozzle");
 
     // Convert and verify output matches preview
     await convertAndWait(page);
@@ -60,17 +60,17 @@ test.describe("Filament names preview and converted file matching (0.4 profile)"
     const previewNames = await swatches.allTextContents();
     expect(filamentIds.slice(0, 3)).toEqual(previewNames.map((n) => n.trim()));
     expect(filamentIds.slice(0, 3)).toEqual([
-      "Snapmaker PLA SnapSpeed @U1",
-      "Snapmaker PLA SnapSpeed @U1",
-      "Snapmaker PLA Matte @U1",
+      "Snapmaker PLA SnapSpeed @U1 0.4 nozzle",
+      "Snapmaker PLA SnapSpeed @U1 0.4 nozzle",
+      "Snapmaker PLA Matte @U1 0.4 nozzle",
     ]);
     expect(filamentIds[3]).toBe(filamentIds[2]);
 
     // Switch to Generic mode
     await page.getByTestId("filament-mode-generic").click();
-    await expect(swatches.nth(0)).toHaveText("Generic PLA");
-    await expect(swatches.nth(1)).toHaveText("Generic PLA");
-    await expect(swatches.nth(2)).toHaveText("Generic PLA");
+    await expect(swatches.nth(0)).toHaveText("Generic PLA @U1 0.4 nozzle");
+    await expect(swatches.nth(1)).toHaveText("Generic PLA @U1 0.4 nozzle");
+    await expect(swatches.nth(2)).toHaveText("Generic PLA @U1 0.4 nozzle");
 
     // Switch back to Original mode
     await page.getByTestId("filament-mode-original").click();
@@ -96,7 +96,7 @@ test.describe("Filament names preview and converted file matching (0.4 profile)"
     const alert = page.locator(".fallback-alert");
     await expect(alert).toBeVisible();
     await expect(alert).toContainText(
-      "Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C",
+      "Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1 0.4 nozzle's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C",
     );
   });
 });
@@ -110,9 +110,9 @@ test.describe("Filament names preview and converted file matching (0.6 profile)"
     // Default nozzle size (0.4 mm) shows the 0.4 names even for a 0.6 project
     await page.getByTestId("filament-mode-snapmaker").click();
     const swatches = page.locator(".swatch-name");
-    await expect(swatches.nth(0)).toHaveText("Snapmaker PLA SnapSpeed @U1");
-    await expect(swatches.nth(1)).toHaveText("Snapmaker PLA SnapSpeed @U1");
-    await expect(swatches.nth(2)).toHaveText("Snapmaker PLA Matte @U1");
+    await expect(swatches.nth(0)).toHaveText("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
+    await expect(swatches.nth(1)).toHaveText("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
+    await expect(swatches.nth(2)).toHaveText("Snapmaker PLA Matte @U1 0.4 nozzle");
 
     // Under "Match the file", preview and converted file use the 0.6 names
     await page.getByTestId("nozzle-size-select").selectOption("match");
@@ -148,14 +148,14 @@ for (const scheme of SCHEMES) {
       // Plain PETG has no Snapmaker preset (Generic); PA6-GF has neither (name stays).
       await page.getByTestId("filament-mode-snapmaker").click();
       const swatches = page.locator(".swatch-name");
-      await expect(swatches.nth(0)).toHaveText("Snapmaker PLA SnapSpeed @U1");
-      await expect(swatches.nth(1)).toHaveText("Generic PETG");
+      await expect(swatches.nth(0)).toHaveText("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
+      await expect(swatches.nth(1)).toHaveText("Generic PC @U1 0.4 nozzle");
       await expect(swatches.nth(2)).toHaveText("Bambu PA6-GF @BBL X1C");
 
       await convertAndWait(page);
       const alert = page.locator(".fallback-alert");
       await expect(alert).toBeVisible();
-      await expect(alert).toContainText("Snapmaker makes no preset for PETG at this nozzle size, so it uses Generic.");
+      await expect(alert).toContainText("Snapmaker makes no preset for PC at this nozzle size, so it uses Generic.");
       await expect(alert).toContainText("No Snapmaker or Generic preset fits PA-GF at this nozzle size, so its name and settings stay as the creator had them. Snapmaker Space may refuse this file.");
 
       const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-button").click()]);
@@ -163,7 +163,7 @@ for (const scheme of SCHEMES) {
       const filamentIds = settings.filament_settings_id as string[];
       const previewNames = await swatches.allTextContents();
       expect(filamentIds.slice(0, 3)).toEqual(previewNames.map((n) => n.trim()));
-      expect(filamentIds.slice(0, 3)).toEqual(["Snapmaker PLA SnapSpeed @U1", "Generic PETG", "Bambu PA6-GF @BBL X1C"]);
+      expect(filamentIds.slice(0, 3)).toEqual(["Snapmaker PLA SnapSpeed @U1 0.4 nozzle", "Generic PC @U1 0.4 nozzle", "Bambu PA6-GF @BBL X1C"]);
       expect(filamentIds[3]).toBe(filamentIds[2]);
 
       await waitForAnimations(page);
@@ -214,10 +214,10 @@ test.describe("Polymaker filament option", () => {
     await convertAndWait(page);
 
     const swatchNames = await page.locator(".swatch-card .swatch-name").allTextContents();
-    expect(swatchNames[0]).toBe("Polymaker General PLA Family @U1");
-    expect(swatchNames[1]).toBe("Polymaker General PLA Family @U1");
-    expect(swatchNames[2]).toContain("Generic PETG");
-    expect(swatchNames[3]).toBe("Polymaker General PLA Family @U1");
+    expect(swatchNames[0]).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
+    expect(swatchNames[1]).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
+    expect(swatchNames[2]).toContain("Snapmaker PETG @U1 0.4 nozzle");
+    expect(swatchNames[3]).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
     expect(swatchNames[4]).toContain("Snapmaker ABS");
     expect(swatchNames[5]).toContain("Snapmaker ASA");
 
@@ -231,10 +231,10 @@ test.describe("Polymaker filament option", () => {
     ]);
     const outBytes = new Uint8Array(readFileSync((await download.path())!));
     const convertedNames = settingsOf(outBytes).filament_settings_id as string[];
-    expect(convertedNames[0]).toBe("Polymaker General PLA Family @U1");
-    expect(convertedNames[1]).toBe("Polymaker General PLA Family @U1");
-    expect(convertedNames[2]).toContain("Generic PETG");
-    expect(convertedNames[3]).toBe("Polymaker General PLA Family @U1");
+    expect(convertedNames[0]).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
+    expect(convertedNames[1]).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
+    expect(convertedNames[2]).toContain("Snapmaker PETG @U1 0.4 nozzle");
+    expect(convertedNames[3]).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
     expect(convertedNames[4]).toContain("Snapmaker ABS");
     expect(convertedNames[5]).toContain("Snapmaker ASA");
 

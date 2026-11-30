@@ -6,7 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { convertAndWait, demoModel, file, openProject, removeSavePicker, SCHEMES, waitForAnimations } from "./helpers";
 
 const picker = (page: Page) => page.getByTestId("snapmaker-orca-version");
-const NEW = "2.4.1";
+const NEW = "2.4.2";
+const MID = "2.4.1";
 const OLD = "2.4.0";
 
 /** Serves the site's own catalog as if it held only its newest release. */
@@ -46,7 +47,7 @@ test("isn't shown while the catalog holds one release", async ({ page }) => {
   await expect(picker(page)).toHaveCount(0);
 });
 
-test.describe("with the catalog's two releases", () => {
+test.describe("with the catalog's three releases", () => {
   test.beforeEach(async ({ page }) => {
     await removeSavePicker(page);
     await page.goto("/");
@@ -56,7 +57,7 @@ test.describe("with the catalog's two releases", () => {
   test("defaults to the newest, labeled, with its help in the (?) beside it", async ({ page }) => {
     await expect(picker(page)).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Snapmaker Orca version" })).toHaveValue(NEW);
-    await expect(picker(page).locator("option")).toHaveText([`${NEW} (newest)`, OLD]);
+    await expect(picker(page).locator("option")).toHaveText([`${NEW} (newest)`, MID, OLD]);
     await page.getByTestId("helptip-btn-snapmaker-orca-version").click();
     await expect(page.getByText(/Pick the version you slice with/)).toBeVisible();
     await expect(page.getByText(/command line stops at that setting/)).toBeVisible();

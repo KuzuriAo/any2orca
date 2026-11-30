@@ -217,10 +217,12 @@
         />
       </section>
 
-      <!-- Section 3b: Print Settings Option -->
-      <section class="inspector-group" aria-label="Print settings option">
-        <PrintSettingsToggle compact={true} />
-      </section>
+      <!-- Section 3b: Print Settings Option (only for re-saved projects with unmarked print settings) -->
+      {#if convState.inspection?.printSettingsUnmarked}
+        <section class="inspector-group" aria-label="Print settings option">
+          <PrintSettingsToggle compact={true} />
+        </section>
+      {/if}
 
       <!-- Section 4: Version Note Option -->
       <section class="inspector-group" aria-label="Version note option">

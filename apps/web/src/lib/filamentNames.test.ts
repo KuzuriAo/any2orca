@@ -23,7 +23,7 @@ describe("Filament compliance names preview and resolution", () => {
       "Bambu PLA Basic @BBL X1C 0.4 nozzle",
       "snapmaker"
     );
-    assert.equal(basic.preset?.name, "Snapmaker PLA SnapSpeed @U1");
+    assert.equal(basic.preset?.name, "Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     assert.equal(basic.outcome, "renamed");
 
     const matte = resolveFilamentName(
@@ -33,7 +33,7 @@ describe("Filament compliance names preview and resolution", () => {
       "Bambu PLA Matte @BBL X1C 0.4 nozzle",
       "snapmaker"
     );
-    assert.equal(matte.preset?.name, "Snapmaker PLA Matte @U1");
+    assert.equal(matte.preset?.name, "Snapmaker PLA Matte @U1 0.4 nozzle");
     assert.equal(matte.outcome, "renamed");
   });
 
@@ -73,7 +73,7 @@ describe("Filament compliance names preview and resolution", () => {
       "Bambu PLA Basic @BBL X1C 0.4 nozzle",
       "generic"
     );
-    assert.equal(basic04.preset?.name, "Generic PLA");
+    assert.equal(basic04.preset?.name, "Generic PLA @U1 0.4 nozzle");
 
     const matte04 = resolveFilamentName(
       catalog.index.filamentNames,
@@ -82,22 +82,22 @@ describe("Filament compliance names preview and resolution", () => {
       "Bambu PLA Matte @BBL X1C 0.4 nozzle",
       "generic"
     );
-    assert.equal(matte04.preset?.name, "Generic PLA");
+    assert.equal(matte04.preset?.name, "Generic PLA @U1 0.4 nozzle");
   });
 
-  it("falls back to Generic PETG when Snapmaker makes no PETG preset at that nozzle size", async () => {
+  it("falls back to Generic PC when Snapmaker makes no PC preset at that nozzle size", async () => {
     const catalog = await catalogPromise;
     assert.ok(catalog.index.filamentNames);
 
     const res = resolveFilamentName(
       catalog.index.filamentNames,
       "snapmaker-u1",
-      "PETG",
-      "Bambu PETG Basic @BBL X1C",
+      "PC",
+      "Bambu PC @BBL X1C",
       "snapmaker"
     );
     assert.equal(res.outcome, "generic");
-    assert.equal(res.preset?.name, "Generic PETG");
+    assert.equal(res.preset?.name, "Generic PC @U1 0.4 nozzle");
   });
 
   it("leaves filament unchanged when neither Snapmaker nor Generic preset fits (PC on 0.2 nozzle)", async () => {
@@ -182,7 +182,7 @@ describe("Filament compliance names preview and resolution", () => {
     assert.ok(
       notes.some((n) =>
         n.includes(
-          "Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C, first-layer nozzle temperature 225 °C → 220 °C, flow ratio 0.98 → 0.966",
+          "Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1 0.4 nozzle's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C, first-layer nozzle temperature 225 °C → 220 °C, flow ratio 0.98 → 0.966",
         ),
       ),
     );
