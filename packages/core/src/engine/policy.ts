@@ -143,7 +143,7 @@ export const ALWAYS_TRANSFER_KEYS: readonly string[] = [
 // Settings that always keep the U1 profile's own value, whatever the source
 // file says. The profile is Snapmaker's stock profile for the pinned
 // release, so these follow Snapmaker's updates; nothing here is a number of
-// ours. They never transfer for one of two reasons:
+// ours. They never transfer for one of three reasons:
 //
 // - The source's value doesn't suit the U1's Klipper firmware:
 //   enable_arc_fitting (arc moves are a Marlin-style feature).
@@ -153,6 +153,11 @@ export const ALWAYS_TRANSFER_KEYS: readonly string[] = [
 //   (tuned for the U1's toolchanger), and the filament slot used for walls
 //   and infill (wall_filament, sparse_infill_filament,
 //   solid_infill_filament).
+// - Snapmaker Orca drops the setting from every file it loads (the ignore set
+//   in PrintConfigDef::handle_legacy), so a creator's value would never take
+//   effect: overhang_totally_speed, which 2.4.2 defines but still drops (its
+//   own U1 profiles' 50 doesn't apply either; the profile data has the 10 it
+//   uses). The profile generator lists the template settings in that set.
 //
 // Tuning values (raft first-layer expansion, single-extruder priming,
 // prime tower values) are not here: they follow the ordinary rule,
@@ -165,6 +170,7 @@ export const U1_VALUE_KEYS: readonly string[] = [
   "wall_filament",
   "sparse_infill_filament",
   "solid_infill_filament",
+  "overhang_totally_speed",
 ];
 
 // Printer (machine) settings never transfer from a source file: they belong
