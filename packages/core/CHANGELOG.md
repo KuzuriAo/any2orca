@@ -1,5 +1,17 @@
 # any2orca
 
+## 0.19.0
+
+### Features
+
+- **`printSettings: "file"` keeps the file's print settings, marked as changed or not.** By default any2orca takes only the print settings a file marks as changed from its printer's own preset, and the rest take the U1 profile's tuned values. A project saved again in a second slicer can hold the creator's choices without marking them: OrcaSlicer, opening a Bambu Studio project, treats the presets it loaded as its baseline and marks only what is changed after that. With `printSettings: "file"` (`--print-settings file` on the command line, `printSettings` in the worker's convert options) those choices are kept too: the print settings on Snapmaker Orca's Quality, Strength, Support and Others pages (walls, shells, infill, seams, supports, ironing, fuzzy skin and the like; `FILE_PRINT_SETTING_KEYS` lists them). Speeds, accelerations and jerk keep their own rules, the layer height still picks the profile, line widths are kept only when the nozzle size stays the same, and the U1's machine limits still apply. A note says how many were kept, "What changed?" lists them under your choices, and the output stamp records `options.printSettings: "file"`. The default is `"changed"`, so converted files don't change unless the option is used. The new example `examples/print-settings` converts a project both ways and shows what differs.
+- **`profileListing()` builds the worker's `listProfiles()` answer from a catalog.** `profileListing(source, { snapmakerOrcaVersion, nozzleDiameter })` returns the `ProfileListing` a page gets from its worker: the release's profiles, every release the catalog holds, and `filamentModes`, the nozzle sizes each filament naming option has presets for. The worker calls the same function, so a unit test of a page's settings logic can run on exactly what the worker sends, with no worker and no browser. `ProfileListing` is now exported from `any2orca` as well as `any2orca/worker`. The new example `examples/profile-listing` shows it: a page's filament choices per nozzle size, tested on the real listing. Converted files don't change.
+
+### Other
+
+- **OrcaSlicer is a tested source slicer.** Projects saved by OrcaSlicer 2.5.3, with a Bambu Lab printer kept or with another maker's profile (a Sovol printer was checked), are read, converted and opened in Snapmaker Orca like the others, and two of its saves are now in the test projects. OrcaSlicer is named in the command line's help, the package description, the message for a project from a slicer that can't be converted, the READMEs and the docs. A project OrcaSlicer saved again from a Bambu Studio file marks none of the creator's settings as changed; the conversion's note says so, and `printSettings: "file"` keeps them. Converted files don't change.
+- **A note when a file marks none of its print settings as changed.** Such a file, a project saved again in a second slicer for one, gets the U1 profile's values for settings the creator may have chosen, and the conversion used to say nothing about it. The note now names up to three of the values replaced, for example 'wall loops 3 → 2, top surface pattern "Concentric" → "Monotonic line", and 16 more', with choices by the names Snapmaker Orca shows (the settings catalog now has them, as `choiceLabels`), and says that the option to keep the file's print settings keeps them. A file whose values all match the U1's, or that marked nothing and carried nothing at all, gets the note it had before. Converted files don't change.
+
 ## 0.18.2
 
 ### Output-affecting
