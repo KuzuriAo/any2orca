@@ -38,6 +38,12 @@
         "cool_plate_temp_initial_layer": [
           "0"
         ],
+        "cooling_perimeter_transition_distance": [
+          "10"
+        ],
+        "cooling_slowdown_logic": [
+          "uniform_cooling"
+        ],
         "default_filament_colour": [
           ""
         ],
@@ -81,7 +87,7 @@
           "4"
         ],
         "filament_cost": [
-          "20"
+          "24.99"
         ],
         "filament_density": [
           "1.04"
@@ -228,7 +234,7 @@
           "nil"
         ],
         "filament_z_hop_types": [
-          "nil"
+          "Slope Lift"
         ],
         "full_fan_speed_layer": [
           "0"
@@ -272,6 +278,9 @@
         "overhang_fan_threshold": [
           "50%"
         ],
+        "overhang_threshold_participating_cooling": [
+          "95%"
+        ],
         "pellet_flow_coefficient": [
           "0.4157"
         ],
@@ -288,7 +297,7 @@
           "1"
         ],
         "slow_down_layer_time": [
-          "8"
+          "10"
         ],
         "slow_down_min_speed": [
           "20"
@@ -344,6 +353,9 @@
           "filament_adhesiveness_category": [
             "200"
           ],
+          "filament_cost": [
+            "20"
+          ],
           "filament_is_high_temperature": [
             "1"
           ],
@@ -361,6 +373,9 @@
           ],
           "filament_vendor": [
             "Generic"
+          ],
+          "filament_z_hop_types": [
+            "nil"
           ],
           "hot_plate_temp": [
             "90"
@@ -430,6 +445,9 @@
           "filament_adhesiveness_category": [
             "200"
           ],
+          "filament_cost": [
+            "20"
+          ],
           "filament_is_high_temperature": [
             "1"
           ],
@@ -447,6 +465,9 @@
           ],
           "filament_vendor": [
             "Generic"
+          ],
+          "filament_z_hop_types": [
+            "nil"
           ],
           "hot_plate_temp": [
             "90"
@@ -537,6 +558,9 @@
           "filament_vendor": [
             "Generic"
           ],
+          "filament_z_hop_types": [
+            "nil"
+          ],
           "hot_plate_temp": [
             "80"
           ],
@@ -605,9 +629,6 @@
           "filament_adhesiveness_category": [
             "300"
           ],
-          "filament_cost": [
-            "24.99"
-          ],
           "filament_density": [
             "1.28"
           ],
@@ -626,6 +647,9 @@
           ],
           "filament_vendor": [
             "Generic"
+          ],
+          "filament_z_hop_types": [
+            "nil"
           ],
           "hot_plate_temp": [
             "80"
@@ -682,6 +706,9 @@
           "cool_plate_temp_initial_layer": [
             "35"
           ],
+          "filament_cost": [
+            "20"
+          ],
           "filament_density": [
             "1.24"
           ],
@@ -700,11 +727,17 @@
           "filament_vendor": [
             "Generic"
           ],
+          "filament_z_hop_types": [
+            "nil"
+          ],
           "graphic_effect_plate_temp": [
             "65"
           ],
           "graphic_effect_plate_temp_initial_layer": [
             "65"
+          ],
+          "slow_down_layer_time": [
+            "8"
           ]
         },
         "Generic PLA High Speed @U1 0.2 nozzle": {
@@ -719,6 +752,9 @@
           ],
           "eng_plate_temp_initial_layer": [
             "65"
+          ],
+          "filament_cost": [
+            "20"
           ],
           "filament_density": [
             "1.24"
@@ -742,6 +778,9 @@
           ],
           "filament_vendor": [
             "Generic"
+          ],
+          "filament_z_hop_types": [
+            "nil"
           ],
           "nozzle_temperature": [
             "220",
@@ -768,6 +807,9 @@
           "eng_plate_temp_initial_layer": [
             "65"
           ],
+          "filament_cost": [
+            "20"
+          ],
           "filament_density": [
             "1.24"
           ],
@@ -785,6 +827,12 @@
           ],
           "filament_vendor": [
             "Generic"
+          ],
+          "filament_z_hop_types": [
+            "nil"
+          ],
+          "slow_down_layer_time": [
+            "8"
           ]
         },
         "Generic Support For PLA @U1 0.2 nozzle": {
@@ -821,6 +869,9 @@
           "filament_vendor": [
             "Generic"
           ],
+          "filament_z_hop_types": [
+            "nil"
+          ],
           "graphic_effect_plate_temp": [
             "65"
           ],
@@ -835,6 +886,9 @@
           ],
           "pressure_advance": [
             "0.03"
+          ],
+          "slow_down_layer_time": [
+            "8"
           ],
           "supertack_plate_temp": [
             "35"
@@ -888,9 +942,6 @@
           ],
           "filament_type": [
             "ABS"
-          ],
-          "filament_z_hop_types": [
-            "Slope Lift"
           ],
           "hot_plate_temp": [
             "100"
@@ -990,9 +1041,6 @@
           "filament_wipe_distance": [
             "1"
           ],
-          "filament_z_hop_types": [
-            "Slope Lift"
-          ],
           "hot_plate_temp": [
             "100"
           ],
@@ -1039,7 +1087,7 @@
             "100"
           ]
         },
-        "Snapmaker PETG HF @U1 0.2 nozzle": {
+        "Snapmaker PETG @U1 0.2 nozzle": {
           "close_fan_the_first_x_layers": [
             "3"
           ],
@@ -1061,9 +1109,6 @@
           "filament_adhesiveness_category": [
             "300"
           ],
-          "filament_cost": [
-            "24.99"
-          ],
           "filament_density": [
             "1.28"
           ],
@@ -1081,9 +1126,6 @@
           ],
           "filament_type": [
             "PETG"
-          ],
-          "filament_z_hop_types": [
-            "Slope Lift"
           ],
           "hot_plate_temp": [
             "70"
@@ -1106,8 +1148,82 @@
           "overhang_fan_threshold": [
             "10%"
           ],
-          "slow_down_layer_time": [
-            "10"
+          "supertack_plate_temp": [
+            "60"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "60"
+          ],
+          "temperature_vitrification": [
+            "70"
+          ],
+          "textured_plate_temp": [
+            "70"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "70"
+          ]
+        },
+        "Snapmaker PETG HF @U1 0.2 nozzle": {
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "80"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "80"
+          ],
+          "fan_cooling_layer_time": [
+            "20"
+          ],
+          "fan_max_speed": [
+            "60"
+          ],
+          "fan_min_speed": [
+            "30"
+          ],
+          "filament_adhesiveness_category": [
+            "300"
+          ],
+          "filament_density": [
+            "1.28"
+          ],
+          "filament_end_gcode": [
+            "\n\n"
+          ],
+          "filament_multitool_ramming_flow": [
+            "3"
+          ],
+          "filament_retract_length_toolchange": [
+            "5"
+          ],
+          "filament_retraction_length": [
+            "1.5"
+          ],
+          "filament_type": [
+            "PETG"
+          ],
+          "hot_plate_temp": [
+            "70"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "70"
+          ],
+          "nozzle_temperature": [
+            "245"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "245"
+          ],
+          "nozzle_temperature_range_high": [
+            "270"
+          ],
+          "nozzle_temperature_range_low": [
+            "230"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
           ],
           "supertack_plate_temp": [
             "60"
@@ -1168,9 +1284,6 @@
           "filament_type": [
             "PETG"
           ],
-          "filament_z_hop_types": [
-            "Slope Lift"
-          ],
           "hot_plate_temp": [
             "80"
           ],
@@ -1197,6 +1310,9 @@
           ],
           "pressure_advance": [
             "0.23"
+          ],
+          "slow_down_layer_time": [
+            "8"
           ],
           "slow_down_min_speed": [
             "10"
@@ -1230,9 +1346,6 @@
           "eng_plate_temp_initial_layer": [
             "60"
           ],
-          "filament_cost": [
-            "24.99"
-          ],
           "filament_density": [
             "1.26"
           ],
@@ -1248,9 +1361,6 @@
           "filament_retract_length_toolchange": [
             "5"
           ],
-          "filament_z_hop_types": [
-            "Slope Lift"
-          ],
           "graphic_effect_plate_temp": [
             "65"
           ],
@@ -1265,6 +1375,112 @@
           ],
           "slow_down_layer_time": [
             "4"
+          ]
+        },
+        "Snapmaker PLA Gradient @U1 0.2 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.98"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "5",
+            "2"
+          ],
+          "filament_multitool_ramming_volume": [
+            "1"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "0.6"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Auto Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "nozzle_temperature": [
+            "225"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "225"
+          ],
+          "pressure_advance": [
+            "0.18"
+          ],
+          "required_nozzle_HRC": [
+            "0"
           ]
         },
         "Snapmaker PLA Matte @U1 0.2 nozzle": {
@@ -1292,9 +1508,6 @@
           "filament_cooling_moves": [
             "2"
           ],
-          "filament_cost": [
-            "24.99"
-          ],
           "filament_density": [
             "1.26"
           ],
@@ -1304,6 +1517,10 @@
           "filament_flow_ratio": [
             "1.05"
           ],
+          "filament_flow_support": [
+            "standard",
+            "high_flow"
+          ],
           "filament_loading_speed": [
             "10"
           ],
@@ -1311,7 +1528,8 @@
             "50"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "5"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming_flow": [
             "4"
@@ -1333,6 +1551,9 @@
           ],
           "filament_unloading_speed": [
             "100"
+          ],
+          "filament_z_hop_types": [
+            "nil"
           ],
           "graphic_effect_plate_temp": [
             "65"
@@ -1442,9 +1663,6 @@
           "filament_z_hop": [
             "0.4"
           ],
-          "filament_z_hop_types": [
-            "Slope Lift"
-          ],
           "graphic_effect_plate_temp": [
             "70"
           ],
@@ -1462,9 +1680,6 @@
           ],
           "required_nozzle_HRC": [
             "0"
-          ],
-          "slow_down_layer_time": [
-            "10"
           ]
         },
         "Snapmaker PLA Silk @U1 0.2 nozzle": {
@@ -1510,9 +1725,6 @@
           "filament_wipe": [
             "1"
           ],
-          "filament_z_hop_types": [
-            "Slope Lift"
-          ],
           "graphic_effect_plate_temp": [
             "65"
           ],
@@ -1548,9 +1760,6 @@
           "eng_plate_temp_initial_layer": [
             "45"
           ],
-          "filament_cost": [
-            "24.99"
-          ],
           "filament_density": [
             "1.26"
           ],
@@ -1574,12 +1783,6 @@
           ],
           "filament_start_gcode": [
             " "
-          ],
-          "filament_vendor": [
-            "snapmaker"
-          ],
-          "filament_z_hop_types": [
-            "Slope Lift"
           ],
           "graphic_effect_plate_temp": [
             "65"
@@ -1652,9 +1855,6 @@
           "filament_wipe_distance": [
             "1"
           ],
-          "filament_z_hop_types": [
-            "Slope Lift"
-          ],
           "graphic_effect_plate_temp": [
             "70"
           ],
@@ -1669,9 +1869,6 @@
           ],
           "required_nozzle_HRC": [
             "0"
-          ],
-          "slow_down_layer_time": [
-            "10"
           ]
         },
         "Snapmaker Support For PLA @U1 0.2 nozzle": {
@@ -1680,6 +1877,9 @@
           ],
           "fan_min_speed": [
             "20"
+          ],
+          "filament_adhesiveness_category": [
+            "805"
           ],
           "filament_cost": [
             "69.98"
@@ -1699,6 +1899,9 @@
           "filament_multitool_ramming_flow": [
             "5"
           ],
+          "filament_z_hop_types": [
+            "nil"
+          ],
           "graphic_effect_plate_temp": [
             "70"
           ],
@@ -1713,6 +1916,9 @@
           ],
           "pressure_advance": [
             "0.2"
+          ],
+          "slow_down_layer_time": [
+            "8"
           ]
         }
       }
@@ -1754,6 +1960,12 @@
         ],
         "cool_plate_temp_initial_layer": [
           "0"
+        ],
+        "cooling_perimeter_transition_distance": [
+          "10"
+        ],
+        "cooling_slowdown_logic": [
+          "uniform_cooling"
         ],
         "default_filament_colour": [
           ""
@@ -1989,6 +2201,9 @@
         "overhang_fan_threshold": [
           "50%"
         ],
+        "overhang_threshold_participating_cooling": [
+          "95%"
+        ],
         "pellet_flow_coefficient": [
           "0.4157"
         ],
@@ -2036,7 +2251,7 @@
         ]
       },
       "presets": {
-        "Generic ABS": {
+        "Generic ABS @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2193,7 +2408,7 @@
             "90"
           ]
         },
-        "Generic BVOH": {
+        "Generic BVOH @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "40"
           ],
@@ -2258,7 +2473,7 @@
             "0.025"
           ]
         },
-        "Generic PA": {
+        "Generic PA @U1 0.4 nozzle": {
           "activate_air_filtration": [
             "1"
           ],
@@ -2344,7 +2559,7 @@
             "100"
           ]
         },
-        "Generic PA-CF": {
+        "Generic PA-CF @U1 0.4 nozzle": {
           "activate_air_filtration": [
             "1"
           ],
@@ -2439,7 +2654,7 @@
             "100"
           ]
         },
-        "Generic PC": {
+        "Generic PC @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2525,7 +2740,7 @@
             "100"
           ]
         },
-        "Generic PCTG": {
+        "Generic PCTG @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2611,7 +2826,7 @@
             "100"
           ]
         },
-        "Generic PETG": {
+        "Generic PETG @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2697,7 +2912,7 @@
             "80"
           ]
         },
-        "Generic PETG HF": {
+        "Generic PETG HF @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2783,7 +2998,7 @@
             "80"
           ]
         },
-        "Generic PETG-CF": {
+        "Generic PETG-CF @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2869,7 +3084,7 @@
             "80"
           ]
         },
-        "Generic PETG-GF": {
+        "Generic PETG-GF @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -2952,7 +3167,7 @@
             "80"
           ]
         },
-        "Generic PLA": {
+        "Generic PLA @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
@@ -2978,7 +3193,7 @@
             "65"
           ]
         },
-        "Generic PLA High Speed": {
+        "Generic PLA High Speed @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
@@ -3010,7 +3225,7 @@
             "4"
           ]
         },
-        "Generic PLA Silk": {
+        "Generic PLA Silk @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
@@ -3039,7 +3254,7 @@
             "65"
           ]
         },
-        "Generic PLA-CF": {
+        "Generic PLA-CF @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "0"
           ],
@@ -3071,7 +3286,7 @@
             "7"
           ]
         },
-        "Generic PVA": {
+        "Generic PVA @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "45"
           ],
@@ -3124,7 +3339,7 @@
             "7"
           ]
         },
-        "Generic Support For PLA": {
+        "Generic Support For PLA @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "40"
           ],
@@ -3177,102 +3392,7 @@
             "40"
           ]
         },
-        "Generic TPU": {
-          "cool_plate_temp": [
-            "30"
-          ],
-          "cool_plate_temp_initial_layer": [
-            "30"
-          ],
-          "eng_plate_temp": [
-            "30"
-          ],
-          "eng_plate_temp_initial_layer": [
-            "30"
-          ],
-          "filament_adhesiveness_category": [
-            "600"
-          ],
-          "filament_deretraction_speed": [
-            "20"
-          ],
-          "filament_end_gcode": [
-            "; filament end gcode \n\n"
-          ],
-          "filament_flow_ratio": [
-            "1"
-          ],
-          "filament_max_volumetric_speed": [
-            "3.2"
-          ],
-          "filament_multitool_ramming_flow": [
-            "3.2"
-          ],
-          "filament_multitool_ramming_volume": [
-            "0.1"
-          ],
-          "filament_retract_length_toolchange": [
-            "2"
-          ],
-          "filament_retraction_length": [
-            "1.5"
-          ],
-          "filament_retraction_speed": [
-            "20"
-          ],
-          "filament_start_gcode": [
-            "; filament start gcode\n"
-          ],
-          "filament_type": [
-            "TPU"
-          ],
-          "filament_vendor": [
-            "Generic"
-          ],
-          "graphic_effect_plate_temp": [
-            "35"
-          ],
-          "graphic_effect_plate_temp_initial_layer": [
-            "35"
-          ],
-          "hot_plate_temp": [
-            "35"
-          ],
-          "hot_plate_temp_initial_layer": [
-            "35"
-          ],
-          "nozzle_temperature": [
-            "240"
-          ],
-          "nozzle_temperature_initial_layer": [
-            "240"
-          ],
-          "nozzle_temperature_range_high": [
-            "250"
-          ],
-          "nozzle_temperature_range_low": [
-            "200"
-          ],
-          "overhang_fan_threshold": [
-            "95%"
-          ],
-          "pressure_advance": [
-            "0.4"
-          ],
-          "slow_down_min_speed": [
-            "10"
-          ],
-          "temperature_vitrification": [
-            "30"
-          ],
-          "textured_plate_temp": [
-            "35"
-          ],
-          "textured_plate_temp_initial_layer": [
-            "35"
-          ]
-        },
-        "Generic TPU 95A HF": {
+        "Generic TPU 95A HF @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "30"
           ],
@@ -3370,7 +3490,102 @@
             "35"
           ]
         },
-        "Polymaker General PLA Family @U1": {
+        "Generic TPU @U1 0.4 nozzle": {
+          "cool_plate_temp": [
+            "30"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "30"
+          ],
+          "eng_plate_temp": [
+            "30"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "30"
+          ],
+          "filament_adhesiveness_category": [
+            "600"
+          ],
+          "filament_deretraction_speed": [
+            "20"
+          ],
+          "filament_end_gcode": [
+            "; filament end gcode \n\n"
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_max_volumetric_speed": [
+            "3.2"
+          ],
+          "filament_multitool_ramming_flow": [
+            "3.2"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.1"
+          ],
+          "filament_retract_length_toolchange": [
+            "2"
+          ],
+          "filament_retraction_length": [
+            "1.5"
+          ],
+          "filament_retraction_speed": [
+            "20"
+          ],
+          "filament_start_gcode": [
+            "; filament start gcode\n"
+          ],
+          "filament_type": [
+            "TPU"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "graphic_effect_plate_temp": [
+            "35"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "35"
+          ],
+          "hot_plate_temp": [
+            "35"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "35"
+          ],
+          "nozzle_temperature": [
+            "240"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "240"
+          ],
+          "nozzle_temperature_range_high": [
+            "250"
+          ],
+          "nozzle_temperature_range_low": [
+            "200"
+          ],
+          "overhang_fan_threshold": [
+            "95%"
+          ],
+          "pressure_advance": [
+            "0.4"
+          ],
+          "slow_down_min_speed": [
+            "10"
+          ],
+          "temperature_vitrification": [
+            "30"
+          ],
+          "textured_plate_temp": [
+            "35"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "35"
+          ]
+        },
+        "Polymaker General PLA Family @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
@@ -3426,7 +3641,7 @@
             "62"
           ]
         },
-        "Polymaker Silk PLA Family @U1": {
+        "Polymaker Silk PLA Family @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
@@ -3485,7 +3700,7 @@
             "45"
           ]
         },
-        "Polymaker Tough PLA Family @U1": {
+        "Polymaker Tough PLA Family @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
@@ -3588,7 +3803,7 @@
             "22"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "30",
+            "15",
             "15"
           ],
           "filament_multitool_ramming": [
@@ -3717,7 +3932,7 @@
             "22"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "50",
+            "15",
             "15"
           ],
           "filament_multitool_ramming_flow": [
@@ -3792,12 +4007,106 @@
             "100"
           ]
         },
+        "Snapmaker Nylon @U1 0.4 nozzle": {
+          "activate_air_filtration": [
+            "1"
+          ],
+          "additional_cooling_fan_speed": [
+            "0"
+          ],
+          "chamber_temperature": [
+            "60"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "100"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "65"
+          ],
+          "fan_max_speed": [
+            "85"
+          ],
+          "fan_min_speed": [
+            "40"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_multitool_ramming_flow": [
+            "12"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_type": [
+            "PA"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "260"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "260"
+          ],
+          "nozzle_temperature_range_high": [
+            "280"
+          ],
+          "nozzle_temperature_range_low": [
+            "240"
+          ],
+          "overhang_fan_speed": [
+            "95"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "reduce_fan_stop_start_freq": [
+            "0"
+          ],
+          "slow_down_min_speed": [
+            "10"
+          ],
+          "temperature_vitrification": [
+            "108"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
+          ]
+        },
         "Snapmaker PEBA 90A @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "35"
           ],
           "cool_plate_temp_initial_layer": [
             "35"
+          ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
           ],
           "eng_plate_temp": [
             "45"
@@ -3821,13 +4130,15 @@
             " "
           ],
           "filament_flow_ratio": [
-            "1.045"
+            "1.045",
+            "1.02"
           ],
           "filament_long_retractions_when_cut": [
             "0"
           ],
           "filament_max_volumetric_speed": [
-            "5"
+            "5",
+            "8"
           ],
           "filament_multitool_ramming_volume": [
             "0.01"
@@ -3912,7 +4223,8 @@
             "95%"
           ],
           "pressure_advance": [
-            "0.4"
+            "0.4",
+            "0.38"
           ],
           "required_nozzle_HRC": [
             "0"
@@ -3936,7 +4248,138 @@
             "100"
           ]
         },
-        "Snapmaker PETG HF": {
+        "Snapmaker PETG @U1 0.4 nozzle": {
+          "additional_cooling_fan_speed": [
+            "10",
+            "0"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
+          ],
+          "eng_plate_temp": [
+            "70"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "70"
+          ],
+          "fan_cooling_layer_time": [
+            "20"
+          ],
+          "fan_max_speed": [
+            "40",
+            "60"
+          ],
+          "fan_min_speed": [
+            "20",
+            "30"
+          ],
+          "filament_adhesiveness_category": [
+            "300"
+          ],
+          "filament_cost": [
+            "24.99"
+          ],
+          "filament_density": [
+            "1.28"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "40"
+          ],
+          "filament_flow_ratio": [
+            "0.95",
+            "0.955"
+          ],
+          "filament_max_volumetric_speed": [
+            "12",
+            "30"
+          ],
+          "filament_multitool_ramming": [
+            "1",
+            "1"
+          ],
+          "filament_multitool_ramming_flow": [
+            "20",
+            "30"
+          ],
+          "filament_multitool_ramming_volume": [
+            "5",
+            "8"
+          ],
+          "filament_retract_length_toolchange": [
+            "5",
+            "8"
+          ],
+          "filament_retraction_length": [
+            "nil",
+            "0.8"
+          ],
+          "filament_retraction_speed": [
+            "nil",
+            "40"
+          ],
+          "filament_type": [
+            "PETG"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "1"
+          ],
+          "filament_z_hop_types": [
+            "nil",
+            "Slope Lift"
+          ],
+          "hot_plate_temp": [
+            "70"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "70"
+          ],
+          "nozzle_temperature": [
+            "245",
+            "245"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "245",
+            "230"
+          ],
+          "nozzle_temperature_range_high": [
+            "270"
+          ],
+          "nozzle_temperature_range_low": [
+            "230"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "pressure_advance": [
+            "0.02",
+            "0.035"
+          ],
+          "slow_down_layer_time": [
+            "10"
+          ],
+          "supertack_plate_temp": [
+            "60"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "60"
+          ],
+          "temperature_vitrification": [
+            "70"
+          ],
+          "textured_plate_temp": [
+            "70"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "70"
+          ]
+        },
+        "Snapmaker PETG HF @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "10",
             "0"
@@ -3991,8 +4434,8 @@
             "30"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "50",
-            "50"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming": [
             "1",
@@ -4000,15 +4443,15 @@
           ],
           "filament_multitool_ramming_flow": [
             "20",
-            "30"
+            "45"
           ],
           "filament_multitool_ramming_volume": [
             "5",
-            "8"
+            "10"
           ],
           "filament_retract_length_toolchange": [
             "5",
-            "8"
+            "10"
           ],
           "filament_retraction_length": [
             "nil",
@@ -4041,7 +4484,7 @@
           ],
           "nozzle_temperature_initial_layer": [
             "245",
-            "230"
+            "245"
           ],
           "nozzle_temperature_range_high": [
             "270"
@@ -4157,7 +4600,7 @@
           ],
           "pressure_advance": [
             "0.04",
-            "0.05"
+            "0.038"
           ],
           "slow_down_min_speed": [
             "10"
@@ -4220,7 +4663,8 @@
             "18"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "30"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming_flow": [
             "10",
@@ -4292,7 +4736,7 @@
             "80"
           ]
         },
-        "Snapmaker PLA Basic @U1": {
+        "Snapmaker PLA Basic @U1 0.4 nozzle": {
           "cool_plate_temp": [
             "60"
           ],
@@ -4485,7 +4929,8 @@
             "18"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "30"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming_flow": [
             "20"
@@ -4525,7 +4970,289 @@
             "45"
           ]
         },
-        "Snapmaker PLA Matte @U1": {
+        "Snapmaker PLA Gradient @U1 0.4 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100",
+            "80"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "nil"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.97",
+            "0.98"
+          ],
+          "filament_flow_support": [
+            "standard",
+            "high_flow"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "18",
+            "22"
+          ],
+          "filament_multitool_ramming_flow": [
+            "20"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_before_wipe": [
+            "nil",
+            "nil"
+          ],
+          "filament_retract_length_toolchange": [
+            "10",
+            "15"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_below": [
+            "nil",
+            "nil"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "1",
+            "0.8"
+          ],
+          "filament_retraction_minimum_travel": [
+            "nil",
+            "nil"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "nil"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Auto Lift",
+            "Auto Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "nozzle_temperature": [
+            "230"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "230"
+          ],
+          "pressure_advance": [
+            "0.02",
+            "0.023"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "16"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
+        "Snapmaker PLA Marble @U1 0.4 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "nil"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.92",
+            "0.987"
+          ],
+          "filament_flow_support": [
+            "standard",
+            "high_flow"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "20"
+          ],
+          "filament_multitool_ramming_flow": [
+            "30",
+            "40"
+          ],
+          "filament_multitool_ramming_volume": [
+            "5",
+            "10"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_before_wipe": [
+            "nil",
+            "nil"
+          ],
+          "filament_retract_length_toolchange": [
+            "5",
+            "10"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_below": [
+            "nil",
+            "nil"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "1"
+          ],
+          "filament_retraction_minimum_travel": [
+            "nil",
+            "nil"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "nil"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "70"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "70"
+          ],
+          "pressure_advance": [
+            "0.016",
+            "0.028"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "10"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
+        "Snapmaker PLA Matte @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "80",
             "100"
@@ -4671,6 +5398,10 @@
           "cool_plate_temp_initial_layer": [
             "35"
           ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
+          ],
           "eng_plate_temp": [
             "45"
           ],
@@ -4690,13 +5421,19 @@
             " "
           ],
           "filament_flow_ratio": [
-            "0.96"
+            "0.96",
+            "0.97"
+          ],
+          "filament_flow_support": [
+            "standard",
+            "high_flow"
           ],
           "filament_long_retractions_when_cut": [
             "0"
           ],
           "filament_max_volumetric_speed": [
-            "16"
+            "16",
+            "40"
           ],
           "filament_multitool_ramming_flow": [
             "30"
@@ -4787,7 +5524,7 @@
             "40"
           ]
         },
-        "Snapmaker PLA Silk @U1": {
+        "Snapmaker PLA Silk @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "70",
             "80"
@@ -4891,7 +5628,7 @@
             "40"
           ]
         },
-        "Snapmaker PLA SnapSpeed @U1": {
+        "Snapmaker PLA SnapSpeed @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "70",
             "70"
@@ -5024,6 +5761,105 @@
             "40"
           ]
         },
+        "Snapmaker PLA Starlight @U1 0.4 nozzle": {
+          "additional_cooling_fan_speed": [
+            "70",
+            "80"
+          ],
+          "cool_plate_temp": [
+            "60"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "60"
+          ],
+          "eng_plate_temp": [
+            "60"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "60"
+          ],
+          "fan_max_speed": [
+            "100",
+            "100"
+          ],
+          "fan_min_speed": [
+            "100",
+            "100"
+          ],
+          "filament_cost": [
+            "25"
+          ],
+          "filament_end_gcode": [
+            "; filament end gcode \n"
+          ],
+          "filament_flow_ratio": [
+            "0.98",
+            "0.98"
+          ],
+          "filament_flow_support": [
+            "standard",
+            "high_flow"
+          ],
+          "filament_max_volumetric_speed": [
+            "18",
+            "12"
+          ],
+          "filament_minimal_purge_on_wipe_tower": [
+            "15",
+            "15"
+          ],
+          "filament_multitool_ramming_flow": [
+            "20",
+            "25"
+          ],
+          "filament_multitool_ramming_volume": [
+            "10",
+            "5"
+          ],
+          "filament_retract_length_toolchange": [
+            "10",
+            "5"
+          ],
+          "filament_retraction_length": [
+            "0.8",
+            "0.2"
+          ],
+          "filament_wipe_distance": [
+            "3",
+            "3"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "nozzle_temperature": [
+            "220",
+            "230"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "220",
+            "230"
+          ],
+          "pressure_advance": [
+            "0.015",
+            "0.015"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
         "Snapmaker PLA Translucent @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "100"
@@ -5066,7 +5902,8 @@
             "8"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "50"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming_flow": [
             "20"
@@ -5203,8 +6040,8 @@
             "20"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "50",
-            "50"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming": [
             "1",
@@ -5264,7 +6101,7 @@
             "40"
           ]
         },
-        "Snapmaker PVA @U1": {
+        "Snapmaker PVA @U1 0.4 nozzle": {
           "enable_pressure_advance": [
             "1"
           ],
@@ -5293,7 +6130,8 @@
             "6"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "20"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming_volume": [
             "0.1"
@@ -5340,6 +6178,9 @@
           "enable_pressure_advance": [
             "1"
           ],
+          "filament_adhesiveness_category": [
+            "805"
+          ],
           "filament_cost": [
             "100"
           ],
@@ -5362,7 +6203,8 @@
             "18"
           ],
           "filament_minimal_purge_on_wipe_tower": [
-            "20"
+            "15",
+            "15"
           ],
           "filament_multitool_ramming_flow": [
             "20"
@@ -5398,7 +6240,7 @@
             "40"
           ]
         },
-        "Snapmaker TPU 90A @U1": {
+        "Snapmaker TPU 90A @U1 0.4 nozzle": {
           "additional_cooling_fan_speed": [
             "100"
           ],
@@ -5413,6 +6255,10 @@
           ],
           "during_print_exhaust_fan_speed": [
             "100"
+          ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
           ],
           "eng_plate_temp": [
             "30"
@@ -5430,7 +6276,8 @@
             "; filament end gcode \n\n"
           ],
           "filament_flow_ratio": [
-            "1.045"
+            "1.045",
+            "1.046"
           ],
           "filament_max_volumetric_speed": [
             "3.2"
@@ -5442,10 +6289,12 @@
             "0.1"
           ],
           "filament_retract_length_toolchange": [
-            "2"
+            "2",
+            "4"
           ],
           "filament_retraction_length": [
-            "1.2"
+            "1.2",
+            "1.7"
           ],
           "filament_retraction_speed": [
             "15"
@@ -5455,6 +6304,10 @@
           ],
           "filament_type": [
             "TPU"
+          ],
+          "filament_z_hop_types": [
+            "nil",
+            "Slope Lift"
           ],
           "graphic_effect_plate_temp": [
             "35"
@@ -5469,10 +6322,12 @@
             "35"
           ],
           "nozzle_temperature": [
-            "230"
+            "230",
+            "220"
           ],
           "nozzle_temperature_initial_layer": [
-            "230"
+            "230",
+            "220"
           ],
           "nozzle_temperature_range_high": [
             "250"
@@ -5515,6 +6370,10 @@
           "cool_plate_temp_initial_layer": [
             "30"
           ],
+          "enable_pressure_advance": [
+            "0",
+            "1"
+          ],
           "eng_plate_temp": [
             "30"
           ],
@@ -5525,10 +6384,12 @@
             "40"
           ],
           "fan_max_speed": [
-            "50"
+            "50",
+            "100"
           ],
           "fan_min_speed": [
-            "10"
+            "10",
+            "100"
           ],
           "filament_adhesiveness_category": [
             "600"
@@ -5546,13 +6407,16 @@
             "9"
           ],
           "filament_multitool_ramming_flow": [
-            "15"
+            "15",
+            "10"
           ],
           "filament_multitool_ramming_volume": [
-            "5"
+            "5",
+            "0.01"
           ],
           "filament_retract_length_toolchange": [
-            "3.6"
+            "3.6",
+            "10"
           ],
           "filament_retraction_length": [
             "1.5"
@@ -5567,7 +6431,8 @@
             "TPU"
           ],
           "filament_z_hop_types": [
-            "Slope Lift"
+            "Slope Lift",
+            "Spiral Lift"
           ],
           "graphic_effect_plate_temp": [
             "35"
@@ -5597,7 +6462,8 @@
             "25%"
           ],
           "pressure_advance": [
-            "0.23"
+            "0.23",
+            "0.205"
           ],
           "slow_down_layer_time": [
             "10"
@@ -5782,6 +6648,12 @@
         ],
         "cool_plate_temp_initial_layer": [
           "0"
+        ],
+        "cooling_perimeter_transition_distance": [
+          "10"
+        ],
+        "cooling_slowdown_logic": [
+          "uniform_cooling"
         ],
         "default_filament_colour": [
           ""
@@ -6017,6 +6889,9 @@
         "overhang_fan_threshold": [
           "50%"
         ],
+        "overhang_threshold_participating_cooling": [
+          "95%"
+        ],
         "pellet_flow_coefficient": [
           "0.4157"
         ],
@@ -6219,6 +7094,187 @@
           ],
           "textured_plate_temp_initial_layer": [
             "90"
+          ]
+        },
+        "Generic PA @U1 0.6 nozzle": {
+          "activate_air_filtration": [
+            "1"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "100"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "65"
+          ],
+          "fan_max_speed": [
+            "85"
+          ],
+          "fan_min_speed": [
+            "40"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_multitool_ramming_flow": [
+            "12"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.5"
+          ],
+          "filament_type": [
+            "PA"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "260"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "260"
+          ],
+          "nozzle_temperature_range_high": [
+            "280"
+          ],
+          "nozzle_temperature_range_low": [
+            "240"
+          ],
+          "overhang_fan_speed": [
+            "95"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "reduce_fan_stop_start_freq": [
+            "0"
+          ],
+          "slow_down_min_speed": [
+            "10"
+          ],
+          "temperature_vitrification": [
+            "108"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
+          ]
+        },
+        "Generic PA-CF @U1 0.6 nozzle": {
+          "activate_air_filtration": [
+            "1"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "100"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "5"
+          ],
+          "fan_max_speed": [
+            "30"
+          ],
+          "fan_min_speed": [
+            "10"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_max_volumetric_speed": [
+            "8"
+          ],
+          "filament_multitool_ramming_flow": [
+            "8"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.5"
+          ],
+          "filament_type": [
+            "PA-CF"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "full_fan_speed_layer": [
+            "2"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "290"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "290"
+          ],
+          "nozzle_temperature_range_high": [
+            "300"
+          ],
+          "nozzle_temperature_range_low": [
+            "260"
+          ],
+          "overhang_fan_speed": [
+            "40"
+          ],
+          "overhang_fan_threshold": [
+            "0%"
+          ],
+          "reduce_fan_stop_start_freq": [
+            "0"
+          ],
+          "required_nozzle_HRC": [
+            "40"
+          ],
+          "slow_down_layer_time": [
+            "2"
+          ],
+          "temperature_vitrification": [
+            "170"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
           ]
         },
         "Generic PC @U1 0.6 nozzle": {
@@ -6823,6 +7879,62 @@
             "50"
           ]
         },
+        "Generic PVA @U1 0.6 nozzle": {
+          "additional_cooling_fan_speed": [
+            "70"
+          ],
+          "cool_plate_temp": [
+            "45"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_adhesiveness_category": [
+            "704"
+          ],
+          "filament_end_gcode": [
+            "; filament end gcode \n\n"
+          ],
+          "filament_is_support": [
+            "1"
+          ],
+          "filament_max_volumetric_speed": [
+            "6"
+          ],
+          "filament_multitool_ramming_flow": [
+            "6"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.1"
+          ],
+          "filament_retract_length_toolchange": [
+            "3"
+          ],
+          "filament_soluble": [
+            "1"
+          ],
+          "filament_start_gcode": [
+            "; filament start gcode\n"
+          ],
+          "filament_type": [
+            "PVA"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "nozzle_temperature": [
+            "240"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "240"
+          ],
+          "pressure_advance": [
+            "0.028"
+          ],
+          "slow_down_layer_time": [
+            "7"
+          ]
+        },
         "Generic Support For PLA @U1 0.6 nozzle": {
           "additional_cooling_fan_speed": [
             "70"
@@ -7229,6 +8341,102 @@
             "100"
           ]
         },
+        "Snapmaker Nylon @U1 0.6 nozzle": {
+          "activate_air_filtration": [
+            "1"
+          ],
+          "chamber_temperature": [
+            "60"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "90"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "90"
+          ],
+          "fan_cooling_layer_time": [
+            "65"
+          ],
+          "fan_max_speed": [
+            "80"
+          ],
+          "fan_min_speed": [
+            "40"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_multitool_ramming_flow": [
+            "15"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.5"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retraction_length": [
+            "1.5"
+          ],
+          "filament_type": [
+            "PA"
+          ],
+          "graphic_effect_plate_temp": [
+            "100"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "100"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "260"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "260"
+          ],
+          "nozzle_temperature_range_high": [
+            "280"
+          ],
+          "nozzle_temperature_range_low": [
+            "240"
+          ],
+          "overhang_fan_speed": [
+            "95"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "slow_down_min_speed": [
+            "10"
+          ],
+          "temperature_vitrification": [
+            "108"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
+          ]
+        },
         "Snapmaker PEBA 90A @U1 0.6 nozzle": {
           "additional_cooling_fan_speed": [
             "70"
@@ -7389,6 +8597,101 @@
           ],
           "textured_plate_temp_initial_layer": [
             "100"
+          ]
+        },
+        "Snapmaker PETG @U1 0.6 nozzle": {
+          "additional_cooling_fan_speed": [
+            "70"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "80"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "80"
+          ],
+          "fan_cooling_layer_time": [
+            "20"
+          ],
+          "fan_max_speed": [
+            "60"
+          ],
+          "fan_min_speed": [
+            "30"
+          ],
+          "filament_adhesiveness_category": [
+            "300"
+          ],
+          "filament_cost": [
+            "24.99"
+          ],
+          "filament_density": [
+            "1.28"
+          ],
+          "filament_end_gcode": [
+            "\n"
+          ],
+          "filament_multitool_ramming_volume": [
+            "5"
+          ],
+          "filament_retract_length_toolchange": [
+            "5"
+          ],
+          "filament_retraction_length": [
+            "2.5"
+          ],
+          "filament_type": [
+            "PETG"
+          ],
+          "filament_wipe": [
+            "1"
+          ],
+          "filament_wipe_distance": [
+            "1"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift"
+          ],
+          "hot_plate_temp": [
+            "75"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "75"
+          ],
+          "nozzle_temperature": [
+            "270"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "270"
+          ],
+          "nozzle_temperature_range_high": [
+            "270"
+          ],
+          "nozzle_temperature_range_low": [
+            "230"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "slow_down_layer_time": [
+            "10"
+          ],
+          "supertack_plate_temp": [
+            "60"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "60"
+          ],
+          "temperature_vitrification": [
+            "70"
+          ],
+          "textured_plate_temp": [
+            "75"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "75"
           ]
         },
         "Snapmaker PETG HF @U1 0.6 nozzle": {
@@ -7767,6 +9070,214 @@
             "45"
           ]
         },
+        "Snapmaker PLA Gradient @U1 0.6 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.98"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "20"
+          ],
+          "filament_multitool_ramming_flow": [
+            "18"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "0.4"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe_distance": [
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Auto Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "nozzle_temperature": [
+            "230"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "230"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "16"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
+        "Snapmaker PLA Marble @U1 0.6 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.98"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "20"
+          ],
+          "filament_multitool_ramming_flow": [
+            "30"
+          ],
+          "filament_multitool_ramming_volume": [
+            "10"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "1.5"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe_distance": [
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "70"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "70"
+          ],
+          "pressure_advance": [
+            "0.011"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "10"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
         "Snapmaker PLA Matte @U1 0.6 nozzle": {
           "additional_cooling_fan_speed": [
             "80"
@@ -8096,9 +9607,6 @@
           "filament_start_gcode": [
             " "
           ],
-          "filament_vendor": [
-            "snapmaker"
-          ],
           "filament_z_hop_types": [
             "Slope Lift"
           ],
@@ -8113,6 +9621,112 @@
           ],
           "slow_down_layer_time": [
             "4"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
+        "Snapmaker PLA Starlight @U1 0.6 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "25"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.96"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "22"
+          ],
+          "filament_multitool_ramming_flow": [
+            "30"
+          ],
+          "filament_multitool_ramming_volume": [
+            "8"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_length_toolchange": [
+            "8"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "0.8"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "pressure_advance": [
+            "0.01"
+          ],
+          "required_nozzle_HRC": [
+            "0"
           ],
           "supertack_plate_temp": [
             "40"
@@ -8352,6 +9966,9 @@
           "additional_cooling_fan_speed": [
             "70"
           ],
+          "filament_adhesiveness_category": [
+            "805"
+          ],
           "filament_cost": [
             "69.98"
           ],
@@ -8537,10 +10154,10 @@
             "35"
           ],
           "nozzle_temperature": [
-            "215"
+            "230"
           ],
           "nozzle_temperature_initial_layer": [
-            "215"
+            "230"
           ],
           "nozzle_temperature_range_high": [
             "250"
@@ -8713,6 +10330,12 @@
         ],
         "cool_plate_temp_initial_layer": [
           "0"
+        ],
+        "cooling_perimeter_transition_distance": [
+          "10"
+        ],
+        "cooling_slowdown_logic": [
+          "uniform_cooling"
         ],
         "default_filament_colour": [
           ""
@@ -8948,6 +10571,9 @@
         "overhang_fan_threshold": [
           "50%"
         ],
+        "overhang_threshold_participating_cooling": [
+          "95%"
+        ],
         "pellet_flow_coefficient": [
           "0.4157"
         ],
@@ -9156,6 +10782,193 @@
           ],
           "textured_plate_temp_initial_layer": [
             "90"
+          ]
+        },
+        "Generic PA @U1 0.8 nozzle": {
+          "activate_air_filtration": [
+            "1"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "100"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "65"
+          ],
+          "fan_max_speed": [
+            "85"
+          ],
+          "fan_min_speed": [
+            "40"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_end_gcode": [
+            ""
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_multitool_ramming_flow": [
+            "12"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.5"
+          ],
+          "filament_type": [
+            "PA"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "260"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "260"
+          ],
+          "nozzle_temperature_range_high": [
+            "280"
+          ],
+          "nozzle_temperature_range_low": [
+            "240"
+          ],
+          "overhang_fan_speed": [
+            "95"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "reduce_fan_stop_start_freq": [
+            "0"
+          ],
+          "slow_down_min_speed": [
+            "10"
+          ],
+          "temperature_vitrification": [
+            "108"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
+          ]
+        },
+        "Generic PA-CF @U1 0.8 nozzle": {
+          "activate_air_filtration": [
+            "1"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "100"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "100"
+          ],
+          "fan_cooling_layer_time": [
+            "5"
+          ],
+          "fan_max_speed": [
+            "30"
+          ],
+          "fan_min_speed": [
+            "10"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_end_gcode": [
+            ""
+          ],
+          "filament_flow_ratio": [
+            "1"
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_max_volumetric_speed": [
+            "8"
+          ],
+          "filament_multitool_ramming_flow": [
+            "8"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.5"
+          ],
+          "filament_type": [
+            "PA-CF"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "full_fan_speed_layer": [
+            "2"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "290"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "290"
+          ],
+          "nozzle_temperature_range_high": [
+            "300"
+          ],
+          "nozzle_temperature_range_low": [
+            "260"
+          ],
+          "overhang_fan_speed": [
+            "40"
+          ],
+          "overhang_fan_threshold": [
+            "0%"
+          ],
+          "reduce_fan_stop_start_freq": [
+            "0"
+          ],
+          "required_nozzle_HRC": [
+            "40"
+          ],
+          "slow_down_layer_time": [
+            "2"
+          ],
+          "temperature_vitrification": [
+            "170"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
           ]
         },
         "Generic PC @U1 0.8 nozzle": {
@@ -9748,6 +11561,59 @@
             "50"
           ]
         },
+        "Generic PVA @U1 0.8 nozzle": {
+          "additional_cooling_fan_speed": [
+            "70"
+          ],
+          "cool_plate_temp": [
+            "45"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_adhesiveness_category": [
+            "704"
+          ],
+          "filament_is_support": [
+            "1"
+          ],
+          "filament_max_volumetric_speed": [
+            "6"
+          ],
+          "filament_multitool_ramming_flow": [
+            "6"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.1"
+          ],
+          "filament_retract_length_toolchange": [
+            "3"
+          ],
+          "filament_soluble": [
+            "1"
+          ],
+          "filament_start_gcode": [
+            "; filament start gcode\n"
+          ],
+          "filament_type": [
+            "PVA"
+          ],
+          "filament_vendor": [
+            "Generic"
+          ],
+          "nozzle_temperature": [
+            "240"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "240"
+          ],
+          "pressure_advance": [
+            "0.028"
+          ],
+          "slow_down_layer_time": [
+            "7"
+          ]
+        },
         "Generic Support For PLA @U1 0.8 nozzle": {
           "additional_cooling_fan_speed": [
             "70"
@@ -10097,7 +11963,7 @@
             "1"
           ],
           "filament_max_volumetric_speed": [
-            "18"
+            "16"
           ],
           "filament_multitool_ramming_volume": [
             "10"
@@ -10143,6 +12009,102 @@
           ],
           "temperature_vitrification": [
             "100"
+          ],
+          "textured_plate_temp": [
+            "100"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "100"
+          ]
+        },
+        "Snapmaker Nylon @U1 0.8 nozzle": {
+          "chamber_temperature": [
+            "60"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "90"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "90"
+          ],
+          "fan_cooling_layer_time": [
+            "65"
+          ],
+          "fan_max_speed": [
+            "85"
+          ],
+          "fan_min_speed": [
+            "40"
+          ],
+          "filament_adhesiveness_category": [
+            "400"
+          ],
+          "filament_density": [
+            "1.04"
+          ],
+          "filament_end_gcode": [
+            ""
+          ],
+          "filament_is_high_temperature": [
+            "1"
+          ],
+          "filament_multitool_ramming_flow": [
+            "15"
+          ],
+          "filament_multitool_ramming_volume": [
+            "0.5"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retraction_length": [
+            "0.8"
+          ],
+          "filament_type": [
+            "PA"
+          ],
+          "graphic_effect_plate_temp": [
+            "100"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "100"
+          ],
+          "hot_plate_temp": [
+            "100"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "100"
+          ],
+          "nozzle_temperature": [
+            "260"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "260"
+          ],
+          "nozzle_temperature_range_high": [
+            "280"
+          ],
+          "nozzle_temperature_range_low": [
+            "240"
+          ],
+          "overhang_fan_speed": [
+            "80"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "reduce_fan_stop_start_freq": [
+            "0"
+          ],
+          "slow_down_min_speed": [
+            "10"
+          ],
+          "temperature_vitrification": [
+            "108"
           ],
           "textured_plate_temp": [
             "100"
@@ -10308,6 +12270,101 @@
           ],
           "textured_plate_temp_initial_layer": [
             "100"
+          ]
+        },
+        "Snapmaker PETG @U1 0.8 nozzle": {
+          "additional_cooling_fan_speed": [
+            "70"
+          ],
+          "close_fan_the_first_x_layers": [
+            "3"
+          ],
+          "eng_plate_temp": [
+            "80"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "80"
+          ],
+          "fan_cooling_layer_time": [
+            "20"
+          ],
+          "fan_max_speed": [
+            "60"
+          ],
+          "fan_min_speed": [
+            "30"
+          ],
+          "filament_adhesiveness_category": [
+            "300"
+          ],
+          "filament_cost": [
+            "24.99"
+          ],
+          "filament_density": [
+            "1.28"
+          ],
+          "filament_max_volumetric_speed": [
+            "20"
+          ],
+          "filament_multitool_ramming_volume": [
+            "5"
+          ],
+          "filament_retract_length_toolchange": [
+            "5"
+          ],
+          "filament_retraction_length": [
+            "1"
+          ],
+          "filament_type": [
+            "PETG"
+          ],
+          "filament_wipe": [
+            "1"
+          ],
+          "filament_wipe_distance": [
+            "2"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift"
+          ],
+          "hot_plate_temp": [
+            "70"
+          ],
+          "hot_plate_temp_initial_layer": [
+            "70"
+          ],
+          "nozzle_temperature": [
+            "245"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "245"
+          ],
+          "nozzle_temperature_range_high": [
+            "270"
+          ],
+          "nozzle_temperature_range_low": [
+            "230"
+          ],
+          "overhang_fan_threshold": [
+            "10%"
+          ],
+          "slow_down_layer_time": [
+            "10"
+          ],
+          "supertack_plate_temp": [
+            "60"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "60"
+          ],
+          "temperature_vitrification": [
+            "70"
+          ],
+          "textured_plate_temp": [
+            "70"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "70"
           ]
         },
         "Snapmaker PETG HF @U1 0.8 nozzle": {
@@ -10634,6 +12691,246 @@
           ],
           "supertack_plate_temp_initial_layer": [
             "45"
+          ]
+        },
+        "Snapmaker PLA Gradient @U1 0.8 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.99"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "21"
+          ],
+          "filament_multitool_ramming_flow": [
+            "30"
+          ],
+          "filament_multitool_ramming_volume": [
+            "5"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_length_toolchange": [
+            "1"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "0.8"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Auto Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "nozzle_temperature": [
+            "225"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "225"
+          ],
+          "pressure_advance": [
+            "0.008"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "14"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
+        "Snapmaker PLA Marble @U1 0.8 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "19.9"
+          ],
+          "filament_density": [
+            "1.21"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.98"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "22"
+          ],
+          "filament_multitool_ramming_flow": [
+            "15"
+          ],
+          "filament_multitool_ramming_volume": [
+            "15"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_length_toolchange": [
+            "30"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "1.5"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Auto Lift",
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "70"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "70"
+          ],
+          "nozzle_temperature": [
+            "240"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "240"
+          ],
+          "pressure_advance": [
+            "0.009"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "15"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
           ]
         },
         "Snapmaker PLA Matte @U1 0.8 nozzle": {
@@ -10971,9 +13268,6 @@
           "filament_start_gcode": [
             " "
           ],
-          "filament_vendor": [
-            "snapmaker"
-          ],
           "graphic_effect_plate_temp": [
             "65"
           ],
@@ -10985,6 +13279,119 @@
           ],
           "pressure_advance": [
             "0.018"
+          ],
+          "required_nozzle_HRC": [
+            "0"
+          ],
+          "slow_down_layer_time": [
+            "4"
+          ],
+          "supertack_plate_temp": [
+            "40"
+          ],
+          "supertack_plate_temp_initial_layer": [
+            "40"
+          ]
+        },
+        "Snapmaker PLA Starlight @U1 0.8 nozzle": {
+          "additional_cooling_fan_speed": [
+            "100"
+          ],
+          "cool_plate_temp": [
+            "35"
+          ],
+          "cool_plate_temp_initial_layer": [
+            "35"
+          ],
+          "eng_plate_temp": [
+            "45"
+          ],
+          "eng_plate_temp_initial_layer": [
+            "45"
+          ],
+          "filament_cost": [
+            "25"
+          ],
+          "filament_deretraction_speed": [
+            "nil",
+            "0"
+          ],
+          "filament_end_gcode": [
+            " "
+          ],
+          "filament_flow_ratio": [
+            "0.98"
+          ],
+          "filament_long_retractions_when_cut": [
+            "0"
+          ],
+          "filament_max_volumetric_speed": [
+            "24"
+          ],
+          "filament_multitool_ramming_flow": [
+            "30"
+          ],
+          "filament_multitool_ramming_volume": [
+            "15"
+          ],
+          "filament_ramming_parameters": [
+            "120 100 6.6 6.8 7.2 7.6 7.9 8.2 8.7 9.4 9.9 10.0|",
+            " 0.05 6.6 0.45 6.8 0.95 7.8 1.45 8.3 1.95 9.7 2.45 10 2.95 7.6 3.45 7.6 3.95 7.6 4.45 7.6 4.95 7.6"
+          ],
+          "filament_retract_length_toolchange": [
+            "15"
+          ],
+          "filament_retract_lift_above": [
+            "0"
+          ],
+          "filament_retract_lift_below": [
+            "0"
+          ],
+          "filament_retract_lift_enforce": [
+            "All Surfaces"
+          ],
+          "filament_retract_restart_extra": [
+            "0"
+          ],
+          "filament_retract_restart_extra_toolchange": [
+            "0"
+          ],
+          "filament_retract_when_changing_layer": [
+            "0"
+          ],
+          "filament_retraction_distances_when_cut": [
+            "18"
+          ],
+          "filament_retraction_length": [
+            "1"
+          ],
+          "filament_retraction_speed": [
+            "30"
+          ],
+          "filament_start_gcode": [
+            " "
+          ],
+          "filament_wipe": [
+            "0"
+          ],
+          "filament_wipe_distance": [
+            "nil",
+            "1"
+          ],
+          "filament_z_hop": [
+            "0.4"
+          ],
+          "filament_z_hop_types": [
+            "Slope Lift"
+          ],
+          "graphic_effect_plate_temp": [
+            "65"
+          ],
+          "graphic_effect_plate_temp_initial_layer": [
+            "65"
+          ],
+          "pressure_advance": [
+            "0.01"
           ],
           "required_nozzle_HRC": [
             "0"
@@ -11221,6 +13628,9 @@
           "additional_cooling_fan_speed": [
             "70"
           ],
+          "filament_adhesiveness_category": [
+            "805"
+          ],
           "filament_cost": [
             "69.98"
           ],
@@ -11366,9 +13776,6 @@
           "filament_flow_ratio": [
             "1.045"
           ],
-          "filament_max_volumetric_speed": [
-            "16"
-          ],
           "filament_multitool_ramming_flow": [
             "15"
           ],
@@ -11379,7 +13786,7 @@
             "8"
           ],
           "filament_retraction_length": [
-            "1"
+            "0.8"
           ],
           "filament_start_gcode": [
             "; filament start gcode\n"
@@ -11403,10 +13810,10 @@
             "35"
           ],
           "nozzle_temperature": [
-            "215"
+            "230"
           ],
           "nozzle_temperature_initial_layer": [
-            "215"
+            "230"
           ],
           "nozzle_temperature_range_high": [
             "250"

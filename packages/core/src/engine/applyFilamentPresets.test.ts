@@ -30,8 +30,8 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   it("Snapmaker: each slot takes its preset's standard and high-flow values, as Snapmaker Orca holds them", async () => {
     const { output, report } = await convert(readFixture(BAMBU), { profiles: testProfileSource(), filamentComplianceMode: "snapmaker" });
     const s = projectSettings(output);
-    expect(s.filament_settings_id).toEqual(["Snapmaker PLA Matte @U1", "Snapmaker PLA Matte @U1", "Snapmaker PLA SnapSpeed @U1", "Snapmaker PLA SnapSpeed @U1"]);
-    const snapSpeed = preset("snapmaker-u1", "Snapmaker PLA SnapSpeed @U1");
+    expect(s.filament_settings_id).toEqual(["Snapmaker PLA Matte @U1 0.4 nozzle", "Snapmaker PLA Matte @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle"]);
+    const snapSpeed = preset("snapmaker-u1", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     // Two values per filament on the U1's 0.4 nozzle: standard, then high flow.
     for (const key of ["nozzle_temperature", "filament_flow_ratio", "filament_max_volumetric_speed", "pressure_advance"]) {
       expect((s[key] as string[]).slice(6, 8), key).toEqual(snapSpeed[key]);
@@ -39,20 +39,20 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
     expect((s.nozzle_temperature as string[]).slice(4, 8)).toEqual(["220", "220", "220", "220"]); // the creator's 225 °C is replaced
     // The slot's embedded preset carries the preset's settings too.
     const embedded = JSON.parse(strFromU8(unzipSync(output)["Metadata/filament_settings_2.config"]!));
-    expect(embedded.name).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(embedded.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     expect(embedded.filament_flow_ratio[0]).toBe("0.966");
     // The report says what was replaced, and the notes say it in words.
     const slot4 = report.filamentPresets?.find((p) => p.slot === 4);
-    expect(slot4?.preset).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(slot4?.preset).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     expect(slot4?.changed).toContainEqual({ key: "nozzle_temperature", before: "225", after: "220" });
-    expect(filamentNotes(report).join(" ")).toMatch(/Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C/);
+    expect(filamentNotes(report).join(" ")).toMatch(/Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1 0.4 nozzle's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C/);
   });
 
   it("Generic: slots take the Generic preset's settings", async () => {
     const { output } = await convert(readFixture(BAMBU), { profiles: testProfileSource(), filamentComplianceMode: "generic" });
     const s = projectSettings(output);
-    const generic = preset("snapmaker-u1", "Generic PLA");
-    expect((s.filament_settings_id as string[])[0]).toBe("Generic PLA");
+    const generic = preset("snapmaker-u1", "Generic PLA @U1 0.4 nozzle");
+    expect((s.filament_settings_id as string[])[0]).toBe("Generic PLA @U1 0.4 nozzle");
     // One stored value is written for both hotend types, as Snapmaker Orca repeats it.
     const [standard, highFlow = standard] = generic.filament_max_volumetric_speed;
     expect((s.filament_max_volumetric_speed as string[]).slice(0, 2)).toEqual([standard, highFlow]);
@@ -68,7 +68,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
 
   it("a preset made for the standard hotend only isn't named as changed on the 0.4 mm nozzle, where the file holds two values per filament", async () => {
     // Snapmaker Orca showed such a filament as modified, with a max volumetric speed that had no old value.
-    const standardOnly = ["Polymaker General PLA Family @U1", "Generic PETG", "Generic PLA"];
+    const standardOnly = ["Polymaker General PLA Family @U1 0.4 nozzle", "Generic PETG @U1 0.4 nozzle", "Generic PLA @U1 0.4 nozzle"];
     for (const name of standardOnly) expect(preset("snapmaker-u1", name).filament_flow_support, name).toEqual(["standard"]);
     for (const mode of ["snapmaker", "polymaker", "generic"] as const) {
       const s = projectSettings((await convert(readFixture(POLYMAKER), { profiles: testProfileSource(), filamentComplianceMode: mode })).output);
@@ -85,7 +85,8 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
 
   it("Original: a filament with a standard-only parent still names the flow layout, so its two values stay in use", async () => {
     const s = await convertOriginal(readFixture(POLYMAKER));
-    expect((s.inherits_group as string[])[3]).toBe("Generic PETG");
+    // Snapmaker PETG, like Generic PETG before 2.4.2, lists only the standard hotend in its filament_flow_support.
+    expect((s.inherits_group as string[])[3]).toBe("Snapmaker PETG @U1 0.4 nozzle");
     expect(entriesOf(s)[2]).toContain("filament_flow_support");
   });
 
@@ -94,14 +95,14 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
     const s = projectSettings(output);
     expect(s.filament_settings_id).toEqual(["Bambu PLA Matte @BBL X1C", "Bambu PLA Matte @BBL X1C", "Bambu PLA Basic @BBL X1C", "Bambu PLA Basic @BBL X1C"]);
     expect((s.nozzle_temperature as string[]).slice(4, 8)).toEqual(["225", "220", "225", "220"]);
-    const parents = ["Snapmaker PLA Matte @U1", "Snapmaker PLA Matte @U1", "Snapmaker PLA SnapSpeed @U1", "Snapmaker PLA SnapSpeed @U1"];
+    const parents = ["Snapmaker PLA Matte @U1 0.4 nozzle", "Snapmaker PLA Matte @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle"];
     expect(s.inherits_group).toEqual(["", ...parents, ""]);
     const entries = entriesOf(s);
     expect(entries.length).toBe(4);
     // A value that differs from the parent's is named, so Snapmaker Orca keeps it: Bambu PLA Matte's 220 °C
     // (Snapmaker PLA Matte's is 215 °C), and the creator's 225 °C on filaments 3 and 4 (SnapSpeed's is 220 °C).
     expect((s.nozzle_temperature as string[]).slice(0, 2)).toEqual(["220", "220"]);
-    expect(preset("snapmaker-u1", "Snapmaker PLA Matte @U1").nozzle_temperature[0]).toBe("215");
+    expect(preset("snapmaker-u1", "Snapmaker PLA Matte @U1 0.4 nozzle").nozzle_temperature[0]).toBe("215");
     expect(entries[0]).toContain("nozzle_temperature");
     expect(entries[2]).toContain("nozzle_temperature");
     // Each filament takes its parent's G-code, the U1's own, so none is named and Snapmaker Orca has none to warn about.
@@ -112,9 +113,9 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   });
 
   it("Original: a filament already named like a U1 preset takes that preset's G-code, and its entry names no G-code", async () => {
-    const s = await convertOriginal(withFirstFilament("Snapmaker PLA Silk @U1", "PLA"));
+    const s = await convertOriginal(withFirstFilament("Snapmaker PLA Silk @U1 0.4 nozzle", "PLA"));
     expect((s.inherits_group as string[])[1]).toBe("");
-    const silk = preset("snapmaker-u1", "Snapmaker PLA Silk @U1");
+    const silk = preset("snapmaker-u1", "Snapmaker PLA Silk @U1 0.4 nozzle");
     expect((s.filament_start_gcode as string[])[0]).toBe(silk.filament_start_gcode[0]);
     expect(entriesOf(s)[0].filter((key) => key.endsWith("_gcode"))).toEqual([]);
   });
@@ -124,7 +125,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
     const run = convertOriginal;
 
     const s = await run(withFirst((source) => ((source.different_settings_to_system as string[])[1] = "filament_flow_ratio;not_a_setting")));
-    expect((s.inherits_group as string[]).slice(0, 3)).toEqual(["", "", "Snapmaker PLA Matte @U1"]);
+    expect((s.inherits_group as string[]).slice(0, 3)).toEqual(["", "", "Snapmaker PLA Matte @U1 0.4 nozzle"]);
     const [first] = entriesOf(s);
     expect(first).toEqual(expect.arrayContaining(["filament_flow_ratio", "filament_start_gcode", "compatible_printers"]));
     expect(first).not.toContain("not_a_setting");
@@ -135,7 +136,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
       (source.filament_type as string[])[0] = "PC";
       (source.filament_settings_id as string[])[0] = "Bambu PC @BBL X1C";
     }));
-    expect((pc.inherits_group as string[])[1]).toBe("Generic PC");
+    expect((pc.inherits_group as string[])[1]).toBe("Generic PC @U1 0.4 nozzle");
 
     // A list that can't be read for that filament: every filament setting is named.
     const unread = await run(withFirst((source) => (source.different_settings_to_system = ["only one entry"])));
@@ -177,7 +178,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
     const { report } = await convert(readFixture(BAMBU), { profiles: partial, filamentComplianceMode: "snapmaker" });
     expect(({} as Record<string, unknown>)["0"]).toBeUndefined();
     expect(report.filamentPresets).toBeUndefined();
-    expect(report.warnings.join(" ")).toMatch(/no settings for Snapmaker PLA Matte @U1, Snapmaker PLA SnapSpeed @U1, so only their names changed/);
+    expect(report.warnings.join(" ")).toMatch(/no settings for Snapmaker PLA Matte @U1 0.4 nozzle, Snapmaker PLA SnapSpeed @U1 0.4 nozzle, so only their names changed/);
   });
 });
 
@@ -257,7 +258,7 @@ describe("Snapmaker Orca keeps what the file says", () => {
 describe("filamentNotes", () => {
   it("quotes a file's values without control codes, and short", () => {
     const notes = filamentNotes({
-      filamentPresets: [{ slot: 1, preset: "Snapmaker PLA SnapSpeed @U1", changed: [{ key: "nozzle_temperature", before: `225\u001b]8;;https://example.test\u0007${"9".repeat(500)}`, after: "220" }] }],
+      filamentPresets: [{ slot: 1, preset: "Snapmaker PLA SnapSpeed @U1 0.4 nozzle", changed: [{ key: "nozzle_temperature", before: `225\u001b]8;;https://example.test\u0007${"9".repeat(500)}`, after: "220" }] }],
     });
     expect(notes[0]).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
     expect(notes[0].length).toBeLessThan(200);

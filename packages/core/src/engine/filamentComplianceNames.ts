@@ -88,8 +88,22 @@ export interface FilamentNameTable {
   lines: FilamentLine[];
   /** Filament makers whose own presets the Snapmaker option may choose. Absent in older catalog data. */
   brands?: FilamentBrand[];
-  /** Per printer id: every filament preset it offers, by name. */
-  printers: Record<string, { nozzleDiameter: string; presets: Record<string, FilamentPresetEntry> }>;
+  /**
+   * Per printer id: every filament preset it offers, by name, and `renamed`, a renamed preset's old names, each to
+   * its current name (Snapmaker Orca 2.4.2 renamed the 0.4 nozzle's; absent in older catalog data).
+   */
+  printers: Record<string, { nozzleDiameter: string; presets: Record<string, FilamentPresetEntry>; renamed?: Record<string, string> }>;
+}
+
+/**
+ * The preset a filament name stands for on this printer: the name itself, or, for a preset's old name, its current
+ * one, as Snapmaker Orca opens a project that names a preset the old way.
+ */
+export function currentPresetName(table: FilamentNameTable, printerId: string, name: string): string {
+  const printer = Object.hasOwn(table.printers, printerId) ? table.printers[printerId] : undefined;
+  const renamed = printer?.renamed;
+  if (!printer || !renamed || Object.hasOwn(printer.presets, name) || !Object.hasOwn(renamed, name)) return name;
+  return Object.hasOwn(printer.presets, renamed[name]) ? renamed[name] : name;
 }
 
 export interface FilamentNameResult {
@@ -229,7 +243,7 @@ export function resolveFilamentName(
   };
   const byFamily = (family: string | null) => (family === null ? undefined : Object.keys(printer.presets).find((name) => printer.presets[name].family === family));
 
-  const current = filamentSettingsId.trim();
+  const current = currentPresetName(table, printerId, filamentSettingsId.trim());
   const currentEntry = Object.hasOwn(printer.presets, current) ? printer.presets[current] : undefined;
   if (currentEntry && currentEntry.vendor.toLowerCase() === mode) return { outcome: "kept", preset: presetOf(current), line: lineRef };
 

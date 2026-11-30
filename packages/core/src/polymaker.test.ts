@@ -14,24 +14,24 @@ describe("Polymaker filaments under the Snapmaker option", () => {
   it("take the Polymaker preset that fits, with its name, id, vendor and settings; the others follow the Snapmaker-then-Generic order", async () => {
     const { output, report } = await convert(readFixture(FIXTURE), { profiles: testProfileSource(), filamentComplianceMode: "snapmaker" });
     expect(report.filaments.map((f) => f.outputName)).toEqual([
-      "Polymaker General PLA Family @U1",
-      "Polymaker General PLA Family @U1",
-      "Generic PETG",
-      "Snapmaker PLA SnapSpeed @U1",
+      "Polymaker General PLA Family @U1 0.4 nozzle",
+      "Polymaker General PLA Family @U1 0.4 nozzle",
+      "Snapmaker PETG @U1 0.4 nozzle",
+      "Snapmaker PLA SnapSpeed @U1 0.4 nozzle",
       "Snapmaker ABS @U1 0.4 nozzle",
       "Snapmaker ASA @U1 0.4 nozzle",
     ]);
     const settings = settingsOf(output);
-    expect(settings.filament_settings_id!.slice(0, 2)).toEqual(["Polymaker General PLA Family @U1", "Polymaker General PLA Family @U1"]);
-    expect(settings.filament_vendor!.slice(0, 6)).toEqual(["Polymaker", "Polymaker", "Generic", "Snapmaker", "Snapmaker", "Snapmaker"]);
+    expect(settings.filament_settings_id!.slice(0, 2)).toEqual(["Polymaker General PLA Family @U1 0.4 nozzle", "Polymaker General PLA Family @U1 0.4 nozzle"]);
+    expect(settings.filament_vendor!.slice(0, 6)).toEqual(["Polymaker", "Polymaker", "Snapmaker", "Snapmaker", "Snapmaker", "Snapmaker"]);
     expect(settings.filament_ids!.slice(0, 2)).toEqual(["POLY_GENERAL_PLA_U1_001", "POLY_GENERAL_PLA_U1_001"]);
     // Every filament and its color stays, in the file's order.
     expect(settings.filament_colour!.slice(0, 6)).toEqual(["#000000", "#FFFFFF", "#0056B8", "#C12E1F", "#5B6579", "#EC008C"]);
     // The Polymaker preset's own settings replace the creator's, and the notes say so for both filaments together.
     const preset = report.filamentPresets?.find((p) => p.slot === 1);
-    expect(preset?.preset).toBe("Polymaker General PLA Family @U1");
+    expect(preset?.preset).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
     expect(preset!.changed.length).toBeGreaterThan(0);
-    expect(report.notes.some((n) => n.topic === "filament-presets" && /^Filaments 1 and 2 use Polymaker General PLA Family @U1's own settings instead of the creator's: /.test(n.text))).toBe(true);
+    expect(report.notes.some((n) => n.topic === "filament-presets" && /^Filaments 1 and 2 use Polymaker General PLA Family @U1 0.4 nozzle's own settings instead of the creator's: /.test(n.text))).toBe(true);
     // Every name is one the review rules allow, so nothing is reported as left unnamed.
     expect(report.filamentComplianceUnchanged).toBeUndefined();
   });
@@ -49,8 +49,8 @@ describe("Polymaker filaments under the Snapmaker option", () => {
     entries["Metadata/project_settings.config"] = strToU8(JSON.stringify(settings));
     const { report } = await convert(zipSync(entries), { profiles: testProfileSource(), filamentComplianceMode: "snapmaker" });
     // Filament 1's vendor is Polymaker; filament 4's is Bambu Lab.
-    expect(report.filaments[0]!.outputName).toBe("Polymaker General PLA Family @U1");
-    expect(report.filaments[3]!.outputName).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(report.filaments[0]!.outputName).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
+    expect(report.filaments[3]!.outputName).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
   });
 });
 
@@ -59,15 +59,15 @@ describe("the Polymaker option", () => {
     const { output, report } = await convert(readFixture(FIXTURE), { profiles: testProfileSource(), filamentComplianceMode: "polymaker" });
     // Filament 4 is Bambu PLA Basic: anyone's PLA takes Polymaker's General PLA Family under this option.
     expect(report.filaments.map((f) => f.outputName)).toEqual([
-      "Polymaker General PLA Family @U1",
-      "Polymaker General PLA Family @U1",
-      "Generic PETG",
-      "Polymaker General PLA Family @U1",
+      "Polymaker General PLA Family @U1 0.4 nozzle",
+      "Polymaker General PLA Family @U1 0.4 nozzle",
+      "Snapmaker PETG @U1 0.4 nozzle",
+      "Polymaker General PLA Family @U1 0.4 nozzle",
       "Snapmaker ABS @U1 0.4 nozzle",
       "Snapmaker ASA @U1 0.4 nozzle",
     ]);
     const settings = settingsOf(output);
-    expect(settings.filament_vendor!.slice(0, 6)).toEqual(["Polymaker", "Polymaker", "Generic", "Polymaker", "Snapmaker", "Snapmaker"]);
+    expect(settings.filament_vendor!.slice(0, 6)).toEqual(["Polymaker", "Polymaker", "Snapmaker", "Polymaker", "Snapmaker", "Snapmaker"]);
     // Every filament and its color stays, in the file's order.
     expect(settings.filament_colour!.slice(0, 6)).toEqual(["#000000", "#FFFFFF", "#0056B8", "#C12E1F", "#5B6579", "#EC008C"]);
     expect(report.filamentComplianceBrandFallback).toEqual(["PETG", "ABS", "ASA"]);
@@ -78,7 +78,7 @@ describe("the Polymaker option", () => {
       topic: "filament-presets",
       text: "Polymaker makes no U1 preset for PETG, ABS and ASA at this nozzle size, so those get the preset the Snapmaker option gives them.",
     });
-    expect(report.notes.some((n) => /^Filaments 1, 2 and 4 use Polymaker General PLA Family @U1's own settings/.test(n.text))).toBe(true);
+    expect(report.notes.some((n) => /^Filaments 1, 2 and 4 use Polymaker General PLA Family @U1 0.4 nozzle's own settings/.test(n.text))).toBe(true);
     // The version note records the option.
     const stamp = JSON.parse(strFromU8(unzipSync(output)["Metadata/any2orca.json"]!)) as { options: { filamentComplianceMode: string } };
     expect(stamp.options.filamentComplianceMode).toBe("polymaker");
@@ -117,7 +117,7 @@ describe("Polymaker filaments under the other options", () => {
 
   it("become Generic presets under the Generic option, as before", async () => {
     const { report } = await convert(readFixture(FIXTURE), { profiles: testProfileSource(), filamentComplianceMode: "generic" });
-    expect(report.filaments.map((f) => f.outputName)).toEqual(["Generic PLA", "Generic PLA", "Generic PETG", "Generic PLA", "Generic ABS", "Generic ASA @U1 0.4 nozzle"]);
+    expect(report.filaments.map((f) => f.outputName)).toEqual(["Generic PLA @U1 0.4 nozzle", "Generic PLA @U1 0.4 nozzle", "Generic PETG @U1 0.4 nozzle", "Generic PLA @U1 0.4 nozzle", "Generic ABS @U1 0.4 nozzle", "Generic ASA @U1 0.4 nozzle"]);
   });
 });
 

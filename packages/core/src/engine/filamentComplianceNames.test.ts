@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { testFilamentNames } from "../test-helpers.js";
-import { FILAMENT_COMPLIANCE_MODES, filamentModeHasPresets, filamentModeNozzleSizes, matchFilamentBrand, matchFilamentLine, resolveFilamentName, type FilamentComplianceMode } from "./filamentComplianceNames.js";
+import { ProfileIndexSchema } from "../profiles.js";
+import { readCatalogJson, testFilamentNames } from "../test-helpers.js";
+import { FILAMENT_COMPLIANCE_MODES, filamentModeHasPresets, filamentModeNozzleSizes, matchFilamentBrand, matchFilamentLine, resolveFilamentName, type FilamentComplianceMode, type FilamentNameTable } from "./filamentComplianceNames.js";
 
 const table = testFilamentNames();
+const tableOf = (release: string): FilamentNameTable => ProfileIndexSchema.parse(readCatalogJson(`releases/${release}/index.json`)).filamentNames!;
 const PRINTERS = { "0.2": "snapmaker-u1-0.2", "0.4": "snapmaker-u1", "0.6": "snapmaker-u1-0.6", "0.8": "snapmaker-u1-0.8" } as const;
 const MODES: FilamentComplianceMode[] = ["snapmaker", "generic"];
 
@@ -26,11 +28,11 @@ const REAL_SOURCES: [string, string][] = [
   ["PLA", "eSUN PLA+ White (Cool)"],
   ["PLA", "Overture Matte PLA"],
   ["PLA", "Hyper PLA"],
-  ["PLA", "Snapmaker PLA Basic @U1"],
-  ["PLA", "Snapmaker PLA SnapSpeed @U1"],
+  ["PLA", "Snapmaker PLA Basic @U1 0.4 nozzle"],
+  ["PLA", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle"],
   ["PLA", "Bambu PLA Matte Flow Rate Calibrated(Great Ball - SPLIT Profile - 4 Plate.3mf)"],
   ["PLA", "(Pikachu Monkey D. Luffy Pokeball - U1.3mf)"],
-  ["PLA-CF", "Generic PLA-CF"],
+  ["PLA-CF", "Generic PLA-CF @U1 0.4 nozzle"],
   ["PETG", "Bambu PETG Basic @BBL X1C"],
   ["PETG", "Bambu PETG HF @BBL X1C"],
   ["PETG", "ELEGOO PETG Rapid"],
@@ -98,67 +100,90 @@ describe("resolveFilamentName: every name it writes exists", () => {
   });
 });
 
+describe("resolveFilamentName: the presets Snapmaker Orca 2.4.2 added", () => {
+  const CASES: [string, string, string, string][] = [
+    // type, source name, 2.4.2 (the newest) under the Snapmaker option, 2.4.1 under it
+    ["PETG", "Bambu PETG Basic @BBL X1C", "Snapmaker PETG @U1 0.4 nozzle", "Generic PETG"],
+    ["PA", "Bambu PA6 @BBL X1C", "Snapmaker Nylon @U1 0.4 nozzle", "Generic PA"],
+    ["PLA", "Bambu PLA Marble @BBL X1C", "Snapmaker PLA Marble @U1 0.4 nozzle", "Generic PLA"],
+    ["PLA", "Bambu PLA Basic Gradient @BBL X1C", "Snapmaker PLA Gradient @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1"],
+  ];
+  it.each(CASES)("names %s %s %s from 2.4.2 on, and %s for 2.4.1 as before", (type, name, newest, older) => {
+    expect(resolveFilamentName(table, PRINTERS["0.4"], type, name, "snapmaker").preset?.name).toBe(newest);
+    expect(resolveFilamentName(tableOf("2.4.1"), PRINTERS["0.4"], type, name, "snapmaker").preset?.name).toBe(older);
+  });
+
+  it("leaves the Generic option and the matte line as they were", () => {
+    expect(resolveFilamentName(table, PRINTERS["0.4"], "PETG", "Bambu PETG Basic @BBL X1C", "generic").preset?.name).toBe("Generic PETG @U1 0.4 nozzle");
+    expect(resolveFilamentName(table, PRINTERS["0.4"], "PLA", "Gradient Matte PLA", "snapmaker").preset?.name).toBe("Snapmaker PLA Matte @U1 0.4 nozzle");
+  });
+});
+
 describe("resolveFilamentName: product lines", () => {
   const snap = (nozzle: keyof typeof PRINTERS, type: string, name: string) => resolveFilamentName(table, PRINTERS[nozzle], type, name, "snapmaker");
   const generic = (nozzle: keyof typeof PRINTERS, type: string, name: string) => resolveFilamentName(table, PRINTERS[nozzle], type, name, "generic");
 
   it("names plain PLA, Bambu PLA Basic included, Snapmaker PLA SnapSpeed at every nozzle size", () => {
     expect(snap("0.2", "PLA", "Bambu PLA Basic @BBL X1C").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.2 nozzle");
-    expect(snap("0.4", "PLA", "Bambu PLA Basic @BBL X1C").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(snap("0.4", "PLA", "Bambu PLA Basic @BBL X1C").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     expect(snap("0.6", "PLA", "Bambu PLA Basic @BBL X1C").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.6 nozzle");
     expect(snap("0.8", "PLA", "eSUN PLA+ White (Cool)").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.8 nozzle");
   });
 
   it("writes the id and vendor Snapmaker Orca's own saves carry for the preset", () => {
-    // From real Snapmaker Orca 2.4.0 saves: SnapSpeed 0.6 and Matte 0.4 (a project Snapmaker Space accepted), Generic PLA 0.4.
-    expect(snap("0.6", "PLA", "Bambu PLA Basic").preset).toEqual({ name: "Snapmaker PLA SnapSpeed @U1 0.6 nozzle", id: "1195313935016", vendor: "snapmaker" });
-    expect(snap("0.4", "PLA", "Bambu PLA Matte @BBL H2C").preset).toEqual({ name: "Snapmaker PLA Matte @U1", id: "119531393501", vendor: "Snapmaker" });
-    expect(generic("0.4", "PLA", "Bambu PLA Basic").preset).toEqual({ name: "Generic PLA", id: "GFSL991", vendor: "Generic" });
+    // From real Snapmaker Orca saves: SnapSpeed 0.6 and Matte 0.4 (a project Snapmaker Space accepted), Generic PLA 0.4.
+    // 2.4.2 writes SnapSpeed 0.6's vendor as "Snapmaker"; 2.4.0 and 2.4.1 wrote "snapmaker".
+    expect(snap("0.6", "PLA", "Bambu PLA Basic").preset).toEqual({ name: "Snapmaker PLA SnapSpeed @U1 0.6 nozzle", id: "1195313935016", vendor: "Snapmaker" });
+    expect(snap("0.4", "PLA", "Bambu PLA Matte @BBL H2C").preset).toEqual({ name: "Snapmaker PLA Matte @U1 0.4 nozzle", id: "119531393501", vendor: "Snapmaker" });
+    expect(generic("0.4", "PLA", "Bambu PLA Basic").preset).toEqual({ name: "Generic PLA @U1 0.4 nozzle", id: "GFSL991", vendor: "Generic" });
   });
 
   it("keeps the product line: Matte to Matte, Silk to Silk, PETG HF to PETG HF", () => {
-    expect(snap("0.4", "PLA", "Bambu PLA Matte @BBL P1S 0.4 nozzle").preset?.name).toBe("Snapmaker PLA Matte @U1");
+    expect(snap("0.4", "PLA", "Bambu PLA Matte @BBL P1S 0.4 nozzle").preset?.name).toBe("Snapmaker PLA Matte @U1 0.4 nozzle");
     expect(snap("0.6", "PLA", "Overture Matte PLA").preset?.name).toBe("Snapmaker PLA Matte @U1 0.6 nozzle");
-    expect(snap("0.4", "PLA", "Bambu PLA Silk+ @BBL H2D").preset?.name).toBe("Snapmaker PLA Silk @U1");
-    expect(snap("0.4", "PETG", "Bambu PETG HF @BBL X1C").preset?.name).toBe("Snapmaker PETG HF");
-    expect(snap("0.4", "PETG-HF", "SUNLU PETG-HF Matte").preset?.name).toBe("Snapmaker PETG HF");
+    expect(snap("0.4", "PLA", "Bambu PLA Silk+ @BBL H2D").preset?.name).toBe("Snapmaker PLA Silk @U1 0.4 nozzle");
+    expect(snap("0.4", "PETG", "Bambu PETG HF @BBL X1C").preset?.name).toBe("Snapmaker PETG HF @U1 0.4 nozzle");
+    expect(snap("0.4", "PETG-HF", "SUNLU PETG-HF Matte").preset?.name).toBe("Snapmaker PETG HF @U1 0.4 nozzle");
     expect(snap("0.4", "TPU", "Bambu TPU 95A HF @BBL X1C").preset?.name).toBe("Snapmaker TPU 95A HF @U1 0.4 nozzle");
     expect(snap("0.4", "TPU", "Bambu TPU 95A @BBL X1C").preset?.name).toBe("Snapmaker TPU @U1 0.4 nozzle");
   });
 
   it("uses Generic, and says so, where Snapmaker makes no preset for the line", () => {
-    expect(snap("0.4", "PETG", "Bambu PETG Basic @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PETG" }, line: { id: "petg" } });
-    expect(snap("0.4", "PLA", "Bambu PLA Sparkle @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PLA" } });
-    expect(snap("0.4", "PC", "Bambu PC @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PC" } });
+    expect(snap("0.4", "PCTG", "Bambu PCTG @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PCTG @U1 0.4 nozzle" }, line: { id: "pctg" } });
+    expect(snap("0.4", "PLA", "Bambu PLA Sparkle @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PLA @U1 0.4 nozzle" } });
+    expect(snap("0.4", "PC", "Bambu PC @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PC @U1 0.4 nozzle" } });
     // Snapmaker's Glow exists at 0.4 to 0.8 but not 0.2.
     expect(snap("0.2", "PLA", "Bambu PLA Glow @BBL X1C")).toMatchObject({ outcome: "generic", preset: { name: "Generic PLA @U1 0.2 nozzle" } });
   });
 
   it("leaves the name as it is when no preset fits the nozzle size or the material", () => {
     expect(snap("0.2", "PC", "Bambu PC @BBL X1C")).toEqual({ outcome: "unchanged", line: { id: "pc", label: "PC" } });
-    expect(generic("0.6", "PVA", "Bambu PVA @BBL X1C")).toEqual({ outcome: "unchanged", line: { id: "pva", label: "PVA" } });
+    expect(generic("0.2", "PVA", "Bambu PVA @BBL X1C")).toEqual({ outcome: "unchanged", line: { id: "pva", label: "PVA" } });
+    // Snapmaker Orca 2.4.2 added Generic PVA for the 0.6 and 0.8 nozzles.
+    expect(generic("0.6", "PVA", "Bambu PVA @BBL X1C").preset?.name).toBe("Generic PVA @U1 0.6 nozzle");
     expect(snap("0.4", "PA-GF", "Bambu PA6-GF @BBL X1C")).toEqual({ outcome: "unchanged", line: null });
     expect(snap("0.4", "Nylon-Exotic-9000", "Some Custom Filament")).toEqual({ outcome: "unchanged", line: null });
   });
 
   it("the Generic option uses the line's own Generic preset where there is one, else the material's", () => {
-    expect(generic("0.4", "PLA", "Bambu PLA Matte @BBL X1C").preset?.name).toBe("Generic PLA");
-    expect(generic("0.4", "PLA", "Bambu PLA Silk @BBL X1C").preset?.name).toBe("Generic PLA Silk");
-    expect(generic("0.4", "PLA", "Generic PLA High Speed").preset?.name).toBe("Generic PLA High Speed");
+    expect(generic("0.4", "PLA", "Bambu PLA Matte @BBL X1C").preset?.name).toBe("Generic PLA @U1 0.4 nozzle");
+    expect(generic("0.4", "PLA", "Bambu PLA Silk @BBL X1C").preset?.name).toBe("Generic PLA Silk @U1 0.4 nozzle");
+    expect(generic("0.4", "PLA", "Generic PLA High Speed @U1 0.4 nozzle").preset?.name).toBe("Generic PLA High Speed @U1 0.4 nozzle");
     expect(generic("0.4", "ASA", "PolyLite ASA").preset?.name).toBe("Generic ASA @U1 0.4 nozzle");
-    expect(generic("0.4", "PA6-CF", "Bambu PA6-CF @BBL X1C").preset?.name).toBe("Generic PA-CF");
+    expect(generic("0.4", "PA6-CF", "Bambu PA6-CF @BBL X1C").preset?.name).toBe("Generic PA-CF @U1 0.4 nozzle");
   });
 
   it("keeps a name that already is a preset of the chosen kind for this printer", () => {
-    expect(snap("0.4", "PLA", "Snapmaker PLA Basic @U1")).toMatchObject({ outcome: "kept", preset: { name: "Snapmaker PLA Basic @U1" } });
-    // Snapmaker PLA Basic doesn't exist for the 0.6 nozzle, so it's renamed by its line.
-    expect(snap("0.6", "PLA", "Snapmaker PLA Basic @U1").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.6 nozzle");
+    expect(snap("0.4", "PLA", "Snapmaker PLA Basic @U1 0.4 nozzle")).toMatchObject({ outcome: "kept", preset: { name: "Snapmaker PLA Basic @U1 0.4 nozzle" } });
+    // Snapmaker Orca 2.4.2 renamed the 0.4 nozzle's presets; a file saved with 2.4.1's name keeps that preset, under its current name.
+    expect(snap("0.4", "PLA", "Snapmaker PLA Basic @U1")).toMatchObject({ outcome: "kept", preset: { name: "Snapmaker PLA Basic @U1 0.4 nozzle" } });    // Snapmaker PLA Basic doesn't exist for the 0.6 nozzle, so it's renamed by its line.
+    expect(snap("0.6", "PLA", "Snapmaker PLA Basic @U1 0.4 nozzle").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.6 nozzle");
     // A Generic preset isn't kept under the Snapmaker option.
-    expect(snap("0.4", "PLA", "Generic PLA")).toMatchObject({ outcome: "renamed", preset: { name: "Snapmaker PLA SnapSpeed @U1" } });
+    expect(snap("0.4", "PLA", "Generic PLA @U1 0.4 nozzle")).toMatchObject({ outcome: "renamed", preset: { name: "Snapmaker PLA SnapSpeed @U1 0.4 nozzle" } });
   });
 
   it("follows the printer converted to, not the nozzle in the preset's name", () => {
-    expect(snap("0.8", "PLA", "Snapmaker PLA Matte @U1").preset?.name).toBe("Snapmaker PLA Matte @U1 0.8 nozzle");
+    expect(snap("0.8", "PLA", "Snapmaker PLA Matte @U1 0.4 nozzle").preset?.name).toBe("Snapmaker PLA Matte @U1 0.8 nozzle");
   });
 });
 
@@ -171,7 +196,7 @@ describe("matchFilamentLine", () => {
   });
 
   it("matches whole words, including multi-word keywords", () => {
-    expect(line("PLA", "Generic PLA High Speed")).toBe("pla-high-speed");
+    expect(line("PLA", "Generic PLA High Speed @U1 0.4 nozzle")).toBe("pla-high-speed");
     expect(line("PLA", "Silkworm PLA")).toBe("pla");
     expect(line("PLA", "Bambu PLA Silk+")).toBe("pla-silk");
   });
@@ -179,14 +204,14 @@ describe("matchFilamentLine", () => {
   it("reads the material from filament_type, through the aliases", () => {
     expect(line("PA6-CF", "Bambu PA6-CF")).toBe("pa-cf");
     expect(line("petg-hf", "x")).toBe("petg-hf");
-    expect(line("PLA", "Generic PETG")).toBe("pla");
+    expect(line("PLA", "Generic PETG @U1 0.4 nozzle")).toBe("pla");
   });
 
   it("is safe with hostile names", () => {
     for (const hostile of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
       expect(line(hostile, hostile)).toBeNull();
       expect(resolveFilamentName(table, hostile, "PLA", hostile, "snapmaker")).toEqual({ outcome: "unchanged", line: { id: "pla", label: "PLA" } });
-      expect(resolveFilamentName(table, "snapmaker-u1", "PLA", hostile, "snapmaker").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
+      expect(resolveFilamentName(table, "snapmaker-u1", "PLA", hostile, "snapmaker").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     }
     expect(line("PLA", "matte ".repeat(20_000))).toBe("pla-matte");
   });
@@ -209,20 +234,20 @@ describe("resolveFilamentName: a brand whose presets Snapmaker Orca installs (Po
 
   // Bambu Studio's own Polymaker presets, as a project saved in it names them, and Polymaker's lines by their names.
   it.each([
-    ["PolyTerra PLA @BBL X1C", "Polymaker General PLA Family @U1"],
-    ["PolyLite PLA @BBL X1C", "Polymaker General PLA Family @U1"],
-    ["Polymaker Panchroma Matte PLA", "Polymaker General PLA Family @U1"],
-    ["Panchroma Basic PLA @BBL P1S", "Polymaker General PLA Family @U1"],
-    ["Panchroma Gradient Matte PLA", "Polymaker General PLA Family @U1"],
-    ["PolySonic PLA @BBL X1C", "Polymaker General PLA Family @U1"],
-    ["Polymaker HT-PLA", "Polymaker General PLA Family @U1"],
-    ["Panchroma Silk PLA", "Polymaker Silk PLA Family @U1"],
-    ["Panchroma Dual Silk PLA", "Polymaker Silk PLA Family @U1"],
-    ["PolyLite Silk PLA @BBL X1C", "Polymaker Silk PLA Family @U1"],
-    ["PolyMax PLA @BBL X1C", "Polymaker Tough PLA Family @U1"],
-    ["PolyLite PLA Pro", "Polymaker Tough PLA Family @U1"],
-    ["Polymaker PLA Pro @BBL A1", "Polymaker Tough PLA Family @U1"],
-    ["PolyLite Metallic PLA Pro", "Polymaker Tough PLA Family @U1"],
+    ["PolyTerra PLA @BBL X1C", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["PolyLite PLA @BBL X1C", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["Polymaker Panchroma Matte PLA", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["Panchroma Basic PLA @BBL P1S", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["Panchroma Gradient Matte PLA", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["PolySonic PLA @BBL X1C", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["Polymaker HT-PLA", "Polymaker General PLA Family @U1 0.4 nozzle"],
+    ["Panchroma Silk PLA", "Polymaker Silk PLA Family @U1 0.4 nozzle"],
+    ["Panchroma Dual Silk PLA", "Polymaker Silk PLA Family @U1 0.4 nozzle"],
+    ["PolyLite Silk PLA @BBL X1C", "Polymaker Silk PLA Family @U1 0.4 nozzle"],
+    ["PolyMax PLA @BBL X1C", "Polymaker Tough PLA Family @U1 0.4 nozzle"],
+    ["PolyLite PLA Pro", "Polymaker Tough PLA Family @U1 0.4 nozzle"],
+    ["Polymaker PLA Pro @BBL A1", "Polymaker Tough PLA Family @U1 0.4 nozzle"],
+    ["PolyLite Metallic PLA Pro", "Polymaker Tough PLA Family @U1 0.4 nozzle"],
   ])("names %s %s under the Snapmaker option, with that preset's id and vendor", (name, preset) => {
     const result = snap("PLA", name);
     expect(result.outcome).toBe("renamed");
@@ -231,11 +256,11 @@ describe("resolveFilamentName: a brand whose presets Snapmaker Orca installs (Po
   });
 
   it("knows a Polymaker filament by its vendor when its name doesn't say", () => {
-    expect(snap("PLA", "My everyday PLA", { vendor: "Polymaker" }).preset?.name).toBe("Polymaker General PLA Family @U1");
-    expect(snap("PLA", "My everyday silk PLA", { vendor: " polymaker " }).preset?.name).toBe("Polymaker Silk PLA Family @U1");
+    expect(snap("PLA", "My everyday PLA", { vendor: "Polymaker" }).preset?.name).toBe("Polymaker General PLA Family @U1 0.4 nozzle");
+    expect(snap("PLA", "My everyday silk PLA", { vendor: " polymaker " }).preset?.name).toBe("Polymaker Silk PLA Family @U1 0.4 nozzle");
     // Without the vendor it is anyone's PLA.
-    expect(snap("PLA", "My everyday PLA").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
-    expect(snap("PLA", "My everyday PLA", { vendor: "Bambu Lab" }).preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(snap("PLA", "My everyday PLA").preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
+    expect(snap("PLA", "My everyday PLA", { vendor: "Bambu Lab" }).preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
   });
 
   it.each([
@@ -244,7 +269,7 @@ describe("resolveFilamentName: a brand whose presets Snapmaker Orca installs (Po
     ["PLA", "PolyLite PLA-CF", "Snapmaker PLA SnapSpeed"],
     ["PLA", "PolyLite LW-PLA", "Snapmaker PLA SnapSpeed"],
     ["PLA", "Polymaker Wood PLA", "Snapmaker PLA Wood"],
-    ["PETG", "PolyLite PETG @BBL X1C", "Generic PETG"],
+    ["PETG", "PolyLite PETG @BBL X1C", "Snapmaker PETG"],
     ["ABS", "PolyLite ABS @BBL X1C", "Snapmaker ABS"],
     ["ASA", "PolyLite ASA @BBL X1C", "Snapmaker ASA"],
     ["TPU", "PolyFlex TPU95", "Snapmaker TPU"],
@@ -263,20 +288,20 @@ describe("resolveFilamentName: a brand whose presets Snapmaker Orca installs (Po
   });
 
   it("keeps a filament that already has one of the brand's U1 presets", () => {
-    const result = snap("PLA", "Polymaker Silk PLA Family @U1");
+    const result = snap("PLA", "Polymaker Silk PLA Family @U1 0.4 nozzle");
     expect(result.outcome).toBe("kept");
-    expect(result.preset?.name).toBe("Polymaker Silk PLA Family @U1");
+    expect(result.preset?.name).toBe("Polymaker Silk PLA Family @U1 0.4 nozzle");
   });
 
   it("leaves the Generic option as it was", () => {
-    expect(resolveFilamentName(table, PRINTERS["0.4"], "PLA", "PolyTerra PLA @BBL X1C", "generic", { vendor: "Polymaker" }).preset?.name).toBe("Generic PLA");
-    expect(resolveFilamentName(table, PRINTERS["0.4"], "PLA", "Polymaker Silk PLA Family @U1", "generic").preset?.name).toBe("Generic PLA Silk");
+    expect(resolveFilamentName(table, PRINTERS["0.4"], "PLA", "PolyTerra PLA @BBL X1C", "generic", { vendor: "Polymaker" }).preset?.name).toBe("Generic PLA @U1 0.4 nozzle");
+    expect(resolveFilamentName(table, PRINTERS["0.4"], "PLA", "Polymaker Silk PLA Family @U1 0.4 nozzle", "generic").preset?.name).toBe("Generic PLA Silk @U1 0.4 nozzle");
   });
 
   it("can be asked for the ordinary lines alone, and has none to use in older catalog data", () => {
-    expect(snap("PLA", "PolyTerra PLA @BBL X1C", { brands: false, vendor: "Polymaker" }).preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(snap("PLA", "PolyTerra PLA @BBL X1C", { brands: false, vendor: "Polymaker" }).preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     const { brands: _brands, ...older } = table;
-    expect(resolveFilamentName(older, PRINTERS["0.4"], "PLA", "PolyTerra PLA @BBL X1C", "snapmaker", { vendor: "Polymaker" }).preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(resolveFilamentName(older, PRINTERS["0.4"], "PLA", "PolyTerra PLA @BBL X1C", "snapmaker", { vendor: "Polymaker" }).preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
   });
 
   it("matches a brand by a whole word of the name, never by a part of one", () => {
@@ -321,7 +346,7 @@ describe("resolveFilamentName: the Polymaker option", () => {
     ["Bambu PLA Basic @BBL X1C", "Polymaker General PLA Family"],
     ["Bambu PLA Matte @BBL P1S 0.4 nozzle", "Polymaker General PLA Family"],
     ["Generic PLA High Speed @BBL X1C", "Polymaker General PLA Family"],
-    ["Snapmaker PLA SnapSpeed @U1", "Polymaker General PLA Family"],
+    ["Snapmaker PLA SnapSpeed @U1 0.4 nozzle", "Polymaker General PLA Family"],
     ["PolyTerra PLA @BBL X1C", "Polymaker General PLA Family"],
     ["Bambu PLA Silk+ @BBL H2D", "Polymaker Silk PLA Family"],
     ["Bambu PLA Tough @BBL X1C", "Polymaker Tough PLA Family"],
@@ -335,9 +360,9 @@ describe("resolveFilamentName: the Polymaker option", () => {
   });
 
   it.each([
-    ["PETG", "Bambu PETG Basic @BBL X1C", "Generic PETG"],
+    ["PETG", "Bambu PETG Basic @BBL X1C", "Snapmaker PETG"],
     ["ABS", "Bambu ABS @BBL X1C", "Snapmaker ABS"],
-    ["PLA-CF", "Generic PLA-CF", "Snapmaker PLA-CF"],
+    ["PLA-CF", "Generic PLA-CF @U1 0.4 nozzle", "Snapmaker PLA-CF"],
     ["PLA", "Bambu Support W @BBL X1C", "Snapmaker Support For PLA"],
     ["PLA", "Polymaker Wood PLA", "Snapmaker PLA Wood"],
     ["TPU", "Bambu TPU 95A @BBL X1C", "Snapmaker TPU"],
@@ -356,15 +381,15 @@ describe("resolveFilamentName: the Polymaker option", () => {
   });
 
   it("keeps a filament that already has one of Polymaker's U1 presets", () => {
-    const result = poly("PLA", "Polymaker Tough PLA Family @U1");
+    const result = poly("PLA", "Polymaker Tough PLA Family @U1 0.4 nozzle");
     expect(result.outcome).toBe("kept");
-    expect(result.preset?.name).toBe("Polymaker Tough PLA Family @U1");
+    expect(result.preset?.name).toBe("Polymaker Tough PLA Family @U1 0.4 nozzle");
   });
 
   it("falls back for everything with older catalog data that lists no brands", () => {
     const { brands: _brands, ...older } = table;
     const result = resolveFilamentName(older, PRINTERS["0.4"], "PLA", "Bambu PLA Basic @BBL X1C", "polymaker");
-    expect(result.preset?.name).toBe("Snapmaker PLA SnapSpeed @U1");
+    expect(result.preset?.name).toBe("Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     expect(result.brandFallback).toEqual({ id: "polymaker", label: "Polymaker" });
   });
 });

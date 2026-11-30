@@ -361,6 +361,7 @@ export interface FilamentNameTable {
     printers: Record<string, {
         nozzleDiameter: string;
         presets: Record<string, FilamentPresetEntry>;
+        renamed?: Record<string, string>;
     }>;
     // (undocumented)
     profileSet: {

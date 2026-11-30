@@ -13,7 +13,7 @@
 // whether the project already has a pause there.
 //
 // It also says when a plate uses a filament above the number the Snapmaker
-// Orca release you slice with prints in every layer (2.4.0 and 2.4.1 can
+// Orca release you slice with prints in every layer (2.4.0 to 2.4.2 can
 // leave filament 17 and up out of some layers when the filament 16 numbers
 // below it prints on the same plate); --snapmaker-orca-version picks the
 // release, the newest by default.

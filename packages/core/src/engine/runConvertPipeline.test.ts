@@ -199,11 +199,11 @@ describe("runConvertPipeline", () => {
 
     // The generated filament config file's own identity is relabeled...
     expect(response.configFiles["Metadata/filament_settings_1.config"]).toMatchObject({
-      name: "Generic PLA",
-      filament_settings_id: ["Generic PLA"],
+      name: "Generic PLA @U1 0.4 nozzle",
+      filament_settings_id: ["Generic PLA @U1 0.4 nozzle"],
     });
     // ...and so is the merged project_settings.config's own array.
-    expect(response.projectSettings.filament_settings_id).toEqual(Array(4).fill("Generic PLA"));
+    expect(response.projectSettings.filament_settings_id).toEqual(Array(4).fill("Generic PLA @U1 0.4 nozzle"));
     expect(response.filamentComplianceFallback).toBeUndefined();
   });
 
@@ -223,7 +223,7 @@ describe("runConvertPipeline", () => {
       TEST_APPLICATION,
     );
 
-    expect(response.projectSettings.filament_settings_id).toEqual(Array(4).fill("Generic PC"));
+    expect(response.projectSettings.filament_settings_id).toEqual(Array(4).fill("Generic PC @U1 0.4 nozzle"));
     expect(response.filamentComplianceFallback).toEqual(["PC"]);
   });
 
@@ -246,15 +246,15 @@ describe("runConvertPipeline", () => {
       TEST_APPLICATION,
     );
 
-    expect(response.projectSettings.filament_settings_id).toEqual(["Snapmaker PLA Matte @U1", ...Array(3).fill("Snapmaker PLA SnapSpeed @U1")]);
+    expect(response.projectSettings.filament_settings_id).toEqual(["Snapmaker PLA Matte @U1 0.4 nozzle", ...Array(3).fill("Snapmaker PLA SnapSpeed @U1 0.4 nozzle")]);
     expect(response.projectSettings.filament_ids).toEqual(Array(4).fill("119531393501"));
     expect(response.projectSettings.filament_vendor).toEqual(Array(4).fill("Snapmaker"));
     expect(response.filamentComplianceFallback).toBeUndefined();
     // What changed lists each renamed slot.
     expect(changes.get("yours")).toEqual(
       expect.arrayContaining([
-        { label: "Filament 1 name", before: "Bambu PLA Matte @BBL P1S 0.4 nozzle", after: "Snapmaker PLA Matte @U1" },
-        { label: "Filament 2 name", before: "Bambu PLA Basic @BBL P1S 0.4 nozzle", after: "Snapmaker PLA SnapSpeed @U1" },
+        { label: "Filament 1 name", before: "Bambu PLA Matte @BBL P1S 0.4 nozzle", after: "Snapmaker PLA Matte @U1 0.4 nozzle" },
+        { label: "Filament 2 name", before: "Bambu PLA Basic @BBL P1S 0.4 nozzle", after: "Snapmaker PLA SnapSpeed @U1 0.4 nozzle" },
       ]),
     );
   });

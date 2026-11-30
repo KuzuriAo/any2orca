@@ -341,8 +341,8 @@ describe("Bambu Studio's per-variant filament values", () => {
 
   it("gives a 2.85 mm filament Generic's preset when the Generic option was chosen", async () => {
     const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { profiles: testProfileSource(), filamentComplianceMode: "generic" });
-    expect(report.filaments[2]?.outputName).toBe("Generic TPU");
-    expect(report.warnings[0]).toContain("it's set to Generic TPU with that preset's settings");
+    expect(report.filaments[2]?.outputName).toBe("Generic TPU @U1 0.4 nozzle");
+    expect(report.warnings[0]).toContain("it's set to Generic TPU @U1 0.4 nozzle with that preset's settings");
   });
 
   it('converts a mixed-size project for its first nozzle under nozzle "match"', async () => {
@@ -364,7 +364,7 @@ describe("Bambu Studio's per-variant filament values", () => {
     expect(nozzle.map((n) => n.text.slice(0, 40))).toEqual([
       "The creator's project uses 0.2 and 0.4 m",
       "Filament 1 was tuned for a 0.2 mm nozzle",
-      "Filament 1 uses Snapmaker PLA Matte @U1'",
+      "Filament 1 uses Snapmaker PLA Matte @U1 ",
     ]);
     expect(nozzle[0]?.slots).toBeUndefined();
     expect(nozzle[1]?.slots).toEqual([1]);

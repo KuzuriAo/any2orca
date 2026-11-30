@@ -5,8 +5,11 @@ import { OLDER_RELEASE_LIMITS, SETTINGS_CATALOG_SOURCE } from "./settingsCatalog
 
 describe("settingLimits", () => {
   it("gives each release its own limits, and the strictest of them when no release is known", () => {
-    expect(SETTINGS_CATALOG_SOURCE.tag).toBe("v2.4.1");
-    expect(Object.keys(OLDER_RELEASE_LIMITS)).toEqual(["2.4.0"]);
+    expect(SETTINGS_CATALOG_SOURCE.tag).toBe("v2.4.2");
+    expect(Object.keys(OLDER_RELEASE_LIMITS)).toEqual(["2.4.1", "2.4.0"]);
+    // 2.4.2 accepts what 2.4.1 does.
+    expect(OLDER_RELEASE_LIMITS["2.4.1"]).toEqual({});
+    expect(settingLimits("bridge_density", "2.4.2")).toEqual(settingLimits("bridge_density", "2.4.1"));
     // Snapmaker Orca 2.4.1 accepts up to 120% bridge density, -1 for the raft's initial layer expansion, and at least 1° for supports.
     expect(settingLimits("bridge_density", "2.4.1")).toMatchObject({ min: 10, max: 120 });
     expect(settingLimits("raft_first_layer_expansion", "2.4.1")).toMatchObject({ min: -1 });

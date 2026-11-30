@@ -10,7 +10,7 @@
 import { SETTINGS_CATALOG } from "../diff/settingsCatalog.js";
 import type { PrinterFilamentPresets } from "../profiles.js";
 import { FILAMENT_FLOW_VARIANT_KEYS, FLOW_LAYOUT_KEYS } from "./applyFilamentFlowVariants.js";
-import { resolveFilamentName, type FilamentNameTable } from "./filamentComplianceNames.js";
+import { currentPresetName, resolveFilamentName, type FilamentNameTable } from "./filamentComplianceNames.js";
 import type { JsonRecord } from "./types.js";
 
 const VARIANT_KEYS: ReadonlySet<string> = new Set(FILAMENT_FLOW_VARIANT_KEYS);
@@ -124,7 +124,9 @@ export function filamentBases(
   const types = Array.isArray(settings.filament_type) ? settings.filament_type : [];
   const offered = table && Object.hasOwn(table.printers, printerId) ? table.printers[printerId].presets : {};
   return Array.from({ length: slotCount }, (_, i): FilamentBase => {
-    const name = typeof names[i] === "string" ? names[i] : "";
+    const written = typeof names[i] === "string" ? names[i] : "";
+    // A preset's old name is that preset, as Snapmaker Orca reads it.
+    const name = table ? currentPresetName(table, printerId, written) : written;
     const own = presetSettingsFor(presets, name);
     if (own) return { kind: "preset", values: own };
     if (Object.hasOwn(offered, name)) return option ? { kind: "named" } : { kind: "source" };

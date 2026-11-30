@@ -1,0 +1,6 @@
+---
+"any2orca": minor
+"any2orca-profiles": minor
+---
+
+Output-affecting: **Snapmaker Orca 2.4.2's U1 profiles are added and are now the default.** Generated from Snapmaker's v2.4.2 profiles and checked against stock projects saved in 2.4.2, so files converted without choosing a release are made for 2.4.2: its stock values (internal solid infill becomes monotonic line, for example), its new settings (anchor solid infill, a 100% overhang speed, short-travel acceleration, cooling slowdown options, overlap area carving), Snapmaker's 2.4.2 start G-code and filament change G-code (a tool change now waits for the next filament's temperature), and the `Snapmaker_Orca-2.4.2` version line. On the 0.4 mm nozzle, Snapmaker renamed the filament presets in 2.4.2 (`Snapmaker PLA SnapSpeed @U1` is now `Snapmaker PLA SnapSpeed @U1 0.4 nozzle`), and files use the new names. The 100% overhang speed is written as 10 mm/s, the value Snapmaker Orca 2.4.2 uses: its U1 profiles set 50, but it doesn't read that value when it loads them. The same 18 print profiles as 2.4.1; none renamed or retired. To keep converting for 2.4.1, pass `--snapmaker-orca-version 2.4.1` (or `snapmakerOrcaVersion: "2.4.1"`), or pick it in the web app. 2.4.1's and 2.4.0's profiles stay available, unchanged.

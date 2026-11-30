@@ -3,8 +3,8 @@
   "dataVersion": "0.6.0",
   "slicer": {
     "name": "Snapmaker Orca",
-    "version": "2.4.1",
-    "application": "Snapmaker_Orca-2.4.1",
+    "version": "2.4.2",
+    "application": "Snapmaker_Orca-2.4.2",
     "sharedLayerFilamentLimit": 16
   },
   "defaultProfileId": "snapmaker-u1-0.4-standard",
@@ -292,14 +292,14 @@
   ],
   "source": {
     "repository": "Snapmaker/OrcaSlicer",
-    "tag": "v2.4.1",
-    "commit": "bac6fd5c1e1c23ddf057cf6471ba4ed7ed621c4c"
+    "tag": "v2.4.2",
+    "commit": "e8f1aa06d6881c87083fcb79c674479dae22b6a7"
   },
   "filamentNames": {
     "profileSet": {
       "repository": "Snapmaker/OrcaSlicer",
-      "version": "02.03.04.04",
-      "commit": "bac6fd5c1e1c23ddf057cf6471ba4ed7ed621c4c"
+      "version": "02.03.09.00",
+      "commit": "e8f1aa06d6881c87083fcb79c674479dae22b6a7"
     },
     "materialAliases": {
       "PETG-HF": "PETG",
@@ -381,6 +381,30 @@
           "rainbow"
         ],
         "snapmaker": "Snapmaker PLA Rainbow",
+        "generic": "Generic PLA"
+      },
+      {
+        "id": "pla-gradient",
+        "label": "PLA Gradient",
+        "materials": [
+          "PLA"
+        ],
+        "keywords": [
+          "gradient"
+        ],
+        "snapmaker": "Snapmaker PLA Gradient",
+        "generic": "Generic PLA"
+      },
+      {
+        "id": "pla-marble",
+        "label": "PLA Marble",
+        "materials": [
+          "PLA"
+        ],
+        "keywords": [
+          "marble"
+        ],
+        "snapmaker": "Snapmaker PLA Marble",
         "generic": "Generic PLA"
       },
       {
@@ -480,7 +504,7 @@
           "PETG"
         ],
         "keywords": [],
-        "snapmaker": null,
+        "snapmaker": "Snapmaker PETG",
         "generic": "Generic PETG"
       },
       {
@@ -550,7 +574,7 @@
           "PA"
         ],
         "keywords": [],
-        "snapmaker": null,
+        "snapmaker": "Snapmaker Nylon",
         "generic": "Generic PA"
       },
       {
@@ -749,6 +773,11 @@
             "id": "25418661980",
             "vendor": "Snapmaker"
           },
+          "Snapmaker PETG @U1 0.2 nozzle": {
+            "family": "Snapmaker PETG",
+            "id": "GFG99",
+            "vendor": "Snapmaker"
+          },
           "Snapmaker PETG HF @U1 0.2 nozzle": {
             "family": "Snapmaker PETG HF",
             "id": "GFSG96_01",
@@ -762,6 +791,11 @@
           "Snapmaker PLA Full Spectrum @U1 0.2 nozzle": {
             "family": "Snapmaker PLA Full Spectrum",
             "id": "1195313935011",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Gradient @U1 0.2 nozzle": {
+            "family": "Snapmaker PLA Gradient",
+            "id": "2",
             "vendor": "Snapmaker"
           },
           "Snapmaker PLA Matte @U1 0.2 nozzle": {
@@ -782,7 +816,7 @@
           "Snapmaker PLA SnapSpeed @U1 0.2 nozzle": {
             "family": "Snapmaker PLA SnapSpeed",
             "id": "1195313935011",
-            "vendor": "snapmaker"
+            "vendor": "Snapmaker"
           },
           "Snapmaker PLA Translucent @U1 0.2 nozzle": {
             "family": "Snapmaker PLA Translucent",
@@ -799,7 +833,7 @@
       "snapmaker-u1": {
         "nozzleDiameter": "0.4",
         "presets": {
-          "Generic ABS": {
+          "Generic ABS @U1 0.4 nozzle": {
             "family": "Generic ABS",
             "id": "GFSB99",
             "vendor": "Generic"
@@ -809,102 +843,102 @@
             "id": "GFSB98",
             "vendor": "Generic"
           },
-          "Generic BVOH": {
+          "Generic BVOH @U1 0.4 nozzle": {
             "family": "Generic BVOH",
             "id": "GFSS97_00",
             "vendor": "Generic"
           },
-          "Generic PA": {
+          "Generic PA @U1 0.4 nozzle": {
             "family": "Generic PA",
             "id": "GFN99",
             "vendor": "Generic"
           },
-          "Generic PA-CF": {
+          "Generic PA-CF @U1 0.4 nozzle": {
             "family": "Generic PA-CF",
             "id": "GFN98",
             "vendor": "Generic"
           },
-          "Generic PC": {
+          "Generic PC @U1 0.4 nozzle": {
             "family": "Generic PC",
             "id": "GFSC99",
             "vendor": "Generic"
           },
-          "Generic PCTG": {
+          "Generic PCTG @U1 0.4 nozzle": {
             "family": "Generic PCTG",
             "id": "GFSG97_001",
             "vendor": "Generic"
           },
-          "Generic PETG": {
+          "Generic PETG @U1 0.4 nozzle": {
             "family": "Generic PETG",
             "id": "GFSG00_01",
             "vendor": "Generic"
           },
-          "Generic PETG HF": {
+          "Generic PETG HF @U1 0.4 nozzle": {
             "family": "Generic PETG HF",
             "id": "GFSG02_001",
             "vendor": "Generic"
           },
-          "Generic PETG-CF": {
+          "Generic PETG-CF @U1 0.4 nozzle": {
             "family": "Generic PETG-CF",
             "id": "GFSG50_021",
             "vendor": "Generic"
           },
-          "Generic PETG-GF": {
+          "Generic PETG-GF @U1 0.4 nozzle": {
             "family": "Generic PETG-GF",
             "id": "GFSG50_022",
             "vendor": "Generic"
           },
-          "Generic PLA": {
+          "Generic PLA @U1 0.4 nozzle": {
             "family": "Generic PLA",
             "id": "GFSL991",
             "vendor": "Generic"
           },
-          "Generic PLA High Speed": {
+          "Generic PLA High Speed @U1 0.4 nozzle": {
             "family": "Generic PLA High Speed",
             "id": "GFSL95_0011",
             "vendor": "Generic"
           },
-          "Generic PLA Silk": {
+          "Generic PLA Silk @U1 0.4 nozzle": {
             "family": "Generic PLA Silk",
             "id": "GFSL99_0122",
             "vendor": "Generic"
           },
-          "Generic PLA-CF": {
+          "Generic PLA-CF @U1 0.4 nozzle": {
             "family": "Generic PLA-CF",
             "id": "GFSL9811",
             "vendor": "Generic"
           },
-          "Generic PVA": {
+          "Generic PVA @U1 0.4 nozzle": {
             "family": "Generic PVA",
             "id": "GFSS99",
             "vendor": "Generic"
           },
-          "Generic Support For PLA": {
+          "Generic Support For PLA @U1 0.4 nozzle": {
             "family": "Generic Support For PLA",
             "id": "GFSS00",
             "vendor": "Generic"
           },
-          "Generic TPU": {
-            "family": "Generic TPU",
-            "id": "GFU99",
-            "vendor": "Generic"
-          },
-          "Generic TPU 95A HF": {
+          "Generic TPU 95A HF @U1 0.4 nozzle": {
             "family": "Generic TPU 95A HF",
             "id": "GFSU00_00",
             "vendor": "Generic"
           },
-          "Polymaker General PLA Family @U1": {
+          "Generic TPU @U1 0.4 nozzle": {
+            "family": "Generic TPU",
+            "id": "GFU99",
+            "vendor": "Generic"
+          },
+          "Polymaker General PLA Family @U1 0.4 nozzle": {
             "family": "Polymaker General PLA Family",
             "id": "POLY_GENERAL_PLA_U1_001",
             "vendor": "Polymaker"
           },
-          "Polymaker Silk PLA Family @U1": {
+          "Polymaker Silk PLA Family @U1 0.4 nozzle": {
             "family": "Polymaker Silk PLA Family",
             "id": "POLY_SILK_PLA_U1_001",
             "vendor": "Polymaker"
           },
-          "Polymaker Tough PLA Family @U1": {
+          "Polymaker Tough PLA Family @U1 0.4 nozzle": {
             "family": "Polymaker Tough PLA Family",
             "id": "POLY_TOUGH_PLA_U1_001",
             "vendor": "Polymaker"
@@ -919,12 +953,22 @@
             "id": "25418661980",
             "vendor": "Snapmaker"
           },
+          "Snapmaker Nylon @U1 0.4 nozzle": {
+            "family": "Snapmaker Nylon",
+            "id": "GFN99",
+            "vendor": "Snapmaker"
+          },
           "Snapmaker PEBA 90A @U1 0.4 nozzle": {
             "family": "Snapmaker PEBA 90A",
             "id": "SNPPEBA001",
             "vendor": "Snapmaker"
           },
-          "Snapmaker PETG HF": {
+          "Snapmaker PETG @U1 0.4 nozzle": {
+            "family": "Snapmaker PETG",
+            "id": "GFG99",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PETG HF @U1 0.4 nozzle": {
             "family": "Snapmaker PETG HF",
             "id": "GFSG02_0012",
             "vendor": "Snapmaker"
@@ -939,7 +983,7 @@
             "id": "9504590820",
             "vendor": "Snapmaker"
           },
-          "Snapmaker PLA Basic @U1": {
+          "Snapmaker PLA Basic @U1 0.4 nozzle": {
             "family": "Snapmaker PLA Basic",
             "id": "1195313935011",
             "vendor": "Snapmaker"
@@ -954,7 +998,17 @@
             "id": "SPGLOW001",
             "vendor": "Snapmaker"
           },
-          "Snapmaker PLA Matte @U1": {
+          "Snapmaker PLA Gradient @U1 0.4 nozzle": {
+            "family": "Snapmaker PLA Gradient",
+            "id": "2",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Marble @U1 0.4 nozzle": {
+            "family": "Snapmaker PLA Marble",
+            "id": "3",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Matte @U1 0.4 nozzle": {
             "family": "Snapmaker PLA Matte",
             "id": "119531393501",
             "vendor": "Snapmaker"
@@ -964,14 +1018,19 @@
             "id": "SNPPRB001",
             "vendor": "Snapmaker"
           },
-          "Snapmaker PLA Silk @U1": {
+          "Snapmaker PLA Silk @U1 0.4 nozzle": {
             "family": "Snapmaker PLA Silk",
             "id": "1195313935011",
             "vendor": "Snapmaker"
           },
-          "Snapmaker PLA SnapSpeed @U1": {
+          "Snapmaker PLA SnapSpeed @U1 0.4 nozzle": {
             "family": "Snapmaker PLA SnapSpeed",
             "id": "119531393501",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Starlight @U1 0.4 nozzle": {
+            "family": "Snapmaker PLA Starlight",
+            "id": "1",
             "vendor": "Snapmaker"
           },
           "Snapmaker PLA Translucent @U1 0.4 nozzle": {
@@ -989,7 +1048,7 @@
             "id": "GFSL9811",
             "vendor": "Snapmaker"
           },
-          "Snapmaker PVA @U1": {
+          "Snapmaker PVA @U1 0.4 nozzle": {
             "family": "Snapmaker PVA",
             "id": "41452139080",
             "vendor": "Snapmaker"
@@ -999,7 +1058,7 @@
             "id": "41460000000",
             "vendor": "Snapmaker"
           },
-          "Snapmaker TPU 90A @U1": {
+          "Snapmaker TPU 90A @U1 0.4 nozzle": {
             "family": "Snapmaker TPU 90A",
             "id": "GFU99",
             "vendor": "Snapmaker"
@@ -1014,6 +1073,36 @@
             "id": "STPU001",
             "vendor": "Snapmaker"
           }
+        },
+        "renamed": {
+          "Generic ABS": "Generic ABS @U1 0.4 nozzle",
+          "Generic BVOH": "Generic BVOH @U1 0.4 nozzle",
+          "Generic PA": "Generic PA @U1 0.4 nozzle",
+          "Generic PA-CF": "Generic PA-CF @U1 0.4 nozzle",
+          "Generic PC": "Generic PC @U1 0.4 nozzle",
+          "Generic PCTG": "Generic PCTG @U1 0.4 nozzle",
+          "Generic PETG": "Generic PETG @U1 0.4 nozzle",
+          "Generic PETG HF": "Generic PETG HF @U1 0.4 nozzle",
+          "Generic PETG-CF": "Generic PETG-CF @U1 0.4 nozzle",
+          "Generic PETG-GF": "Generic PETG-GF @U1 0.4 nozzle",
+          "Generic PLA": "Generic PLA @U1 0.4 nozzle",
+          "Generic PLA High Speed": "Generic PLA High Speed @U1 0.4 nozzle",
+          "Generic PLA Silk": "Generic PLA Silk @U1 0.4 nozzle",
+          "Generic PLA-CF": "Generic PLA-CF @U1 0.4 nozzle",
+          "Generic PVA": "Generic PVA @U1 0.4 nozzle",
+          "Generic Support For PLA": "Generic Support For PLA @U1 0.4 nozzle",
+          "Generic TPU": "Generic TPU @U1 0.4 nozzle",
+          "Generic TPU 95A HF": "Generic TPU 95A HF @U1 0.4 nozzle",
+          "Polymaker General PLA Family @U1": "Polymaker General PLA Family @U1 0.4 nozzle",
+          "Polymaker Silk PLA Family @U1": "Polymaker Silk PLA Family @U1 0.4 nozzle",
+          "Polymaker Tough PLA Family @U1": "Polymaker Tough PLA Family @U1 0.4 nozzle",
+          "Snapmaker PETG HF": "Snapmaker PETG HF @U1 0.4 nozzle",
+          "Snapmaker PLA Basic @U1": "Snapmaker PLA Basic @U1 0.4 nozzle",
+          "Snapmaker PLA Matte @U1": "Snapmaker PLA Matte @U1 0.4 nozzle",
+          "Snapmaker PLA Silk @U1": "Snapmaker PLA Silk @U1 0.4 nozzle",
+          "Snapmaker PLA SnapSpeed @U1": "Snapmaker PLA SnapSpeed @U1 0.4 nozzle",
+          "Snapmaker PVA @U1": "Snapmaker PVA @U1 0.4 nozzle",
+          "Snapmaker TPU 90A @U1": "Snapmaker TPU 90A @U1 0.4 nozzle"
         }
       },
       "snapmaker-u1-0.6": {
@@ -1027,6 +1116,16 @@
           "Generic ASA @U1 0.6 nozzle": {
             "family": "Generic ASA",
             "id": "GFSB98",
+            "vendor": "Generic"
+          },
+          "Generic PA @U1 0.6 nozzle": {
+            "family": "Generic PA",
+            "id": "GFN99",
+            "vendor": "Generic"
+          },
+          "Generic PA-CF @U1 0.6 nozzle": {
+            "family": "Generic PA-CF",
+            "id": "GFN98",
             "vendor": "Generic"
           },
           "Generic PC @U1 0.6 nozzle": {
@@ -1074,6 +1173,11 @@
             "id": "GFSL98",
             "vendor": "Generic"
           },
+          "Generic PVA @U1 0.6 nozzle": {
+            "family": "Generic PVA",
+            "id": "GFSS99",
+            "vendor": "Generic"
+          },
           "Generic Support For PLA @U1 0.6 nozzle": {
             "family": "Generic Support For PLA",
             "id": "GFSS00",
@@ -1099,9 +1203,19 @@
             "id": "25418661980",
             "vendor": "Snapmaker"
           },
+          "Snapmaker Nylon @U1 0.6 nozzle": {
+            "family": "Snapmaker Nylon",
+            "id": "GFN99",
+            "vendor": "Snapmaker"
+          },
           "Snapmaker PEBA 90A @U1 0.6 nozzle": {
             "family": "Snapmaker PEBA 90A",
             "id": "SNPPEBA001",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PETG @U1 0.6 nozzle": {
+            "family": "Snapmaker PETG",
+            "id": "GFG99",
             "vendor": "Snapmaker"
           },
           "Snapmaker PETG HF @U1 0.6 nozzle": {
@@ -1129,6 +1243,16 @@
             "id": "SPGLOW001",
             "vendor": "Snapmaker"
           },
+          "Snapmaker PLA Gradient @U1 0.6 nozzle": {
+            "family": "Snapmaker PLA Gradient",
+            "id": "2",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Marble @U1 0.6 nozzle": {
+            "family": "Snapmaker PLA Marble",
+            "id": "3",
+            "vendor": "Snapmaker"
+          },
           "Snapmaker PLA Matte @U1 0.6 nozzle": {
             "family": "Snapmaker PLA Matte",
             "id": "119531393501",
@@ -1147,7 +1271,12 @@
           "Snapmaker PLA SnapSpeed @U1 0.6 nozzle": {
             "family": "Snapmaker PLA SnapSpeed",
             "id": "1195313935016",
-            "vendor": "snapmaker"
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Starlight @U1 0.6 nozzle": {
+            "family": "Snapmaker PLA Starlight",
+            "id": "1",
+            "vendor": "Snapmaker"
           },
           "Snapmaker PLA Translucent @U1 0.6 nozzle": {
             "family": "Snapmaker PLA Translucent",
@@ -1204,6 +1333,16 @@
             "id": "GFSB98",
             "vendor": "Generic"
           },
+          "Generic PA @U1 0.8 nozzle": {
+            "family": "Generic PA",
+            "id": "GFN99",
+            "vendor": "Generic"
+          },
+          "Generic PA-CF @U1 0.8 nozzle": {
+            "family": "Generic PA-CF",
+            "id": "GFN98",
+            "vendor": "Generic"
+          },
           "Generic PC @U1 0.8 nozzle": {
             "family": "Generic PC",
             "id": "GFSC99",
@@ -1249,6 +1388,11 @@
             "id": "GFSL98",
             "vendor": "Generic"
           },
+          "Generic PVA @U1 0.8 nozzle": {
+            "family": "Generic PVA",
+            "id": "GFSS99",
+            "vendor": "Generic"
+          },
           "Generic Support For PLA @U1 0.8 nozzle": {
             "family": "Generic Support For PLA",
             "id": "GFSS00",
@@ -1274,9 +1418,19 @@
             "id": "25418661980",
             "vendor": "Snapmaker"
           },
+          "Snapmaker Nylon @U1 0.8 nozzle": {
+            "family": "Snapmaker Nylon",
+            "id": "GFN99",
+            "vendor": "Snapmaker"
+          },
           "Snapmaker PEBA 90A @U1 0.8 nozzle": {
             "family": "Snapmaker PEBA 90A",
             "id": "SNPPEBA001",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PETG @U1 0.8 nozzle": {
+            "family": "Snapmaker PETG",
+            "id": "GFG99",
             "vendor": "Snapmaker"
           },
           "Snapmaker PETG HF @U1 0.8 nozzle": {
@@ -1299,6 +1453,16 @@
             "id": "SPGLOW001",
             "vendor": "Snapmaker"
           },
+          "Snapmaker PLA Gradient @U1 0.8 nozzle": {
+            "family": "Snapmaker PLA Gradient",
+            "id": "2",
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Marble @U1 0.8 nozzle": {
+            "family": "Snapmaker PLA Marble",
+            "id": "3",
+            "vendor": "Snapmaker"
+          },
           "Snapmaker PLA Matte @U1 0.8 nozzle": {
             "family": "Snapmaker PLA Matte",
             "id": "119531393501",
@@ -1317,7 +1481,12 @@
           "Snapmaker PLA SnapSpeed @U1 0.8 nozzle": {
             "family": "Snapmaker PLA SnapSpeed",
             "id": "1195313935018",
-            "vendor": "snapmaker"
+            "vendor": "Snapmaker"
+          },
+          "Snapmaker PLA Starlight @U1 0.8 nozzle": {
+            "family": "Snapmaker PLA Starlight",
+            "id": "1",
+            "vendor": "Snapmaker"
           },
           "Snapmaker PLA Translucent @U1 0.8 nozzle": {
             "family": "Snapmaker PLA Translucent",
@@ -1366,9 +1535,14 @@
   "filamentPresets": "filament-presets.json",
   "releases": [
     {
+      "version": "2.4.2",
+      "application": "Snapmaker_Orca-2.4.2",
+      "path": "."
+    },
+    {
       "version": "2.4.1",
       "application": "Snapmaker_Orca-2.4.1",
-      "path": "."
+      "path": "releases/2.4.1"
     },
     {
       "version": "2.4.0",
