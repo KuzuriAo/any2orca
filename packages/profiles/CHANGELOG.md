@@ -1,5 +1,16 @@
 # any2orca-profiles
 
+## 0.7.0
+
+### Output-affecting
+
+- **The Snapmaker filament option uses the presets Snapmaker added in 2.4.2.** Converting for Snapmaker Orca 2.4.2, a PETG gets Snapmaker PETG, a PA gets Snapmaker Nylon, a marble PLA gets Snapmaker PLA Marble and a gradient PLA gets Snapmaker PLA Gradient, each with that preset's own settings, where they got Generic PETG, Generic PA, Generic PLA and Snapmaker PLA SnapSpeed before. Where the nozzle size has no such preset (Snapmaker Nylon has none for 0.2 mm), the option gives what it did before. Converting for 2.4.1 or 2.4.0, which don't have these presets, nothing changes. Snapmaker PLA Starlight, also new, isn't chosen for other makers' filaments: none of their product lines is clearly the same. In the profile data, a product line can now start at a release.
+- **Snapmaker Orca 2.4.2's U1 profiles are added and are now the default.** Generated from Snapmaker's v2.4.2 profiles and checked against stock projects saved in 2.4.2, so files converted without choosing a release are made for 2.4.2: its stock values (internal solid infill becomes monotonic line, for example), its new settings (anchor solid infill, a 100% overhang speed, short-travel acceleration, cooling slowdown options, overlap area carving), Snapmaker's 2.4.2 start G-code and filament change G-code (a tool change now waits for the next filament's temperature), and the `Snapmaker_Orca-2.4.2` version line. On the 0.4 mm nozzle, Snapmaker renamed the filament presets in 2.4.2 (`Snapmaker PLA SnapSpeed @U1` is now `Snapmaker PLA SnapSpeed @U1 0.4 nozzle`), and files use the new names. The 100% overhang speed is written as 10 mm/s, the value Snapmaker Orca 2.4.2 uses: its U1 profiles set 50, but it doesn't read that value when it loads them. The same 18 print profiles as 2.4.1; none renamed or retired. To keep converting for 2.4.1, pass `--snapmaker-orca-version 2.4.1` (or `snapmakerOrcaVersion: "2.4.1"`), or pick it in the web app. 2.4.1's and 2.4.0's profiles stay available, unchanged.
+
+### Features
+
+- **A filament preset's old name is read as that preset.** Snapmaker Orca 2.4.2 renamed the 0.4 mm nozzle's filament presets and opens a project that names one the old way as the renamed preset. any2orca now does the same: converting for 2.4.2, a filament named `Snapmaker PLA Basic @U1` (the name a project saved in 2.4.1 carries) is Snapmaker PLA Basic, so a filament option keeps it, under its new name, rather than matching it to another preset by its product line, and with Original it takes that preset's G-code. In the profile data, each printer's entry in `filamentNames` has `renamed`, a renamed preset's old names, each to its current name; in the library, `FilamentNameTable` gains the optional `renamed` field.
+
 ## 0.6.0
 
 ### Output-affecting
