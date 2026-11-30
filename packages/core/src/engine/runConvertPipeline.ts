@@ -102,10 +102,13 @@ export interface RunConvertPipelineOptions {
    */
   targetNozzleDiameter?: string;
   /**
-   * "file": take the creator's print settings from the file whether or not it marks them as changed
-   * (filePrintSettings.ts). Absent or "changed": only what the file marks as changed, as always.
+   * "file": on a file saved again in a second slicer that left its print settings unmarked (`printSettingsUnmarked`),
+   * take the creator's print settings from the file whether or not it marks them as changed (filePrintSettings.ts).
+   * Absent or "changed": only what the file marks as changed, as always.
    */
   printSettings?: PrintSettingsMode;
+  /** The source shows the traces of such a save (sources/resave.ts). */
+  printSettingsUnmarked?: boolean;
 }
 
 /** Whether every nozzle the source project uses is the size the file is converted for (unknown sizes: no). */
@@ -376,6 +379,7 @@ export function runConvertPipeline(
       // Line widths are made for their nozzle: taken only when the file is converted for the size it was set up for.
       keys: filePrintSettingKeys(sameNozzleSize(request.projectSettings, options.targetNozzleDiameter)),
       carry: options.printSettings === "file",
+      unmarked: options.printSettingsUnmarked === true,
     },
   );
   const keptFromFile = new Set(fileKept.map(([key]) => key));

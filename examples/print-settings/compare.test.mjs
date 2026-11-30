@@ -21,7 +21,8 @@ const compare = (...args) =>
 test("a project saved again in OrcaSlicer: the default notes what it replaced, and keeping the file's settings brings them back", async () => {
   const result = await compare(fixture("orcaslicer-2.5.3-reset.3mf"));
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2, /);
+  assert.match(result.stdout, /Saved again with the creator's print settings unmarked: yes\n/);
+  assert.match(result.stdout, /This project was saved again in a second slicer that doesn't mark the creator's print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2, /);
   assert.match(result.stdout, /Kept \d+ of this file's print settings that weren't marked as changed, such as wall loops \(3\)/);
   assert.match(result.stdout, /\n {4}Strength > Walls > Wall loops: 2 → 3\n/);
   assert.match(result.stdout, /\n {4}Strength > Top\/bottom shells > Top surface pattern: monotonicline → concentric\n/);
@@ -29,12 +30,15 @@ test("a project saved again in OrcaSlicer: the default notes what it replaced, a
   assert.doesNotMatch(result.stdout, /\n {4}Speed > /);
 });
 
-test("a Bambu Studio project that marks its changes gets no note; keeping the file's settings also keeps its printer's unmarked ones", async () => {
-  const result = await compare(fixture("bambu-studio-2.8.4.57-beta.3mf"));
-  assert.equal(result.code, 0);
-  assert.doesNotMatch(result.stdout, /This file marks none/);
-  assert.match(result.stdout, /Kept \d+ of this file's print settings that weren't marked as changed/);
-  assert.doesNotMatch(result.stdout, /Wall loops: /);
+test("on a Bambu Studio project, and on an OrcaSlicer save that kept its marks, keeping the file's settings changes nothing", async () => {
+  for (const file of ["bambu-studio-2.8.4.57-beta.3mf", "orcaslicer-2.5.3-fresh-reset.3mf"]) {
+    const result = await compare(fixture(file));
+    assert.equal(result.code, 0, file);
+    assert.match(result.stdout, /Saved again with the creator's print settings unmarked: no\n/, file);
+    assert.doesNotMatch(result.stdout, /saved again in a second slicer that doesn't mark/, file);
+    assert.match(result.stdout, /"Keep this file's print settings" changed nothing/, file);
+    assert.match(result.stdout, /\n {2}0 print settings differ:\n/, file);
+  }
 });
 
 test("--out writes the conversion with the file's print settings kept", async () => {

@@ -58,6 +58,8 @@ export interface ParsedProject {
    * per-plate filament reading takes each part's mesh, transform and height from.
    */
   partPlacements?: Map<string, PartPlacement[]>;
+  /** The project was saved again in a second slicer that left the creator's print settings unmarked (resave.ts). */
+  printSettingsUnmarked?: boolean;
 }
 
 export interface ReadContext {

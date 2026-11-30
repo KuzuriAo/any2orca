@@ -124,11 +124,12 @@ export interface ConvertOptions {
   filamentComplianceMode?: FilamentComplianceMode;
   /**
    * Which of the file's print settings to take. `"changed"` (the default): only those the file marks as changed from
-   * its printer's own preset; the rest keep the U1 profile's tuned values. `"file"`: also the creator's choices the
-   * file holds without marking them (walls, shells, infill, seams, supports, ironing, fuzzy skin and the like), which
-   * is how a project saved again in a second slicer can look. Speeds and accelerations keep their own rules either
-   * way, and the U1's machine limits still apply. A note says what was kept; with `"changed"`, a file that marks no
-   * print settings while some of its values differ from the U1's gets a note that names them.
+   * its printer's own preset; the rest keep the U1 profile's tuned values. `"file"`: on a project saved again in a
+   * second slicer that left the creator's choices unmarked (`Inspection.printSettingsUnmarked`), also those choices
+   * (walls, shells, infill, seams, supports, ironing, fuzzy skin and the like); on any other file it changes nothing,
+   * since what such a file doesn't mark is its printer's own preset, and a note says so. Speeds and accelerations keep
+   * their own rules either way, and the U1's machine limits still apply. A note says what was kept; with `"changed"`,
+   * such a project gets a note that names the values that were replaced.
    */
   printSettings?: PrintSettingsMode;
   /** Add the output stamp (Metadata/any2orca.json). Default true. */
@@ -517,7 +518,10 @@ export class Project {
 
   inspect(): Inspection {
     this.sourcePlateFilaments ??= this.plateFilaments(this.request.projectSettings);
-    return inspectProject(this.request.projectSettings, this.request.objects, this.parsed.warnings, this.parsed.unpackedBytes, this.parsed.sourcePlateOrigins, this.request.plateCount, this.sourcePlateFilaments);
+    return {
+      ...inspectProject(this.request.projectSettings, this.request.objects, this.parsed.warnings, this.parsed.unpackedBytes, this.parsed.sourcePlateOrigins, this.request.plateCount, this.sourcePlateFilaments),
+      printSettingsUnmarked: this.parsed.printSettingsUnmarked === true,
+    };
   }
 
   /**
@@ -633,6 +637,7 @@ export class Project {
       ...(preset ? { presetChanges: preset.changes } : {}),
       ...(aboveStock.keep.size + aboveStock.stock.size > 0 ? { aboveStock } : {}),
       ...(options.printSettings === "file" ? { printSettings: "file" } : {}),
+      ...(this.parsed.printSettingsUnmarked === true ? { printSettingsUnmarked: true } : {}),
     });
     const checked = ConvertResponseSchema.safeParse(
       viaJson({

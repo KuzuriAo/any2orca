@@ -46,14 +46,14 @@ const SOURCES: Source[] = [
   { file: "bambu-studio-2.8.4.57-beta.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "bambu-studio-2.8.4.57-beta-object-override.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "anycubic-slicer-next-2.0.0.3-scene.3mf", vendor: "anycubic", printerModel: "Anycubic Kobra S1", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
-  { file: "anycubic-slicer-next-2.0.0.3-reset.3mf", vendor: "anycubic", printerModel: "Anycubic Kobra S1", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, warnings: ["This file marks none of its print settings as changed"] },
+  { file: "anycubic-slicer-next-2.0.0.3-reset.3mf", vendor: "anycubic", printerModel: "Anycubic Kobra S1", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, warnings: [] },
   { file: "creality-print-7.3.0.6157-scene.3mf", vendor: "creality", printerModel: "Creality K2 Plus", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: ["dont_slow_down_outer_wall", "max volumetric speed"] },
   // Creality Print reset the process to 0.12mm Standard on load but kept the four changes.
   { file: "creality-print-7.3.0.6157-reset.3mf", vendor: "creality", printerModel: "Creality K2 Plus", profileId: "snapmaker-u1-0.4-0.12fin", sceneSettings: true, warnings: ["dont_slow_down_outer_wall", "max volumetric speed"] },
   { file: "elegoo-slicer-1.5.3.5-scene.3mf", vendor: "elegoo", printerModel: "Elegoo Centauri Carbon 2", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   { file: "flash-studio-1.7.20-scene.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // Flash Studio dropped every change on load and switched to 0.08mm.
-  { file: "flash-studio-1.7.20-reset.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-0.08hq", sceneSettings: false, warnings: ["This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: sparse infill pattern \"Grid\" → \"Gyroid\""] },
+  { file: "flash-studio-1.7.20-reset.3mf", vendor: "flashforge", printerModel: "Flashforge Creator 5 Pro", profileId: "snapmaker-u1-0.4-0.08hq", sceneSettings: false, warnings: ["No changed print settings were marked"] },
   { file: "qidi-studio-2.7.2.73-scene.3mf", vendor: "qidi", printerModel: "Q1 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // QIDI Studio switched to the QIDI Q1 Pro and QIDI PLA Basic (colors kept, 210 °C) and kept the four process changes.
   { file: "qidi-studio-2.7.2.73-reset.3mf", vendor: "qidi", printerModel: "Q1 Pro", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
@@ -94,11 +94,15 @@ const SOURCES: Source[] = [
       "8 values for 4 filaments",
     ],
   },
-  // OrcaSlicer 2.5.3 opened the Bambu Studio scene and saved it, X1 Carbon kept: the scene's values are in the file,
-  // but Orca treats the presets it loaded as its baseline, so it marks none of them as changed.
-  { file: "orcaslicer-2.5.3-reset.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, unmarkedScene: true, warnings: ["This file marks none of its print settings as changed"] },
+  // OrcaSlicer 2.5.3 opened the Bambu Studio scene and saved it, X1 Carbon kept, on an everyday setup: the scene's values
+  // are in the file, but Orca made presets of them named after the file, so it marks none of them as changed.
+  { file: "orcaslicer-2.5.3-reset.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, unmarkedScene: true, warnings: ["This project was saved again in a second slicer"] },
   // The same, with wall loops 3 → 4 and infill 10% → 15% set in Orca afterwards: only those two are marked.
-  { file: "orcaslicer-2.5.3-edited.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, unmarkedScene: true, wallLoops: "4", infillDensity: "15%", warnings: [] },
+  { file: "orcaslicer-2.5.3-edited.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: false, unmarkedScene: true, wallLoops: "4", infillDensity: "15%", warnings: ["This project was saved again in a second slicer that doesn't mark the creator's print settings as changed, so Snapmaker's tuned values were used for them: top surface pattern \"Concentric\" → \"Monotonic line\""] },
+  // The same in OrcaSlicer 2.5.3 and 2.3.2 started on empty settings folders: the presets keep their names and the
+  // scene's changes stay marked, so they carry over as from the original.
+  { file: "orcaslicer-2.5.3-fresh-reset.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
+  { file: "orcaslicer-2.3.2-reset.3mf", vendor: "bambu", printerModel: "Bambu Lab X1 Carbon", profileId: "snapmaker-u1-0.4-standard", sceneSettings: true, warnings: [] },
   // The scene with five more plates for the prime tower's place and a plate with five filaments, on Polymaker's presets for the X1C.
   {
     file: "bambu-studio-2.9.1.70-polymaker-prime-tower.3mf",

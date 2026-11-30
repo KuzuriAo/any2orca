@@ -91,7 +91,7 @@ describe("buildProjectSettings with the file's print settings", () => {
   it("takes an unmarked creator's choice when asked, and never an unmarked speed or machine setting", () => {
     const warnings: string[] = [];
     const source = { wall_loops: "3", top_surface_pattern: "concentric", outer_wall_speed: ["350"], nozzle_height: "4.2", ...marked("") };
-    const result = buildProjectSettings(baseline, source, null, new Set(["nozzle_height"]), new Set(), new Set(), warnings, undefined, { keys, carry: true });
+    const result = buildProjectSettings(baseline, source, null, new Set(["nozzle_height"]), new Set(), new Set(), warnings, undefined, { keys, carry: true, unmarked: true });
     expect(result.newSettings.wall_loops).toBe("3");
     expect(result.newSettings.top_surface_pattern).toBe("concentric");
     expect(result.newSettings.outer_wall_speed).toEqual(["200"]);
@@ -103,36 +103,59 @@ describe("buildProjectSettings with the file's print settings", () => {
   it("keeps the U1's values when not asked, and the note names what was replaced", () => {
     const warnings: string[] = [];
     const source = { wall_loops: "3", top_surface_pattern: "concentric", ...marked("") };
-    const result = buildProjectSettings(baseline, source, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false });
+    const result = buildProjectSettings(baseline, source, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false, unmarked: true });
     expect(result.newSettings.wall_loops).toBe("2");
     expect(result.keptFromFile).toEqual([]);
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toBe(
-      `  WARN: This file marks none of its print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2 and top surface pattern "Concentric" → "Monotonic line". A project saved again in a second slicer can lose the creator's marks this way. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over. To keep the file's own values, convert with "Keep this file's print settings" on.`,
-    );
+    expect(warnings).toEqual([
+      `  WARN: This project was saved again in a second slicer that doesn't mark the creator's print settings as changed, so Snapmaker's tuned values were used for them: wall loops 3 → 2 and top surface pattern "Concentric" → "Monotonic line". To keep the file's own values, convert with "Keep this file's print settings" on.`,
+    ]);
+  });
+
+  it("names only what a re-saved file doesn't mark, when it was edited after it was opened", () => {
+    const warnings: string[] = [];
+    const source = { wall_loops: "4", top_surface_pattern: "concentric", ...marked("wall_loops") };
+    const result = buildProjectSettings(baseline, source, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false, unmarked: true });
+    expect(result.newSettings.wall_loops).toBe("4");
+    expect(warnings).toEqual([expect.stringContaining('used for them: top surface pattern "Concentric" → "Monotonic line". To keep')]);
   });
 
   it("says nothing new for a file that marks what its creator changed", () => {
     const warnings: string[] = [];
     const source = { wall_loops: "3", top_surface_pattern: "concentric", ...marked("wall_loops") };
-    const result = buildProjectSettings(baseline, source, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false });
+    const result = buildProjectSettings(baseline, source, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false, unmarked: false });
     expect(result.newSettings.wall_loops).toBe("3");
     expect(result.newSettings.top_surface_pattern).toBe("monotonicline");
     expect(warnings).toEqual([]);
   });
 
-  it("keeps the old note for a file whose values all match the U1's and marks nothing", () => {
+  it("keeps the old note for a file that marks nothing and carries nothing, and gives an ordinary file no new note", () => {
     const warnings: string[] = [];
-    buildProjectSettings(baseline, { wall_loops: "2", top_surface_pattern: "monotonicline", ...marked("") }, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false });
+    buildProjectSettings(baseline, { wall_loops: "2", top_surface_pattern: "monotonicline", ...marked("") }, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: false, unmarked: false });
     expect(warnings).toEqual([expect.stringContaining("No changed print settings were marked in this file.")]);
+    // A file that wasn't saved again that way, whose values differ from the U1's: they're its printer's own preset.
+    const ordinary: string[] = [];
+    const result = buildProjectSettings(baseline, { wall_loops: "3", top_surface_pattern: "concentric", ...marked("") }, null, new Set(), new Set(), new Set(), ordinary, undefined, { keys, carry: false, unmarked: false });
+    expect(result.newSettings.wall_loops).toBe("2");
+    expect(ordinary.join("\n")).not.toContain("saved again");
+  });
+
+  it("keeps nothing more on a file that wasn't saved again that way, and says so", () => {
+    const warnings: string[] = [];
+    const source = { wall_loops: "3", top_surface_pattern: "concentric", ...marked("") };
+    const result = buildProjectSettings(baseline, source, null, new Set(), new Set(), new Set(), warnings, undefined, { keys, carry: true, unmarked: false });
+    expect(result.newSettings.wall_loops).toBe("2");
+    expect(result.keptFromFile).toEqual([]);
+    expect(warnings[0]).toBe(
+      `  WARN: "Keep this file's print settings" changed nothing: it applies only to a project saved again in a second slicer that left the creator's print settings unmarked, and this one wasn't.`,
+    );
   });
 
   it("doesn't count a value Snapmaker Orca doesn't offer as one the option could keep, and the option refuses it", () => {
     const noted: string[] = [];
-    buildProjectSettings(baseline, { top_surface_pattern: "made_up", ...marked("") }, null, new Set(), new Set(), new Set(), noted, undefined, { keys, carry: false });
+    buildProjectSettings(baseline, { top_surface_pattern: "made_up", ...marked("") }, null, new Set(), new Set(), new Set(), noted, undefined, { keys, carry: false, unmarked: true });
     expect(noted.join("\n")).not.toContain("made_up");
     const kept: string[] = [];
-    const result = buildProjectSettings(baseline, { top_surface_pattern: "made_up", ...marked("") }, null, new Set(), new Set(), new Set(), kept, undefined, { keys, carry: true });
+    const result = buildProjectSettings(baseline, { top_surface_pattern: "made_up", ...marked("") }, null, new Set(), new Set(), new Set(), kept, undefined, { keys, carry: true, unmarked: true });
     expect(result.newSettings.top_surface_pattern).toBe("monotonicline");
     expect(kept.some((w) => w.includes("isn't one of Snapmaker Orca's choices"))).toBe(true);
   });
@@ -153,7 +176,7 @@ describe("convert() with printSettings", () => {
     const changed = await convert(reset(), { profiles: testProfileSource(), stamp: false, printSettings: "changed" });
     expect(changed.output).toEqual(plain.output);
     expect(settingsOf(plain.output).wall_loops).toBe("2");
-    const note = plain.report.notes.find((n) => n.text.startsWith("This file marks none of its print settings as changed"));
+    const note = plain.report.notes.find((n) => n.text.startsWith("This project was saved again in a second slicer"));
     expect(note?.topic).toBe("settings");
     expect(note?.text).toContain('wall loops 3 → 2, top surface pattern "Concentric" → "Monotonic line", sparse infill pattern "Gyroid" → "Grid", and ');
   });

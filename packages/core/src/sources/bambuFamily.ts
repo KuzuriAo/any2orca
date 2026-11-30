@@ -14,6 +14,7 @@ import { parseObjectMetadata } from "../archive/parseObjectMetadata.js";
 import { countPlates, parsePlateAssignments } from "../archive/parsePlateAssignments.js";
 import { tolerantJsonParse } from "../archive/tolerantJsonParse.js";
 import type { ParsedProject, ReadContext, SourceReader } from "./reader.js";
+import { printSettingsUnmarked } from "./resave.js";
 
 const utf8Decoder = new TextDecoder("utf-8");
 
@@ -97,6 +98,7 @@ export const bambuFamilyReader: SourceReader = {
       warnings,
       unpackedBytes,
       partPlacements,
+      ...(printSettingsUnmarked(projectSettings as Record<string, unknown>, topModelText) ? { printSettingsUnmarked: true } : {}),
     };
   },
 };

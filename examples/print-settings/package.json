@@ -2,7 +2,7 @@
   "name": "@any2orca/example-print-settings",
   "version": "0.0.0",
   "private": true,
-  "description": "Converts a project with only the print settings it marks as changed, and with the file's print settings kept, and shows what differs: for a project saved again in a second slicer, which marks nothing it loaded.",
+  "description": "Converts a project with only the print settings it marks as changed, and with the file's print settings kept, and shows what differs: for a project saved again in a second slicer that left the creator's print settings unmarked.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -444,6 +444,7 @@ export interface Inspection {
     plateFilaments?: PlateFilaments[];
     plates: number[];
     printerModel: string | null;
+    printSettingsUnmarked?: boolean;
     slicerVersion: string | null;
     sourcePlateOrigins?: Record<number, [number, number]>;
     sourcePresetName: string | null;

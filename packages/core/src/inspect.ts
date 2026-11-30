@@ -106,6 +106,14 @@ export interface Inspection {
    * memory (the warnings say so too), so a UI can say that before the user converts.
    */
   unpackedBytes: number;
+  /**
+   * True when the project was saved again in a second slicer that left the creator's print settings unmarked
+   * (OrcaSlicer, opening another slicer's project, can name its presets after that file and mark only later changes).
+   * Converted the default way, such a file gets Snapmaker's tuned values for those settings, and a note says which;
+   * `printSettings: "file"` keeps the file's own, and does nothing for any other file, so a UI can offer that option
+   * only here. Always set by `inspect()`; optional so code that builds an Inspection itself needn't.
+   */
+  printSettingsUnmarked?: boolean;
 }
 
 const MAX_DISPLAY_STRING = 500;

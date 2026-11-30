@@ -5,9 +5,10 @@
 //   node compare.mjs <project.3mf> [--out <file.3mf>]
 //
 // A project saved again in a second slicer can hold the creator's choices without marking them as changed:
-// OrcaSlicer, opening a Bambu Studio project, treats the presets it loaded as its baseline. Converted the default way,
-// those settings take the U1 profile's tuned values, and a note says which; with the file's print settings kept, they
-// stay the creator's. Speeds and accelerations keep their own rules either way.
+// OrcaSlicer, opening a Bambu Studio project, can name its presets after that file and mark only later changes.
+// inspect().printSettingsUnmarked says whether a file is one. Converted the default way, those settings take the U1
+// profile's tuned values, and a note says which; with the file's print settings kept, they stay the creator's. On any
+// other file the option changes nothing. Speeds and accelerations keep their own rules either way.
 //
 // --out writes the conversion with the file's print settings kept. Exits 2 when the project can't be read.
 import { readFile, writeFile } from "node:fs/promises";
@@ -49,6 +50,7 @@ try {
   const settingsNote = (report) => report.notes.filter((n) => n.topic === "settings").map((n) => n.text);
 
   console.log(`${basename(input)}`);
+  console.log(`  Saved again with the creator's print settings unmarked: ${project.inspect().printSettingsUnmarked ? "yes" : "no"}`);
   console.log("  Only what the file marks as changed (the default):");
   for (const text of settingsNote(changed.report)) console.log(`    ${text}`);
   console.log("  With the file's print settings kept:");

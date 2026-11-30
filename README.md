@@ -20,7 +20,7 @@ Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSl
 
 Every filament, its color and its order are kept, whatever the slicer.
 
-A project opened in another slicer and saved again can lose the marks that say which print settings its creator changed; OrcaSlicer does this to a Bambu Studio project. The conversion's notes say so when it happens, and the option to keep the file's print settings keeps them.
+A project opened in another slicer and saved again can lose the marks that say which print settings its creator changed. OrcaSlicer can do this to a Bambu Studio project, depending on how it's set up. any2orca recognizes such a file by what that save leaves in it: the conversion's notes say so, and the option to keep the file's print settings keeps them. On any other file the option changes nothing.
 
 Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested. Found one that converts, or one that doesn't? [Tell me about it](https://github.com/KuzuriAo/any2orca/issues/new?template=other_slicer.yml).
 

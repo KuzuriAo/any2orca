@@ -4,9 +4,9 @@
  * and how a note quotes one of them.
  *
  * A project saved again in a second slicer can carry the creator's choices without marking them as changed (OrcaSlicer
- * treats the presets it loads from a Bambu Studio file as its baseline, so it lists only what is changed after that).
- * The customization gate (policy.ts) then replaces them with the U1 profile's values. These are the settings a user
- * can ask to keep anyway: the creator's choices of how to print (walls, shells, infill, seams, supports, ironing,
+ * can make presets of a Bambu Studio file's settings, named after the file, and list only what is changed after that;
+ * sources/resave.ts recognizes such a file). The customization gate (policy.ts) then replaces them with the U1
+ * profile's values. These are the settings a user can ask to keep anyway, on such a file only: the creator's choices of how to print (walls, shells, infill, seams, supports, ironing,
  * fuzzy skin and the like), read from Snapmaker Orca's own settings pages so the list follows each release.
  *
  * Left out, whatever the page: speeds, accelerations and jerk (an unmarked one is most likely the source printer's
