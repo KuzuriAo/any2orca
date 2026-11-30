@@ -30,6 +30,23 @@ describe("metadata: large project formatting and notes", () => {
       cleaned[0],
       "This is a large project (1.4 GB unpacked). Converting it takes a minute or two and a few GB of memory; close other tabs if your computer has little memory."
     );
-    assert.equal(cleaned[1], "Some other warning");
+    assert.equal(cleaned[1], "Some other warning.");
+  });
+
+  it("sanitizeWarnings ends each cleaned line with a period without doubling terminal punctuation", () => {
+    const cleaned = sanitizeWarnings([
+      "WARN: Line without a period",
+      "Line already ending with a period.",
+      "Does it keep a question mark?",
+      "Keep an exclamation!",
+      "Dropped internal path in model_settings.config.",
+    ]);
+    assert.deepEqual(cleaned, [
+      "Line without a period.",
+      "Line already ending with a period.",
+      "Does it keep a question mark?",
+      "Keep an exclamation!",
+      "Dropped internal path.",
+    ]);
   });
 });

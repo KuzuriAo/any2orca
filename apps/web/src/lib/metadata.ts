@@ -68,7 +68,10 @@ export function sanitizeWarnings(warnings: string[], unpackedBytes?: number): st
         .replace(/\s+in\s+model_settings\.config\.?/i, "")
         .replace(/\s+in\s+3D\/3dmodel\.model\.?/i, "")
         .replace(/\s+in\s+[A-Za-z0-9_./-]+\.(config|model|xml)\.?/i, "")
-        .replace(/\.$/, "");
+        .trim();
+      if (w && !/[.!?]$/.test(w)) {
+        w += ".";
+      }
     }
 
     if (!seen.has(w)) {
