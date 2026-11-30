@@ -2,13 +2,15 @@
 <script lang="ts">
   import { printSettingsStore } from "../printSettingsState.svelte";
   import HelpTip from "./HelpTip.svelte";
-  import { PRINT_SETTINGS_HELP } from "../optionHelp";
+  import { PRINT_SETTINGS_BATCH_HELP, PRINT_SETTINGS_HELP } from "../optionHelp";
   import SettingSwitch from "./SettingSwitch.svelte";
 
   let {
     compact = true,
+    batch = false,
   }: {
     compact?: boolean;
+    batch?: boolean;
   } = $props();
 </script>
 
@@ -39,7 +41,7 @@
       title="Keep this file's print settings"
       testId="helptip-btn-print-settings"
     >
-      <p>{PRINT_SETTINGS_HELP}</p>
+      <p>{batch ? PRINT_SETTINGS_BATCH_HELP : PRINT_SETTINGS_HELP}</p>
     </HelpTip>
   {/snippet}
 </SettingSwitch>

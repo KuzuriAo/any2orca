@@ -32,4 +32,7 @@ export const CUSTOM_PRESETS_FAQ_HTML = `<p>A custom preset saves the print setti
         <p>Once saved, your custom preset appears in the Preset picker beside the profile dropdown, for single files and batch conversions. You can also export your saved presets to a JSON file, to import them on another computer or to use with the any2orca CLI (<code>any2orca presets import</code>).</p>`;
 
 export const PRINT_SETTINGS_HELP =
-  "Some projects don't mark which print settings the creator changed, such as a file saved again in another slicer. By default, the U1's tuned values are used for unmarked settings, and the conversion notes list what was replaced. Turn this on to keep the file's own walls, shells, infill, seams, supports and similar choices. Speeds and accelerations stay at the U1's values and limits either way.";
+  "This project was saved again in another slicer, which left the creator's print settings unmarked, so the U1's tuned values were used for them. Turn this on to keep the file's own walls, shells, infill, seams, supports and similar choices. Speeds and accelerations stay at the U1's values and limits either way.";
+
+export const PRINT_SETTINGS_BATCH_HELP =
+  "At least one project in this batch was saved again in another slicer, which left the creator's print settings unmarked, so the U1's tuned values were used for them. Turn this on to keep the file's own walls, shells, infill, seams, supports and similar choices for those files; other files in the batch aren't affected. Speeds and accelerations stay at the U1's values and limits either way.";

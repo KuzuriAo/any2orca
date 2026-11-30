@@ -98,6 +98,7 @@
     onSelectFilamentSlot={onSelectFilamentSlot}
     suggestedLayerHeight={suggestedLayerHeight}
     onSelectLayerHeight={onSelectLayerHeight}
+    showKeepFilePrintSettings={Boolean(convState.inspection?.printSettingsUnmarked) && !printSettingsStore.enabled}
     onKeepFilePrintSettings={() => printSettingsStore.setEnabled(true)}
   />
 

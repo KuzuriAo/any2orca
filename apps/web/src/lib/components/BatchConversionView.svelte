@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { LARGE_PROJECT_BYTES, filamentModeHasPresets, filamentNotes, type ConvertNote, type Shifts, type Inspection, type PlateFilaments, type SwapPlan, type WhatChanged, type ProfileCatalog } from "any2orca";
-  import { hasUnmarkedPrintSettingsNote, mergeReportLayerNotes, resolveWarningEntries } from "../warningFilaments";
+  import { mergeReportLayerNotes, resolveWarningEntries } from "../warningFilaments";
   import { zipSync } from "fflate";
   import { onDestroy, untrack } from "svelte";
   import { getConverter, isHighFlowSupported, isHardenedNozzleSupported, fetchProfileCatalog, matchOpenedProject, type WorkerProject } from "../api";
@@ -211,6 +211,8 @@
     if (items.length === 0) return isHighFlowSupported(nozzleSizeStore.value === "match" ? "0.4" : nozzleSizeStore.value);
     return items.some((it) => isHighFlowSupported(itemTargetDiameter(it)));
   });
+
+  const hasUnmarkedBatchFile = $derived(items.some((it) => Boolean(it.inspection?.printSettingsUnmarked)));
 
   const isBatchHardenedSupported = $derived.by(() => {
     if (items.length === 0) return isHardenedNozzleSupported(nozzleSizeStore.value === "match" ? "0.4" : nozzleSizeStore.value);
@@ -522,7 +524,7 @@
       item.selectedProfileId,
       item.selectedPresetName ?? globalPresetName,
       hardenedNozzleStore.enabled,
-      printSettingsStore.enabled,
+      item.inspection?.printSettingsUnmarked ? printSettingsStore.enabled : false,
       highFlowStore.installed,
       highFlowStore.toolheads,
       item.filamentComplianceMode,
@@ -599,7 +601,7 @@
           ...(item.filamentComplianceMode ? { filamentComplianceMode: item.filamentComplianceMode } : {}),
           ...(sendHighFlow ? { highFlowHotends: sendHighFlow } : {}),
           hardenedNozzles: hardenedNozzleStore.enabled,
-          printSettings: printSettingsStore.mode,
+          ...(item.inspection?.printSettingsUnmarked ? { printSettings: printSettingsStore.mode } : {}),
           stamp: stampStore.enabled,
           preset: Boolean(activePresetObj),
           ...(item.aboveStockChoices ? { aboveStock: { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } } : {}),
@@ -616,7 +618,7 @@
           filamentComplianceMode: item.filamentComplianceMode || undefined,
           highFlowHotends: sendHighFlow,
           hardenedNozzles: hardenedNozzleStore.enabled ? true : undefined,
-          printSettings: printSettingsStore.mode,
+          ...(item.inspection?.printSettingsUnmarked ? { printSettings: printSettingsStore.mode } : {}),
           stamp: stampStore.enabled ? undefined : false,
           explain: true,
           aboveStock: item.aboveStockChoices ? { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } : undefined,
@@ -769,7 +771,7 @@
       ...(item.filamentComplianceMode ? { filamentComplianceMode: item.filamentComplianceMode } : {}),
       ...(sendHighFlow ? { highFlowHotends: sendHighFlow } : {}),
       hardenedNozzles: hardenedNozzleStore.enabled,
-      printSettings: printSettingsStore.mode,
+      ...(item.inspection?.printSettingsUnmarked ? { printSettings: printSettingsStore.mode } : {}),
       stamp: stampStore.enabled,
       preset: Boolean(activePresetObj),
       ...(item.aboveStockChoices ? { aboveStock: { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } } : {}),
@@ -786,7 +788,7 @@
         filamentComplianceMode: item.filamentComplianceMode || undefined,
         highFlowHotends: sendHighFlow,
         hardenedNozzles: hardenedNozzleStore.enabled ? true : undefined,
-        printSettings: printSettingsStore.mode,
+        ...(item.inspection?.printSettingsUnmarked ? { printSettings: printSettingsStore.mode } : {}),
         stamp: stampStore.enabled ? undefined : false,
         explain: true,
         aboveStock: item.aboveStockChoices ? { keep: [...item.aboveStockChoices.keep], stock: [...item.aboveStockChoices.stock] } : undefined,
@@ -925,9 +927,12 @@
         compact={false}
       />
     {/if}
-    <PrintSettingsToggle
-      compact={false}
-    />
+    {#if hasUnmarkedBatchFile}
+      <PrintSettingsToggle
+        compact={false}
+        batch={true}
+      />
+    {/if}
     <StampToggle
       compact={false}
     />
@@ -1160,7 +1165,7 @@
                       </li>
                     {/each}
                   </ul>
-                  {#if hasUnmarkedPrintSettingsNote(item.notes) && !printSettingsStore.enabled}
+                  {#if item.inspection?.printSettingsUnmarked && !printSettingsStore.enabled}
                     <div class="batch-note-action" data-testid={`batch-print-settings-action-${index}`}>
                       <button
                         type="button"

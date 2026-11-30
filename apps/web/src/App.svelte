@@ -494,7 +494,7 @@
       highFlowStore.installed,
       highFlowStore.toolheads,
       convState.filamentComplianceMode,
-      printSettingsStore.enabled,
+      convState.inspection?.printSettingsUnmarked ? printSettingsStore.enabled : false,
       stampStore.enabled,
     ]);
   }
@@ -603,7 +603,7 @@
         ...(convState.filamentComplianceMode ? { filamentComplianceMode: convState.filamentComplianceMode } : {}),
         ...(sendHighFlow ? { highFlowHotends: sendHighFlow } : {}),
         hardenedNozzles: hardenedNozzleStore.enabled,
-        printSettings: printSettingsStore.mode,
+        ...(convState.inspection?.printSettingsUnmarked ? { printSettings: printSettingsStore.mode } : {}),
         stamp: stampStore.enabled,
         preset: Boolean(selectedPresetObj),
         ...(convState.aboveStockChoices ? { aboveStock: { keep: [...convState.aboveStockChoices.keep], stock: [...convState.aboveStockChoices.stock] } } : {}),
@@ -621,7 +621,7 @@
         highFlowHotends: sendHighFlow,
         hardenedNozzles: hardenedNozzleStore.enabled ? true : undefined,
         filamentComplianceMode: convState.filamentComplianceMode || undefined,
-        printSettings: printSettingsStore.mode,
+        ...(convState.inspection?.printSettingsUnmarked ? { printSettings: printSettingsStore.mode } : {}),
         stamp: stampStore.enabled ? undefined : false,
         explain: true,
         aboveStock: convState.aboveStockChoices ? { keep: [...convState.aboveStockChoices.keep], stock: [...convState.aboveStockChoices.stock] } : undefined,
