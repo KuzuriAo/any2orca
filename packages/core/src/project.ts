@@ -269,7 +269,7 @@ export interface ConvertReport {
 export interface ReportFilamentPreset {
   /** The slot, counting from 1 as slicers show them. */
   slot: number;
-  /** The preset, e.g. "Snapmaker PLA SnapSpeed @U1". */
+  /** The preset, e.g. "Snapmaker PLA SnapSpeed @U1 0.4 nozzle". */
   preset: string;
   /** Each setting whose standard value differs from the creator's: the key, the creator's value, the preset's. */
   changed: Array<{ key: string; before: string; after: string }>;
