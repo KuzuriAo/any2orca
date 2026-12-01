@@ -6,6 +6,7 @@ import {
   transformHtmlMetadata,
   generateRobotsTxt,
   generateSitemapXml,
+  generateLlmsTxt,
   escapeHtmlAttr,
   escapeXml,
   OFFICIAL_SITE_URL,
@@ -225,5 +226,45 @@ describe("site metadata: robots and sitemap generators", () => {
       () => generateRobotsTxt({ url: "https://example.com\nDisallow: /secret", isOfficial: false }),
       /line breaks/
     );
+  });
+});
+
+describe("site metadata: llms.txt generator", () => {
+  it("omits llms.txt for private copies with no site URL", () => {
+    const config = parseSiteUrl(undefined);
+    assert.equal(generateLlmsTxt(config), null);
+    assert.equal(generateLlmsTxt(parseSiteUrl("none")), null);
+  });
+
+  it("generates llms.txt with all eight slicers, five tested model platforms, and links for official or custom URL", () => {
+    const official = generateLlmsTxt(parseSiteUrl("https://any2orca.com"));
+    assert.ok(official !== null);
+    for (const slicer of [
+      "Bambu Studio",
+      "OrcaSlicer",
+      "Creality Print",
+      "Anycubic Slicer Next",
+      "ElegooSlicer",
+      "Flash Studio",
+      "QIDI Studio",
+      "PrusaSlicer",
+    ]) {
+      assert.ok(official.includes(slicer), slicer);
+    }
+    for (const platform of ["MakerWorld", "Creality Cloud", "Makeronline", "Nexprint", "QIDI Maker"]) {
+      assert.ok(official.includes(platform), platform);
+    }
+    assert.ok(!official.includes("Printables"));
+    assert.ok(official.includes("https://any2orca.com/"));
+    assert.ok(official.includes("https://any2orca.com/faq/"));
+    assert.ok(official.includes("https://docs.any2orca.com"));
+    assert.ok(official.includes("https://github.com/KuzuriAo/any2orca"));
+    assert.ok(official.includes("https://www.npmjs.com/package/any2orca"));
+    assert.ok(official.includes("npx any2orca convert"));
+
+    const custom = generateLlmsTxt(parseSiteUrl("https://mirror.example.org/u1"));
+    assert.ok(custom !== null);
+    assert.ok(custom.includes("https://mirror.example.org/u1/"));
+    assert.ok(custom.includes("https://mirror.example.org/u1/faq/"));
   });
 });

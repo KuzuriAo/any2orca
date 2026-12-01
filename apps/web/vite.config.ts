@@ -8,9 +8,10 @@ import {
   transformHtmlMetadata,
   generateRobotsTxt,
   generateSitemapXml,
+  generateLlmsTxt,
 } from "./src/lib/site-metadata.ts"
 import { parseHideSections, injectHideSectionsAttribute } from "./src/lib/hiddenSections.ts"
-import { injectCrawlerFallback, injectFaqPageCrawlerFallback } from "./src/lib/faq.ts"
+import { injectCrawlerFallback, injectFaqPageCrawlerFallback, injectFaqPageJsonLd } from "./src/lib/faq.ts"
 
 
 function getBrandName(): "a2o" | "oss" {
@@ -21,7 +22,8 @@ function getBrandName(): "a2o" | "oss" {
 
 function transformFaqHtml(rawFaqHtml: string, siteConfig: ReturnType<typeof parseSiteUrl>, hiddenSections: ReturnType<typeof parseHideSections>): string {
   const transformedMeta = transformHtmlMetadata(rawFaqHtml, siteConfig)
-  const withCrawlerFallback = injectFaqPageCrawlerFallback(transformedMeta, siteConfig.isOfficial)
+  const withFaqJsonLd = injectFaqPageJsonLd(transformedMeta, siteConfig.isOfficial)
+  const withCrawlerFallback = injectFaqPageCrawlerFallback(withFaqJsonLd, siteConfig.isOfficial)
   return injectHideSectionsAttribute(withCrawlerFallback, hiddenSections)
 }
 
@@ -86,6 +88,17 @@ function siteMetadataPlugin(): Plugin {
           }
           return
         }
+        if (req.url === "/llms.txt") {
+          const llms = generateLlmsTxt(siteConfig)
+          if (llms) {
+            res.setHeader("Content-Type", "text/plain; charset=utf-8")
+            res.end(llms)
+          } else {
+            res.statusCode = 404
+            res.end("Not Found")
+          }
+          return
+        }
         next()
       })
     },
@@ -134,6 +147,14 @@ function siteMetadataPlugin(): Plugin {
         fs.writeFileSync(sitemapPath, sitemap, "utf8")
       } else if (fs.existsSync(sitemapPath)) {
         fs.unlinkSync(sitemapPath)
+      }
+
+      const llmsPath = path.resolve(outDir, "llms.txt")
+      const llms = generateLlmsTxt(siteConfig)
+      if (llms) {
+        fs.writeFileSync(llmsPath, llms, "utf8")
+      } else if (fs.existsSync(llmsPath)) {
+        fs.unlinkSync(llmsPath)
       }
 
       const licensePath = path.resolve(outDir, "LICENSE.txt")

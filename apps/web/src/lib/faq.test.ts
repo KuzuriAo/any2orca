@@ -310,9 +310,9 @@ describe("FAQ items and beacon sentence", () => {
 
     const faqFallback = generateFaqPageCrawlerFallback(items);
     assert.ok(faqFallback.includes("<h1>Frequently Asked Questions — any2orca</h1>"));
-    assert.ok(faqFallback.includes("<li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>).</li>"));
+    assert.ok(faqFallback.includes("<li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2, and Nexprint downloads, <code>.3mf</code>).</li>"));
     assert.ok(faqFallback.includes("<li><strong>Flashforge:</strong> Flash Studio (Creator 5 Pro <code>.3mf</code>).</li>"));
-    assert.ok(faqFallback.includes("<li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>).</li>"));
+    assert.ok(faqFallback.includes("<li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series, and QIDI Maker downloads, <code>.3mf</code>).</li>"));
     assert.ok(faqFallback.includes("OrcaSlicer"));
     assert.ok(!faqFallback.includes("Snorca"));
     assert.ok(faqFallback.includes("A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile."));
@@ -382,6 +382,35 @@ describe("index.html SEO metadata and structured data", () => {
     assert.equal(parsed.publisher.name, "KuzuriAo");
     assert.equal(parsed.publisher.url, "https://kuzuriao.com");
     assert.ok(Array.isArray(parsed.featureList));
+    assert.equal(parsed.license, "https://www.gnu.org/licenses/agpl-3.0.html");
+    assert.deepEqual(parsed.sameAs, [
+      "https://github.com/KuzuriAo/any2orca",
+      "https://www.npmjs.com/package/any2orca",
+      "https://docs.any2orca.com",
+    ]);
+  });
+
+  it("faq/index.html includes valid FAQPage JSON-LD matching all 20 questions with plain-text answers and names only the five tested platforms", () => {
+    const faqHtml = fs.readFileSync(faqHtmlPath, "utf8");
+    const faqLdMatch = faqHtml.match(/<script type="application\/ld\+json" data-faq-jsonld>([\s\S]*?)<\/script>/);
+    assert.ok(faqLdMatch, "FAQPage JSON-LD script tag found");
+    const parsed = JSON.parse(faqLdMatch[1]);
+    assert.equal(parsed["@type"], "FAQPage");
+    const items = getFaqItems(false);
+    assert.equal(parsed.mainEntity.length, items.length);
+    for (let i = 0; i < items.length; i++) {
+      assert.equal(parsed.mainEntity[i]["@type"], "Question");
+      assert.equal(parsed.mainEntity[i].name, items[i].question);
+      assert.equal(parsed.mainEntity[i].acceptedAnswer["@type"], "Answer");
+      const answerText: string = parsed.mainEntity[i].acceptedAnswer.text;
+      assert.ok(answerText.length > 20);
+      assert.ok(!/<\/?(?:p|ul|ol|li|strong|em|code|a|br|div|span)\b/i.test(answerText), `raw HTML found in FAQPage answer ${items[i].id}`);
+    }
+    for (const platform of ["MakerWorld", "Creality Cloud", "Makeronline", "Nexprint", "QIDI Maker"]) {
+      assert.ok(faqHtml.includes(platform), platform);
+    }
+    assert.ok(!faqHtml.includes("Printables"));
+    assert.ok(!indexHtml.includes("Printables"));
   });
 
   it("names OrcaSlicer and contains no Snorca in index.html or faq/index.html head or crawler fallback", () => {
@@ -470,6 +499,12 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
       assert.ok(distFaqHtml.includes("Cloudflare Web Analytics"));
       assert.ok(distFaqHtml.includes("static.cloudflareinsights.com"));
       assert.ok(distFaqHtml.includes('<link rel="canonical" href="https://any2orca.com/faq/" />'));
+      assert.ok(distFaqHtml.includes('"@type": "FAQPage"'));
+
+      const distLlmsTxt = readFileSync(join(tempOutDir, "llms.txt"), "utf8");
+      assert.ok(distLlmsTxt.includes("# any2orca"));
+      assert.ok(distLlmsTxt.includes("https://any2orca.com/faq/"));
+      assert.ok(distLlmsTxt.includes("MakerWorld, Creality Cloud, Makeronline, Nexprint and QIDI Maker"));
 
       const assetsDir = join(tempOutDir, "assets");
       const jsFiles = readdirSync(assetsDir).filter((f: string) => f.endsWith(".js") && f.startsWith("index-"));
@@ -503,6 +538,7 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
       assert.ok(!distHtml.includes("Cloudflare Web Analytics"));
       assert.ok(!distHtml.includes('<link rel="canonical" href="https://any2orca.com/'));
       assert.ok(!distHtml.includes("google-site-verification"));
+      assert.equal(fs.existsSync(join(tempOutDir, "llms.txt")), false);
 
       // Verify LICENSE.txt and NOTICE.txt exist in distribution
       assert.ok(fs.existsSync(join(tempOutDir, "LICENSE.txt")), "LICENSE.txt should exist in dist");
