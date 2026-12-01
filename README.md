@@ -1,7 +1,7 @@
 <img width="1280" height="720" alt="any2orca: Bambu Studio &amp; PrusaSlicer to Snapmaker U1. Also OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio projects. No uploads. No account. Just convert." src="docs/assets/readme-cover.png" />
 
 
-Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer `.3mf` projects for the Snapmaker U1 (Snapmaker Orca), **entirely on your own machine.** Your file is never uploaded: the conversion runs in your browser, your terminal or your own code.
+Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer `.3mf` projects for the Snapmaker U1 (Snapmaker Orca), **entirely on your own machine.** Projects downloaded from MakerWorld, Creality Cloud, Makeronline, Nexprint and QIDI Maker convert too. Your file is never uploaded: the conversion runs in your browser, your terminal or your own code.
 
 [![CI](https://github.com/KuzuriAo/any2orca/actions/workflows/ci.yml/badge.svg)](https://github.com/KuzuriAo/any2orca/actions/workflows/ci.yml)
 
@@ -11,11 +11,11 @@ Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSl
 |---|---|---|
 | **Bambu Studio** | X1C, P1S, P2S, H2C, H2D, A1 and A1 Mini series, and MakerWorld downloads | 2.8 |
 | **OrcaSlicer** | Bambu Lab and Sovol printers, and the others it has profiles for | 2.5 |
-| **Creality Print** | K1, K2 Plus, Ender series | 7.3 |
-| **Anycubic Slicer Next** | Kobra series | 2.0 |
-| **ElegooSlicer** | Centauri Carbon 2 | 1.5 |
+| **Creality Print** | K1, K2 Plus, Ender series, and Creality Cloud downloads | 7.3 |
+| **Anycubic Slicer Next** | Kobra series, and Makeronline downloads | 2.0 |
+| **ElegooSlicer** | Centauri Carbon 2, and Nexprint downloads | 1.5 |
 | **Flash Studio** | Creator 5 Pro | 1.7 |
-| **QIDI Studio** | Q1 Pro, Plus4, X series | 2.7 |
+| **QIDI Studio** | Q1 Pro, Plus4, X series, and QIDI Maker downloads | 2.7 |
 | **PrusaSlicer** | Original Prusa XL, MK4, CORE One | 2.2 to 2.9, see [PrusaSlicer projects](docs/prusaslicer.md) |
 
 Every filament, its color and its order are kept, whatever the slicer.
