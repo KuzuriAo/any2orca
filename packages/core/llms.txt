@@ -1,0 +1,26 @@
+# any2orca API and command line reference
+
+> any2orca is a library, Web Worker and command line that convert slicer `.3mf` projects for the Snapmaker U1 (Snapmaker Orca). The library makes no network requests: a file is converted on the user's device and never uploaded.
+
+## Reference and guides
+
+- [API reference](https://docs.any2orca.com/): every exported function, type and option of the `any2orca` package.
+- [Command line guide](https://github.com/KuzuriAo/any2orca/blob/main/docs/cli.md): the commands and options of `any2orca convert`, `inspect`, `profiles` and the others.
+- [Integration guide](https://github.com/KuzuriAo/any2orca/blob/main/docs/integration-guide.md): linking to the web app, a hand-off from another site, and embedding the library.
+- [Build your own interface](https://github.com/KuzuriAo/any2orca/blob/main/docs/build-your-own-ui.md): using the library and Web Worker in a browser app.
+- [Presets](https://github.com/KuzuriAo/any2orca/blob/main/docs/presets.md): saving and applying a project's print settings.
+- [Output stamp](https://github.com/KuzuriAo/any2orca/blob/main/docs/output-stamp.md): the small version note each converted file carries.
+- [Privacy guide](https://github.com/KuzuriAo/any2orca/blob/main/docs/privacy.md): what each part makes requests for, and how to check it.
+- [Examples](https://github.com/KuzuriAo/any2orca/tree/main/examples): tested examples, one for each way of using the package.
+
+## Install and run
+
+- `npm install any2orca any2orca-profiles` for the library and its Snapmaker U1 profile catalog.
+- `npx any2orca convert <file.3mf>` converts one project from the command line.
+
+## Related
+
+- [Web app](https://any2orca.com/): converts a project in the browser. Its summary for AI retrieval is at [any2orca.com/llms.txt](https://any2orca.com/llms.txt).
+- [GitHub repository](https://github.com/KuzuriAo/any2orca)
+- [npm package](https://www.npmjs.com/package/any2orca)
+- Licenses: the library and command line are MIT; the profile catalog and the web app are AGPL-3.0-or-later.
