@@ -20,7 +20,7 @@ npm run start -w @any2orca/example-profile-listing
 `@any2orca/example-profile-listing` is this folder's name in the repository's workspaces, not a package on npm.
 
 ```
-Snapmaker Orca 2.4.1, profile data 0.6.0 (the catalog also holds 2.4.0)
+Snapmaker Orca 2.4.2, profile data 0.7.0 (the catalog also holds 2.4.1, 2.4.0)
   0.2 mm nozzle: 3 profiles, with 0.08, 0.1, 0.12 mm layers
     Filament choices: Original, Snapmaker, Generic
     Polymaker is grayed out: Snapmaker Orca has Polymaker presets for the 0.4 mm nozzle only.
