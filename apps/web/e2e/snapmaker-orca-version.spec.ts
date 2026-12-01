@@ -3,12 +3,15 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { strFromU8, unzipSync } from "fflate";
 import { expect, test, type Page } from "@playwright/test";
-import { convertAndWait, demoModel, file, openProject, removeSavePicker, SCHEMES, waitForAnimations } from "./helpers";
+import { catalogIndex, convertAndWait, demoModel, file, openProject, removeSavePicker, SCHEMES, waitForAnimations } from "./helpers";
 
 const picker = (page: Page) => page.getByTestId("snapmaker-orca-version");
-const NEW = "2.4.2";
-const MID = "2.4.1";
-const OLD = "2.4.0";
+const RELEASES = catalogIndex().releases.map((r) => r.version);
+const NEW = RELEASES[0];
+const OLD = RELEASES[RELEASES.length - 1];
+const minorOf = (v: string) => v.split(".").slice(0, 2).join(".");
+const SHOWN_RELEASES = RELEASES.filter((v) => minorOf(v) === minorOf(NEW));
+const OLDER_RELEASES = RELEASES.filter((v) => minorOf(v) !== minorOf(NEW));
 
 /** Serves the site's own catalog as if it held only its newest release. */
 async function serveOneRelease(page: Page): Promise<void> {
@@ -47,7 +50,7 @@ test("isn't shown while the catalog holds one release", async ({ page }) => {
   await expect(picker(page)).toHaveCount(0);
 });
 
-test.describe("with the catalog's three releases", () => {
+test.describe("with the catalog's bundled releases", () => {
   test.beforeEach(async ({ page }) => {
     await removeSavePicker(page);
     await page.goto("/");
@@ -57,7 +60,7 @@ test.describe("with the catalog's three releases", () => {
   test("defaults to the newest, labeled, with its help in the (?) beside it", async ({ page }) => {
     await expect(picker(page)).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Snapmaker Orca version" })).toHaveValue(NEW);
-    await expect(picker(page).locator("option")).toHaveText([`${NEW} (newest)`, MID, OLD]);
+    await expect(picker(page).locator("option")).toHaveText(SHOWN_RELEASES.map((v, i) => (i === 0 ? `${v} (newest)` : v)));
     await page.getByTestId("helptip-btn-snapmaker-orca-version").click();
     await expect(page.getByText(/Pick the version you slice with/)).toBeVisible();
     await expect(page.getByText(/command line stops at that setting/)).toBeVisible();
@@ -99,9 +102,9 @@ test.describe("with the catalog's three releases", () => {
     await expect(picker(page)).toBeVisible();
   });
 
-  test("shows no Show older versions control with today's catalog", async ({ page }) => {
+  test("matches Show older versions visibility to the catalog's minor versions", async ({ page }) => {
     await expect(picker(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Show older versions" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Show older versions" })).toHaveCount(OLDER_RELEASES.length > 0 ? 1 : 0);
     await expect(picker(page).locator("optgroup")).toHaveCount(0);
   });
 });
