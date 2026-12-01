@@ -9,7 +9,9 @@ import { bundledProfileSource } from "any2orca/node";
 
 const DEMO_FILE = fileURLToPath(new URL("../../public/demo-model.3mf", import.meta.url));
 const demoBytes = readFileSync(DEMO_FILE);
-const catalogPromise = loadCatalog(bundledProfileSource());
+// Move only when this release leaves the catalog.
+const TEST_RELEASE = "2.4.2";
+const catalogPromise = loadCatalog(bundledProfileSource()).then((cat) => cat.forRelease(TEST_RELEASE));
 
 describe("Filament compliance names preview and resolution", () => {
   it("resolves Snapmaker names for 0.4 nozzle: SnapSpeed for Basic, Matte for Matte", async () => {
@@ -120,6 +122,7 @@ describe("Filament compliance names preview and resolution", () => {
     // Converting demo model with PETG or checking report shape
     const { report } = await convert(demoBytes, {
       profiles: catalog,
+      snapmakerOrcaVersion: TEST_RELEASE,
       filamentComplianceMode: "snapmaker",
     });
     // Demo model is PLA only, so no fallback
@@ -175,6 +178,7 @@ describe("Filament compliance names preview and resolution", () => {
 
     const snapmakerResult = await convert(bambuBytes, {
       profiles: catalog,
+      snapmakerOrcaVersion: TEST_RELEASE,
       filamentComplianceMode: "snapmaker",
     });
     const notes = filamentNotes(snapmakerResult.report);
@@ -189,6 +193,7 @@ describe("Filament compliance names preview and resolution", () => {
 
     const originalResult = await convert(bambuBytes, {
       profiles: catalog,
+      snapmakerOrcaVersion: TEST_RELEASE,
     });
     assert.deepEqual(filamentNotes(originalResult.report), []);
   });

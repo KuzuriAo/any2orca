@@ -66,3 +66,30 @@ export async function waitForAnimations(page: Page): Promise<void> {
   await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))).then(() => undefined));
 }
 
+const CATALOG_INDEX_PATH = fileURLToPath(new URL("../../../packages/profiles/data/index.json", import.meta.url));
+
+interface CatalogIndexJson {
+  releases: Array<{ version: string; application: string; path: string }>;
+  filamentNames: {
+    printers: Record<string, { presets: Record<string, { family: string; id: string; vendor: string }> }>;
+  };
+}
+
+let cachedCatalogIndex: CatalogIndexJson | null = null;
+
+/** Reads the bundled profile catalog index from disk. */
+export function catalogIndex(): CatalogIndexJson {
+  if (!cachedCatalogIndex) {
+    cachedCatalogIndex = JSON.parse(readFileSync(CATALOG_INDEX_PATH, "utf8")) as CatalogIndexJson;
+  }
+  return cachedCatalogIndex;
+}
+
+/** Returns the newest release's preset name for a printer and filament family. */
+export function presetName(printerId: string, family: string): string {
+  const printer = catalogIndex().filamentNames.printers[printerId];
+  if (!printer) throw new Error(`Unknown printer in catalog index: ${printerId}`);
+  const match = Object.entries(printer.presets).find(([, entry]) => entry.family === family);
+  if (!match) throw new Error(`No preset with family "${family}" for printer "${printerId}"`);
+  return match[0];
+}
