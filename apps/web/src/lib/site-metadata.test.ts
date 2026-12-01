@@ -261,6 +261,7 @@ describe("site metadata: llms.txt generator", () => {
     assert.ok(official.includes("https://github.com/KuzuriAo/any2orca"));
     assert.ok(official.includes("https://www.npmjs.com/package/any2orca"));
     assert.ok(official.includes("npx any2orca convert"));
+    assert.ok(official.includes("The web app and profile data are AGPL-3.0-or-later; the library and command line are MIT."));
 
     const custom = generateLlmsTxt(parseSiteUrl("https://mirror.example.org/u1"));
     assert.ok(custom !== null);

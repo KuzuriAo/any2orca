@@ -16,6 +16,7 @@ import {
   generateCrawlerFallback,
   generateFaqPageCrawlerFallback,
   injectCrawlerFallback,
+  stripHtmlToPlainText,
   injectFaqPageCrawlerFallback,
   isOfficialBuild,
 } from "./faq";
@@ -310,9 +311,9 @@ describe("FAQ items and beacon sentence", () => {
 
     const faqFallback = generateFaqPageCrawlerFallback(items);
     assert.ok(faqFallback.includes("<h1>Frequently Asked Questions — any2orca</h1>"));
-    assert.ok(faqFallback.includes("<li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2, and Nexprint downloads, <code>.3mf</code>).</li>"));
+    assert.ok(faqFallback.includes("<li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>; Nexprint downloads).</li>"));
     assert.ok(faqFallback.includes("<li><strong>Flashforge:</strong> Flash Studio (Creator 5 Pro <code>.3mf</code>).</li>"));
-    assert.ok(faqFallback.includes("<li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series, and QIDI Maker downloads, <code>.3mf</code>).</li>"));
+    assert.ok(faqFallback.includes("<li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>; QIDI Maker downloads).</li>"));
     assert.ok(faqFallback.includes("OrcaSlicer"));
     assert.ok(!faqFallback.includes("Snorca"));
     assert.ok(faqFallback.includes("A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile."));
@@ -405,12 +406,14 @@ describe("index.html SEO metadata and structured data", () => {
       const answerText: string = parsed.mainEntity[i].acceptedAnswer.text;
       assert.ok(answerText.length > 20);
       assert.ok(!/<\/?(?:p|ul|ol|li|strong|em|code|a|br|div|span)\b/i.test(answerText), `raw HTML found in FAQPage answer ${items[i].id}`);
+      assert.ok(!/\s+(?:[,;:)]|\.(?!3mf\b))|\(\s+/.test(answerText), `spaced punctuation in FAQPage answer ${items[i].id}: ${answerText}`);
     }
     for (const platform of ["MakerWorld", "Creality Cloud", "Makeronline", "Nexprint", "QIDI Maker"]) {
       assert.ok(faqHtml.includes(platform), platform);
     }
     assert.ok(!faqHtml.includes("Printables"));
     assert.ok(!indexHtml.includes("Printables"));
+    assert.equal(stripHtmlToPlainText("<p>Open (<code>F12</code>), then &amp;lt;tag&amp;gt;.</p>"), "Open (F12), then &lt;tag&gt;.");
   });
 
   it("names OrcaSlicer and contains no Snorca in index.html or faq/index.html head or crawler fallback", () => {

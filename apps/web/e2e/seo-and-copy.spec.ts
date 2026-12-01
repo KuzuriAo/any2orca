@@ -261,7 +261,7 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
       await expect(supportedAnswer).toContainText(
         "Projects saved by Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio convert; they share one project format.",
       );
-      await expect(supportedAnswer).toContainText("QIDI: QIDI Studio (Q1 Pro, Plus4, X series, and QIDI Maker downloads, .3mf).");
+      await expect(supportedAnswer).toContainText("QIDI: QIDI Studio (Q1 Pro, Plus4, X series .3mf; QIDI Maker downloads).");
 
       await page.goto("/");
       const qidiBuf = readFileSync(QIDI_FIXTURE_PATH);

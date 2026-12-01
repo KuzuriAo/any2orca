@@ -89,7 +89,7 @@
         ]
       }
     </script>
-      <script type="application/ld+json" data-faq-jsonld>
+    <script type="application/ld+json" data-faq-jsonld>
       {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -99,7 +99,7 @@
             "name": "How does local in-browser conversion protect my 3D models and IP?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Unlike online converters that upload your whole .3mf file to a server, any2orca runs entirely in your browser . Your files never leave your device: parsing, recentering, preset translation and repacking all run in your browser's memory, and no file, mesh or vertex data is sent to any server. With nothing to upload or download, a conversion takes as long as your computer needs to unpack and repack the file. The command line works the same way: npx any2orca runs on your own computer, and nothing you convert is ever sent anywhere. Its only requests are a daily check for a newer version and, only if you turn them on, usage stats sent to a collector you set up yourself. any2orca telemetry show lists both, and the privacy guide shows how to check with your network turned off."
+              "text": "Unlike online converters that upload your whole .3mf file to a server, any2orca runs entirely in your browser. Your files never leave your device: parsing, recentering, preset translation and repacking all run in your browser's memory, and no file, mesh or vertex data is sent to any server. With nothing to upload or download, a conversion takes as long as your computer needs to unpack and repack the file. The command line works the same way: npx any2orca runs on your own computer, and nothing you convert is ever sent anywhere. Its only requests are a daily check for a newer version and, only if you turn them on, usage stats sent to a collector you set up yourself. any2orca telemetry show lists both, and the privacy guide shows how to check with your network turned off."
             }
           },
           {
@@ -107,7 +107,7 @@
             "name": "How can I check that nothing is uploaded?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Open DevTools ( F12 ) to the Network tab and convert a file; no request contains your file's contents. You may see a request or two for the app's own code (such as a profile data file) loaded from this same site, which is normal."
+              "text": "Open DevTools (F12) to the Network tab and convert a file; no request contains your file's contents. You may see a request or two for the app's own code (such as a profile data file) loaded from this same site, which is normal."
             }
           },
           {
@@ -115,7 +115,7 @@
             "name": "What does the \"any\" in any2orca cover?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It covers eight slicers: Bambu Studio and the slicers built from it, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio , and PrusaSlicer , which has a project format of its own. Those eight are what any2orca converts today, each tested on a project saved by that slicer. Projects downloaded from MakerWorld, Creality Cloud, Makeronline, Nexprint and QIDI Maker convert too. Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested. Found another slicer whose projects convert, or one whose projects don't? Report it on GitHub . A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, isn't converted: any2orca refuses it with a message and changes nothing. A 3MF that holds only the model, such as one saved by a CAD or modeling app, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile."
+              "text": "It covers eight slicers: Bambu Studio and the slicers built from it, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio, and PrusaSlicer, which has a project format of its own. Those eight are what any2orca converts today, each tested on a project saved by that slicer. Projects downloaded from MakerWorld, Creality Cloud, Makeronline, Nexprint and QIDI Maker convert too. Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested. Found another slicer whose projects convert, or one whose projects don't? Report it on GitHub. A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, isn't converted: any2orca refuses it with a message and changes nothing. A 3MF that holds only the model, such as one saved by a CAD or modeling app, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile."
             }
           },
           {
@@ -123,7 +123,7 @@
             "name": "Can I convert projects from slicers other than Bambu Studio?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Projects saved by Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio convert; they share one project format. Projects saved by PrusaSlicer convert too: its settings are translated to Snapmaker Orca's, an object's parts keep their filaments, painting is kept, a color change at a height becomes a pause (the U1 stops there for the swap), and variable layer heights are kept. A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile. Why this works: Modern slicers share the same underlying project archive structure and multi-plate configuration layout: Bambu Lab: Bambu Studio & MakerWorld (X1C, P1S, P2S, H2C, H2D, A1, A1 Mini series .3mf ). OrcaSlicer: OrcaSlicer itself (Bambu Lab, Sovol and any other printer it has a profile for, .3mf ). Creality: Creality Print (K1, K2 Plus, Ender series, and Creality Cloud downloads, .3mf ). Anycubic: Anycubic Slicer Next (Kobra series, and Makeronline downloads, .3mf ). ELEGOO: ElegooSlicer (Centauri Carbon 2, and Nexprint downloads, .3mf ). Flashforge: Flash Studio (Creator 5 Pro .3mf ). QIDI: QIDI Studio (Q1 Pro, Plus4, X series, and QIDI Maker downloads, .3mf ). Prusa Research: PrusaSlicer (MK3S, MK4, MINI, XL, CORE One and any other printer it has a profile for, .3mf ). Automatic Source Detection: You don't need to configure anything manually. any2orca automatically detects the source slicer and printer model, and carries over the settings the creator changed."
+              "text": "Projects saved by Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio convert; they share one project format. Projects saved by PrusaSlicer convert too: its settings are translated to Snapmaker Orca's, an object's parts keep their filaments, painting is kept, a color change at a height becomes a pause (the U1 stops there for the swap), and variable layer heights are kept. A 3MF that holds only the model, such as one saved by a CAD or modeling app like Fusion or Blender, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile. Why this works: Modern slicers share the same underlying project archive structure and multi-plate configuration layout: Bambu Lab: Bambu Studio & MakerWorld (X1C, P1S, P2S, H2C, H2D, A1, A1 Mini series .3mf). OrcaSlicer: OrcaSlicer itself (Bambu Lab, Sovol and any other printer it has a profile for, .3mf). Creality: Creality Print (K1, K2 Plus, Ender series .3mf; Creality Cloud downloads). Anycubic: Anycubic Slicer Next (Kobra series .3mf; Makeronline downloads). ELEGOO: ElegooSlicer (Centauri Carbon 2 .3mf; Nexprint downloads). Flashforge: Flash Studio (Creator 5 Pro .3mf). QIDI: QIDI Studio (Q1 Pro, Plus4, X series .3mf; QIDI Maker downloads). Prusa Research: PrusaSlicer (MK3S, MK4, MINI, XL, CORE One and any other printer it has a profile for, .3mf). Automatic Source Detection: You don't need to configure anything manually. any2orca automatically detects the source slicer and printer model, and carries over the settings the creator changed."
             }
           },
           {
@@ -139,7 +139,7 @@
             "name": "How do I open the converted .3mf file in Snapmaker Orca?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The converted file names Snapmaker's own presets, so Snapmaker Orca opens it ready to slice; if it asks whether to keep the project's presets, keep them. Download the converted [ModelName]_U1.3mf file. Open Snapmaker Orca . Select File → Open Project... (or drag and drop the file into your slicer). Select a plate and slice!"
+              "text": "The converted file names Snapmaker's own presets, so Snapmaker Orca opens it ready to slice; if it asks whether to keep the project's presets, keep them. Download the converted [ModelName]_U1.3mf file. Open Snapmaker Orca. Select File → Open Project... (or drag and drop the file into your slicer). Select a plate and slice!"
             }
           },
           {
@@ -147,7 +147,7 @@
             "name": "Can I use any2orca without a mouse?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes: everything works from the keyboard: Tab moves between controls, Enter or Space presses a button, and Escape closes any window or help popover. To convert without dragging, Tab to Choose 3MF File... , press Enter , and pick the file. Screen readers hear every control's name, and status messages and errors are announced. The accessibility guide has the details, including what isn't tested yet."
+              "text": "Yes: everything works from the keyboard: Tab moves between controls, Enter or Space presses a button, and Escape closes any window or help popover. To convert without dragging, Tab to Choose 3MF File..., press Enter, and pick the file. Screen readers hear every control's name, and status messages and errors are announced. The accessibility guide has the details, including what isn't tested yet."
             }
           },
           {
@@ -155,7 +155,7 @@
             "name": "What is Filament Brand Selection (Original vs. Generic vs. Snapmaker)?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Filament Brand Selection controls whether the converted file keeps the creator's filament names and settings or switches each filament to a preset that Snapmaker Orca ships. Original keeps the creator's filaments exactly: their names and their settings. Snapmaker, Polymaker and Generic switch each filament to a preset Snapmaker Orca ships, with that preset's own settings, for uploads to Snapmaker Space; colors and order stay. Snapmaker Orca would use the preset's settings anyway once a filament carries its name. Original (Default): Keeps the creator's filaments: names and settings as in the file (e.g. Bambu PLA Basic , Creality Hyper PLA , Anycubic PLA , Prusament PLA ). Snapmaker: Switches each filament to a Snapmaker preset Snapmaker Orca ships (e.g. Snapmaker PLA SnapSpeed ), with that preset's own settings, for Snapmaker Space. Where Snapmaker makes no preset for that kind of filament (plain PETG, for example), the Generic one is used, and where neither fits the nozzle size, its name and settings stay as the creator had them. Polymaker: Switches each PLA to the Polymaker preset Snapmaker Orca ships for its kind ( Polymaker General PLA Family , Silk PLA Family or Tough PLA Family ), with that preset's own settings. Snapmaker Orca has them for the 0.4 mm nozzle only; every other filament, and every filament on another nozzle size, gets what the Snapmaker option gives it. Generic: Switches each filament to a Generic preset Snapmaker Orca ships (e.g. Generic PLA ), with that preset's own settings."
+              "text": "Filament Brand Selection controls whether the converted file keeps the creator's filament names and settings or switches each filament to a preset that Snapmaker Orca ships. Original keeps the creator's filaments exactly: their names and their settings. Snapmaker, Polymaker and Generic switch each filament to a preset Snapmaker Orca ships, with that preset's own settings, for uploads to Snapmaker Space; colors and order stay. Snapmaker Orca would use the preset's settings anyway once a filament carries its name. Original (Default): Keeps the creator's filaments: names and settings as in the file (e.g. Bambu PLA Basic, Creality Hyper PLA, Anycubic PLA, Prusament PLA). Snapmaker: Switches each filament to a Snapmaker preset Snapmaker Orca ships (e.g. Snapmaker PLA SnapSpeed), with that preset's own settings, for Snapmaker Space. Where Snapmaker makes no preset for that kind of filament (plain PETG, for example), the Generic one is used, and where neither fits the nozzle size, its name and settings stay as the creator had them. Polymaker: Switches each PLA to the Polymaker preset Snapmaker Orca ships for its kind (Polymaker General PLA Family, Silk PLA Family or Tough PLA Family), with that preset's own settings. Snapmaker Orca has them for the 0.4 mm nozzle only; every other filament, and every filament on another nozzle size, gets what the Snapmaker option gives it. Generic: Switches each filament to a Generic preset Snapmaker Orca ships (e.g. Generic PLA), with that preset's own settings."
             }
           },
           {
@@ -163,7 +163,7 @@
             "name": "What's the High Flow Hotend option, and should I turn it on?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Turn this option on for each toolhead where you have fitted the Snapmaker Liber High Flow Hotend, and leave it off for stock hotends. Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns. View the Snapmaker Liber High Flow Hotend . It is only available for the 0.4mm nozzle."
+              "text": "Turn this option on for each toolhead where you have fitted the Snapmaker Liber High Flow Hotend, and leave it off for stock hotends. Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns. View the Snapmaker Liber High Flow Hotend. It is only available for the 0.4mm nozzle."
             }
           },
           {
@@ -195,7 +195,7 @@
             "name": "How do custom presets work, and how can I save my own settings?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A custom preset saves the print settings you tuned in Snapmaker Orca so you can apply them over Snapmaker's stock profile on future conversions under Advanced > Presets > Make Preset. A preset is your own print settings, made from a project you tuned in Snapmaker Orca: walls, infill, supports, speeds and so on. Converting with it applies your settings instead of the creator's. It changes only what you changed from Snapmaker's stock profile; machine settings, filaments and the model's layout are never part of it. A preset applies to this conversion only: choose it again each time, or leave it on \"No preset\" for a normal conversion. Manage presets under Advanced. Convert a file, open it in Snapmaker Orca, tune and save the project, then drop that saved file under Advanced > Presets > Make Preset. The settings you changed from stock are listed, you name the preset, and it's saved in your browser. Once saved, your custom preset appears in the Preset picker beside the profile dropdown, for single files and batch conversions. You can also export your saved presets to a JSON file, to import them on another computer or to use with the any2orca CLI ( any2orca presets import )."
+              "text": "A custom preset saves the print settings you tuned in Snapmaker Orca so you can apply them over Snapmaker's stock profile on future conversions under Advanced > Presets > Make Preset. A preset is your own print settings, made from a project you tuned in Snapmaker Orca: walls, infill, supports, speeds and so on. Converting with it applies your settings instead of the creator's. It changes only what you changed from Snapmaker's stock profile; machine settings, filaments and the model's layout are never part of it. A preset applies to this conversion only: choose it again each time, or leave it on \"No preset\" for a normal conversion. Manage presets under Advanced. Convert a file, open it in Snapmaker Orca, tune and save the project, then drop that saved file under Advanced > Presets > Make Preset. The settings you changed from stock are listed, you name the preset, and it's saved in your browser. Once saved, your custom preset appears in the Preset picker beside the profile dropdown, for single files and batch conversions. You can also export your saved presets to a JSON file, to import them on another computer or to use with the any2orca CLI (any2orca presets import)."
             }
           },
           {
@@ -219,7 +219,7 @@
             "name": "Are multi-color painted meshes and custom slicer settings preserved?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes: multi-color painting and filament slot assignments are carried over, and the print settings the creator customized carry over within the limits below. Byte-for-byte on meshes: any2orca never touches <mesh> , <triangles> , or vertex paint XML structures (a PrusaSlicer project is the one exception: its mesh is rewritten into Snapmaker Orca's layout, one mesh per part, with the painting carried along). All multi-color paint, brush strokes, and filament slot assignments remain identical to the original designer's model. Custom Slicer Settings: Infill Density: Always carries over from your source file (sparse, skin, and skeleton infill). Object Orientation: Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn. Customized Print Settings: Supports, support painting, and custom print settings carry over whenever explicitly customized by the author. Speed & Acceleration: print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them."
+              "text": "Yes: multi-color painting and filament slot assignments are carried over, and the print settings the creator customized carry over within the limits below. Byte-for-byte on meshes: any2orca never touches <mesh>, <triangles>, or vertex paint XML structures (a PrusaSlicer project is the one exception: its mesh is rewritten into Snapmaker Orca's layout, one mesh per part, with the painting carried along). All multi-color paint, brush strokes, and filament slot assignments remain identical to the original designer's model. Custom Slicer Settings: Infill Density: Always carries over from your source file (sparse, skin, and skeleton infill). Object Orientation: Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn. Customized Print Settings: Supports, support painting, and custom print settings carry over whenever explicitly customized by the author. Speed & Acceleration: print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them."
             }
           },
           {
@@ -227,7 +227,7 @@
             "name": "Why did the model position adjust on the build plate?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The converter recenters every plate onto the Snapmaker U1's 270 × 270 mm bed and tightens spacing if a layout from a larger printer would cross the bed edges. Source printers have beds from about 180 mm to over 400 mm across. If a multi-part layout originates from a larger build volume and exceeds the U1's boundary at its original spacing, the engine gently tightens spacing around the shared center (never resizing any object) while maintaining a safe 5 mm margin from the bed edges . If compaction brings objects close together (<2 mm tolerance) or if a single object exceeds the bed area, you will receive a clear advisory in the Conversion Notes."
+              "text": "The converter recenters every plate onto the Snapmaker U1's 270 × 270 mm bed and tightens spacing if a layout from a larger printer would cross the bed edges. Source printers have beds from about 180 mm to over 400 mm across. If a multi-part layout originates from a larger build volume and exceeds the U1's boundary at its original spacing, the engine gently tightens spacing around the shared center (never resizing any object) while maintaining a safe 5 mm margin from the bed edges. If compaction brings objects close together (<2 mm tolerance) or if a single object exceeds the bed area, you will receive a clear advisory in the Conversion Notes."
             }
           },
           {
@@ -251,7 +251,7 @@
             "name": "How does in-browser processing handle very large files?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Conversion runs in a background worker, so the page stays responsive while a large archive is unpacked and repacked. Because your files never leave your device , everything happens strictly inside your local web browser tab: the .3mf file is uncompressed directly into your computer's local memory (RAM) and processed entirely by your machine's CPU. Zero Mesh Alteration: any2orca never modifies your 3D model geometry, polygons, or multi-color paint data. The heavy lifting is simply decompressing large zip archives, reading layout configs, and re-compressing the archive. Memory: very large projects need free memory; if one fails, close other heavy tabs and try again. How large: projects that unpack to up to 2 GB convert here. Above 1 GB you'll see a note before converting, since it takes a minute or two and a few GB of memory. A project over 2 GB is refused with the reason; the command line converts larger ones ( npx any2orca convert model.3mf --max-unpacked 4GB , up to 16 GB, needing about twice that much memory). The CLI reference has the details."
+              "text": "Conversion runs in a background worker, so the page stays responsive while a large archive is unpacked and repacked. Because your files never leave your device, everything happens strictly inside your local web browser tab: the .3mf file is uncompressed directly into your computer's local memory (RAM) and processed entirely by your machine's CPU. Zero Mesh Alteration: any2orca never modifies your 3D model geometry, polygons, or multi-color paint data. The heavy lifting is simply decompressing large zip archives, reading layout configs, and re-compressing the archive. Memory: very large projects need free memory; if one fails, close other heavy tabs and try again. How large: projects that unpack to up to 2 GB convert here. Above 1 GB you'll see a note before converting, since it takes a minute or two and a few GB of memory. A project over 2 GB is refused with the reason; the command line converts larger ones (npx any2orca convert model.3mf --max-unpacked 4GB, up to 16 GB, needing about twice that much memory). The CLI reference has the details."
             }
           }
         ]
@@ -306,11 +306,11 @@
         <ul>
           <li><strong>Bambu Lab:</strong> Bambu Studio & MakerWorld (X1C, P1S, P2S, H2C, H2D, A1, A1 Mini series <code>.3mf</code>).</li>
           <li><strong>OrcaSlicer:</strong> OrcaSlicer itself (Bambu Lab, Sovol and any other printer it has a profile for, <code>.3mf</code>).</li>
-          <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series, and Creality Cloud downloads, <code>.3mf</code>).</li>
-          <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series, and Makeronline downloads, <code>.3mf</code>).</li>
-          <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2, and Nexprint downloads, <code>.3mf</code>).</li>
+          <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series <code>.3mf</code>; Creality Cloud downloads).</li>
+          <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series <code>.3mf</code>; Makeronline downloads).</li>
+          <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>; Nexprint downloads).</li>
           <li><strong>Flashforge:</strong> Flash Studio (Creator 5 Pro <code>.3mf</code>).</li>
-          <li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series, and QIDI Maker downloads, <code>.3mf</code>).</li>
+          <li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>; QIDI Maker downloads).</li>
           <li><strong>Prusa Research:</strong> PrusaSlicer (MK3S, MK4, MINI, XL, CORE One and any other printer it has a profile for, <code>.3mf</code>).</li>
         </ul>
         <p><strong>Automatic Source Detection:</strong> You don't need to configure anything manually. <code>any2orca</code> automatically detects the source slicer and printer model, and carries over the settings the creator changed.</p>

@@ -97,11 +97,11 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
         <ul>
           <li><strong>Bambu Lab:</strong> Bambu Studio & MakerWorld (X1C, P1S, P2S, H2C, H2D, A1, A1 Mini series <code>.3mf</code>).</li>
           <li><strong>OrcaSlicer:</strong> OrcaSlicer itself (Bambu Lab, Sovol and any other printer it has a profile for, <code>.3mf</code>).</li>
-          <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series, and Creality Cloud downloads, <code>.3mf</code>).</li>
-          <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series, and Makeronline downloads, <code>.3mf</code>).</li>
-          <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2, and Nexprint downloads, <code>.3mf</code>).</li>
+          <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series <code>.3mf</code>; Creality Cloud downloads).</li>
+          <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series <code>.3mf</code>; Makeronline downloads).</li>
+          <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>; Nexprint downloads).</li>
           <li><strong>Flashforge:</strong> Flash Studio (Creator 5 Pro <code>.3mf</code>).</li>
-          <li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series, and QIDI Maker downloads, <code>.3mf</code>).</li>
+          <li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>; QIDI Maker downloads).</li>
           <li><strong>Prusa Research:</strong> PrusaSlicer (MK3S, MK4, MINI, XL, CORE One and any other printer it has a profile for, <code>.3mf</code>).</li>
         </ul>
         <p><strong>Automatic Source Detection:</strong> You don't need to configure anything manually. <code>any2orca</code> automatically detects the source slicer and printer model, and carries over the settings the creator changed.</p>`,
@@ -363,12 +363,13 @@ export function injectFaqPageCrawlerFallback(
 
 export function stripHtmlToPlainText(html: string): string {
   return html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
+    .replace(/<\/?(?:p|li|ul|ol|br|div)\b[^>]*>/gi, " ")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -273,7 +273,7 @@ export function generateLlmsTxt(config: SiteMetadataConfig): string | null {
 - Keeps painted multi-color meshes intact, every filament slot in its order, and the creator's print tuning.
 - Recenters objects on the U1's bed and matches the right Snapmaker profile for the nozzle size and layer height.
 - Offers Original, Snapmaker, Polymaker and Generic filament options, and an option to keep print settings from re-saved projects whose marks were dropped.
-- Runs entirely on the user's device: your file is never uploaded. Licensed under AGPL-3.0-or-later.
+- Runs entirely on the user's device: your file is never uploaded. The web app and profile data are AGPL-3.0-or-later; the library and command line are MIT.
 
 ## Command line
 
