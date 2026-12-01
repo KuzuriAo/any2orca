@@ -248,3 +248,44 @@ export function generateSitemapXml(config: SiteMetadataConfig): string | null {
   const lastmod = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${escapedUrl}/</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>${escapedUrl}/faq/</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n</urlset>\n`;
 }
+
+/**
+ * Generates /llms.txt for AI retrieval when a public site URL is configured.
+ * Returns null for private/self-hosted builds with no VITE_SITE_URL.
+ */
+export function generateLlmsTxt(config: SiteMetadataConfig): string | null {
+  if (!config.url) {
+    return null;
+  }
+  const baseUrl = config.url;
+  return `# any2orca
+
+> Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer \`.3mf\` projects for the Snapmaker U1 (Snapmaker Orca), entirely in the browser or on the command line. Your file is never uploaded.
+
+## Supported slicers and model platforms
+
+- Tested slicers: Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer.
+- Projects downloaded from MakerWorld, Creality Cloud, Makeronline, Nexprint and QIDI Maker convert too.
+- Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested.
+
+## What a conversion does
+
+- Keeps painted multi-color meshes intact, every filament slot in its order, and the creator's print tuning.
+- Recenters objects on the U1's bed and matches the right Snapmaker profile for the nozzle size and layer height.
+- Offers Original, Snapmaker, Polymaker and Generic filament options, and an option to keep print settings from re-saved projects whose marks were dropped.
+- Runs entirely on the user's device: your file is never uploaded. The web app and profile data are AGPL-3.0-or-later; the library and command line are MIT.
+
+## Command line
+
+- \`npx any2orca convert <file.3mf>\`
+
+## Links
+
+- [Web app](${baseUrl}/)
+- [FAQ](${baseUrl}/faq/)
+- [API & CLI documentation](https://docs.any2orca.com)
+- [GitHub repository](https://github.com/KuzuriAo/any2orca)
+- [npm package](https://www.npmjs.com/package/any2orca)
+- [Privacy guide](https://github.com/KuzuriAo/any2orca/blob/main/docs/privacy.md)
+`;
+}

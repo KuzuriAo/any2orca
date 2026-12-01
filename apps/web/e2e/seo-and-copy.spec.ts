@@ -42,6 +42,30 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
     // OrcaSlicer is named as a tested slicer; Snorca shorthand stays out
     expect(html).toContain("OrcaSlicer");
     expect(html).not.toContain("Snorca");
+    expect(html).not.toContain("Printables");
+    expect(faqHtml).not.toContain("Printables");
+
+    // WebApplication JSON-LD includes license and sameAs
+    const appLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(appLdMatch).toBeTruthy();
+    const appLd = JSON.parse(appLdMatch![1]);
+    expect(appLd.license).toBe("https://www.gnu.org/licenses/agpl-3.0.html");
+    expect(appLd.sameAs).toEqual([
+      "https://github.com/KuzuriAo/any2orca",
+      "https://www.npmjs.com/package/any2orca",
+      "https://docs.any2orca.com",
+    ]);
+
+    // FAQPage JSON-LD on /faq
+    const faqLdMatch = faqHtml.match(/<script type="application\/ld\+json" data-faq-jsonld>([\s\S]*?)<\/script>/);
+    expect(faqLdMatch).toBeTruthy();
+    const faqLd = JSON.parse(faqLdMatch![1]);
+    expect(faqLd["@type"]).toBe("FAQPage");
+    expect(faqLd.mainEntity.length).toBeGreaterThanOrEqual(20);
+
+    // Default e2e build has no VITE_SITE_URL, so /llms.txt is not emitted
+    const llmsRes = await request.get("/llms.txt");
+    expect(await llmsRes.text()).not.toContain("# any2orca");
   });
 
   test("built page and all FAQ sections name OrcaSlicer as a tested slicer and never use Snorca", async ({ page }) => {
@@ -237,7 +261,7 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
       await expect(supportedAnswer).toContainText(
         "Projects saved by Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio convert; they share one project format.",
       );
-      await expect(supportedAnswer).toContainText("QIDI: QIDI Studio (Q1 Pro, Plus4, X series .3mf).");
+      await expect(supportedAnswer).toContainText("QIDI: QIDI Studio (Q1 Pro, Plus4, X series .3mf; QIDI Maker downloads).");
 
       await page.goto("/");
       const qidiBuf = readFileSync(QIDI_FIXTURE_PATH);

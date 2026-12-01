@@ -85,7 +85,7 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
       id: "what-any-covers",
       group: "Getting started",
       question: 'What does the "any" in any2orca cover?',
-      answerHtml: `<p>It covers eight slicers: <strong>Bambu Studio</strong> and the slicers built from it, <strong>OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio</strong>, and <strong>PrusaSlicer</strong>, which has a project format of its own. Those eight are what any2orca converts today, each tested on a project saved by that slicer.</p>
+      answerHtml: `<p>It covers eight slicers: <strong>Bambu Studio</strong> and the slicers built from it, <strong>OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio and QIDI Studio</strong>, and <strong>PrusaSlicer</strong>, which has a project format of its own. Those eight are what any2orca converts today, each tested on a project saved by that slicer. Projects downloaded from MakerWorld, Creality Cloud, Makeronline, Nexprint and QIDI Maker convert too.</p>
         <p>Projects that other slicers save in Bambu Studio's format, such as the slicers built on OrcaSlicer, are read the same way, but they aren't tested. Found another slicer whose projects convert, or one whose projects don't? <a href="https://github.com/KuzuriAo/any2orca/issues/new?template=other_slicer.yml" target="_blank" rel="noopener noreferrer">Report it on GitHub</a>. A project from a slicer built on PrusaSlicer with settings of its own, such as SuperSlicer, isn't converted: any2orca refuses it with a message and changes nothing. A 3MF that holds only the model, such as one saved by a CAD or modeling app, doesn't need converting: open it in Snapmaker Orca and choose a U1 profile.</p>`,
     },
     {
@@ -97,11 +97,11 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
         <ul>
           <li><strong>Bambu Lab:</strong> Bambu Studio & MakerWorld (X1C, P1S, P2S, H2C, H2D, A1, A1 Mini series <code>.3mf</code>).</li>
           <li><strong>OrcaSlicer:</strong> OrcaSlicer itself (Bambu Lab, Sovol and any other printer it has a profile for, <code>.3mf</code>).</li>
-          <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series <code>.3mf</code>).</li>
-          <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series <code>.3mf</code>).</li>
-          <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>).</li>
+          <li><strong>Creality:</strong> Creality Print (K1, K2 Plus, Ender series <code>.3mf</code>; Creality Cloud downloads).</li>
+          <li><strong>Anycubic:</strong> Anycubic Slicer Next (Kobra series <code>.3mf</code>; Makeronline downloads).</li>
+          <li><strong>ELEGOO:</strong> ElegooSlicer (Centauri Carbon 2 <code>.3mf</code>; Nexprint downloads).</li>
           <li><strong>Flashforge:</strong> Flash Studio (Creator 5 Pro <code>.3mf</code>).</li>
-          <li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>).</li>
+          <li><strong>QIDI:</strong> QIDI Studio (Q1 Pro, Plus4, X series <code>.3mf</code>; QIDI Maker downloads).</li>
           <li><strong>Prusa Research:</strong> PrusaSlicer (MK3S, MK4, MINI, XL, CORE One and any other printer it has a profile for, <code>.3mf</code>).</li>
         </ul>
         <p><strong>Automatic Source Detection:</strong> You don't need to configure anything manually. <code>any2orca</code> automatically detects the source slicer and printer model, and carries over the settings the creator changed.</p>`,
@@ -110,7 +110,7 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
       id: "convert-bambu-3mf-to-u1",
       group: "Getting started",
       question: "Can I convert a Bambu 3MF to U1?",
-      answerHtml: `<p><strong>Yes:</strong> drag any Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or Prusa <code>.3mf</code> file into any2orca and it converts directly to U1 (Snapmaker U1) format in your browser, with no upload.</p>
+      answerHtml: `<p><strong>Yes:</strong> drag any Bambu Studio, OrcaSlicer, Creality Print, Anycubic, ELEGOO, Flashforge, QIDI or Prusa <code>.3mf</code> file into any2orca and it converts directly to U1 (Snapmaker U1) format in your browser, with no upload. Projects downloaded from MakerWorld convert the same way.</p>
         <p>The conversion preserves your filament assignments, painted colors, and print settings while automatically adapting plate coordinates and clearance margins for the Snapmaker U1 build volume.</p>`,
     },
     {
@@ -359,4 +359,50 @@ export function injectFaqPageCrawlerFallback(
   const faqItems = getFaqItems(isOfficial);
   const fallback = generateFaqPageCrawlerFallback(faqItems);
   return html.replace(/<div id="app">[\s\S]*?(?:<!-- \/crawler-fallback -->\s*<\/div>|<\/main>\s*<\/div>)/, fallback);
+}
+
+export function stripHtmlToPlainText(html: string): string {
+  return html
+    .replace(/<\/?(?:p|li|ul|ol|br|div)\b[^>]*>/gi, " ")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function generateFaqJsonLd(items: readonly FaqItem[]): string {
+  const payload = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: stripHtmlToPlainText(item.answerHtml),
+      },
+    })),
+  };
+  const json = JSON.stringify(payload, null, 2).replace(/<\//g, "<\\/");
+  const indented = json
+    .split("\n")
+    .map((line) => `      ${line}`)
+    .join("\n");
+  return `    <script type="application/ld+json" data-faq-jsonld>\n${indented}\n    </script>`;
+}
+
+export function injectFaqPageJsonLd(
+  html: string,
+  isOfficial: boolean = isOfficialBuild(),
+): string {
+  const block = generateFaqJsonLd(getFaqItems(isOfficial));
+  const existingRe = /\s*<script type="application\/ld\+json" data-faq-jsonld>[\s\S]*?<\/script>/;
+  if (existingRe.test(html)) {
+    return html.replace(existingRe, `\n${block}`);
+  }
+  return html.replace("</head>", `${block}\n  </head>`);
 }
