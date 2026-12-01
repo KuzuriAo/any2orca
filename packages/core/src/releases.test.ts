@@ -8,7 +8,7 @@ import { dirProfileSource } from "./node.js";
 import { fetchProfileSource, isReleasePath, listProfiles, loadCatalog, memoryProfileSource, ProfileDataError, type MemoryCatalogData } from "./profiles.js";
 import { convert } from "./project.js";
 import { decodeStamp, STAMP_PATH } from "./stamp.js";
-import { PROFILES_DATA_DIR, readFixture } from "./test-helpers.js";
+import { CATALOG_RELEASES, NEWEST_RELEASE, PROFILES_DATA_DIR, readFixture, testProfileSource } from "./test-helpers.js";
 
 type Json = Record<string, any>;
 const read = (path: string): Json => JSON.parse(readFileSync(join(PROFILES_DATA_DIR, path), "utf-8"));
@@ -51,6 +51,13 @@ function convertedFacts(output: Uint8Array) {
 }
 
 describe("Snapmaker Orca releases in a profile catalog", () => {
+  it("converts for the generated catalog's newest release when none is chosen", async () => {
+    const catalog = await loadCatalog(testProfileSource());
+    expect(catalog.releases().map((r) => [r.version, r.isDefault])).toEqual(CATALOG_RELEASES.map((v) => [v, v === NEWEST_RELEASE]));
+    const { output } = await convert(readFixture("sources/bambu-studio-2.8.4.57-beta.3mf"), { profiles: catalog });
+    expect(convertedFacts(output)).toMatchObject({ application: `Snapmaker_Orca-${NEWEST_RELEASE}`, tracks: `Snapmaker Orca ${NEWEST_RELEASE}` });
+  });
+
   it("lists every release, newest first and as the default", async () => {
     const catalog = await loadCatalog(memoryProfileSource(twoReleases()));
     expect(catalog.releases()).toEqual([

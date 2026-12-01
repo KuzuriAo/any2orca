@@ -6,7 +6,7 @@ import { strFromU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { convert, FILAMENT_USES, inspect, type PlateFilaments } from "./index.js";
 import type { ProfileSource } from "./profiles.js";
-import { readFixture, testProfileSource } from "./test-helpers.js";
+import { readFixture, testProfileSource, testReleaseOptions } from "./test-helpers.js";
 
 const FIXTURE = "sources/bambu-studio-2.9.1.70-polymaker-prime-tower.3mf";
 const MODEL_SETTINGS = "Metadata/model_settings.config";
@@ -412,7 +412,7 @@ describe("a filament above the number a Snapmaker Orca release prints in shared 
   const paintedWith17 = () => edited({ [PROJECT_SETTINGS]: withFilaments(17), "3D/Objects/object_6.model": (t) => t.replaceAll('paint_color="0C"', 'paint_color="EC"') });
 
   it("gets a note, first among the notes about plates' filaments, that names the plate, both filaments and the way around it", async () => {
-    const { report } = await convert(paintedWith17(), { profiles: testProfileSource() });
+    const { report } = await convert(paintedWith17(), testReleaseOptions());
     expect(summary(report.plateFilaments)[3]).toEqual(["1:object", "2:object", "17:paint"]);
     const [first] = report.notes.filter((n) => n.topic === "plate-filaments");
     expect(first).toEqual({
@@ -446,7 +446,7 @@ describe("a filament above the number a Snapmaker Orca release prints in shared 
       // Plate 4's cube (object 16) on filament 18, next to its cylinder on 2.
       [MODEL_SETTINGS]: (t) => t.replace('<object id="16">\n    <metadata key="name" value="Cube"/>\n    <metadata key="extruder" value="1"/>', '<object id="16">\n    <metadata key="name" value="Cube"/>\n    <metadata key="extruder" value="18"/>'),
     });
-    const { report } = await convert(bytes, { profiles: testProfileSource() });
+    const { report } = await convert(bytes, testReleaseOptions());
     const notes = report.notes.filter((n) => n.text.includes("can skip"));
     expect(notes).toHaveLength(1);
     expect(notes[0]!.slots).toEqual([1, 2, 17, 18]);
@@ -470,7 +470,7 @@ describe("a filament above the number a Snapmaker Orca release prints in shared 
       [PROJECT_SETTINGS]: withFilaments(18),
       [MODEL_SETTINGS]: (t) => t.replace('<object id="16">\n    <metadata key="name" value="Cube"/>\n    <metadata key="extruder" value="1"/>', '<object id="16">\n    <metadata key="name" value="Cube"/>\n    <metadata key="extruder" value="18"/>'),
     });
-    const { report } = await convert(bytes, { profiles: testProfileSource() });
+    const { report } = await convert(bytes, testReleaseOptions());
     const note = report.notes.find((n) => n.text.includes("can skip"));
     expect(note?.slots).toEqual([2, 18]);
     expect(note?.text).toMatch(/^Check plate 4 before printing\. Snapmaker Orca 2\.4\.2 can skip filament 18 on some layers when filament 2 is on the same plate, /);

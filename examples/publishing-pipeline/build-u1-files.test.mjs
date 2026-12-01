@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { createRequire } from "node:module";
 import { copyFile, mkdir, mkdtemp, readFile, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,16 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const run = promisify(execFile);
+const { filamentNames } = createRequire(import.meta.url)("any2orca-profiles/index.json");
+
+/** The newest Snapmaker Orca release's name for a 0.4 mm nozzle preset, by family, so a renamed preset doesn't break these tests. */
+function preset(family) {
+  const names = Object.entries(filamentNames.printers["snapmaker-u1"].presets).filter(([, p]) => p.family === family);
+  assert.equal(names.length, 1, family);
+  return names[0][0];
+}
+/** A filament-presets note that starts with `lead` and the preset's name, as a pattern. */
+const usesPreset = (lead, family, rest = "") => new RegExp(`${lead} uses? ${preset(family).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'s own settings${rest}`);
 const script = fileURLToPath(new URL("./build-u1-files.mjs", import.meta.url));
 const sample = fileURLToPath(new URL("../../apps/web/public/demo-model.3mf", import.meta.url));
 
@@ -67,7 +78,7 @@ test("--filaments snapmaker sets each filament to a Snapmaker preset with its ow
   await copyFile(fileURLToPath(new URL("../../packages/core/src/test-fixtures/sources/bambu-studio-2.8.4.57-beta.3mf", import.meta.url)), join(source, "scene.3mf"));
   const first = await build(source, out, "--filaments", "snapmaker");
   assert.equal(first.code, 0, first.stderr);
-  assert.match(first.stdout, /Filaments 3 and 4 use Snapmaker PLA SnapSpeed @U1 0\.4 nozzle's own settings instead of the creator's: nozzle temperature 225 °C → 220 °C/);
+  assert.match(first.stdout, usesPreset("Filaments 3 and 4", "Snapmaker PLA SnapSpeed", " instead of the creator's: nozzle temperature 225 °C → 220 °C"));
   const manifest = JSON.parse(await readFile(join(out, "u1-files.json"), "utf-8"));
   assert.equal(manifest.files[0].filaments, "snapmaker");
   assert.ok(manifest.files[0].filamentNotes.length > 0);
@@ -86,9 +97,9 @@ test("--filaments snapmaker gives a Polymaker PLA the Polymaker preset Snapmaker
   await copyFile(fileURLToPath(new URL("../../packages/core/src/test-fixtures/sources/bambu-studio-2.9.1.70-polymaker-prime-tower.3mf", import.meta.url)), join(source, "scene.3mf"));
   const result = await build(source, out, "--filaments", "snapmaker");
   assert.equal(result.code, 0, result.stderr);
-  assert.match(result.stdout, /Filaments 1 and 2 use Polymaker General PLA Family @U1 0\.4 nozzle's own settings instead of the creator's: /);
-  assert.match(result.stdout, /Filament 3 uses Snapmaker PETG @U1 0\.4 nozzle's own settings/);
-  assert.match(result.stdout, /Filament 5 uses Snapmaker ABS @U1 0\.4 nozzle's own settings/);
+  assert.match(result.stdout, usesPreset("Filaments 1 and 2", "Polymaker General PLA Family", " instead of the creator's: "));
+  assert.match(result.stdout, usesPreset("Filament 3", "Snapmaker PETG"));
+  assert.match(result.stdout, usesPreset("Filament 5", "Snapmaker ABS"));
 });
 
 test("--filaments polymaker gives every PLA a Polymaker preset, and the rest what --filaments snapmaker gives them", async () => {
@@ -100,7 +111,7 @@ test("--filaments polymaker gives every PLA a Polymaker preset, and the rest wha
   await copyFile(fileURLToPath(new URL("../../packages/core/src/test-fixtures/sources/bambu-studio-2.9.1.70-polymaker-prime-tower.3mf", import.meta.url)), join(source, "scene.3mf"));
   const result = await build(source, out, "--filaments", "polymaker");
   assert.equal(result.code, 0, result.stderr);
-  assert.match(result.stdout, /Filaments 1, 2 and 4 use Polymaker General PLA Family @U1 0\.4 nozzle's own settings instead of the creator's: /);
+  assert.match(result.stdout, usesPreset("Filaments 1, 2 and 4", "Polymaker General PLA Family", " instead of the creator's: "));
   assert.match(result.stdout, /Polymaker makes no U1 preset for PETG, ABS and ASA at this nozzle size, so those get the preset the Snapmaker option gives them\./);
   const manifest = JSON.parse(await readFile(join(out, "u1-files.json"), "utf8"));
   assert.equal(manifest.files[0].filaments, "polymaker");

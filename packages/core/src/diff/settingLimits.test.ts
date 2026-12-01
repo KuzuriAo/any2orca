@@ -2,11 +2,15 @@
 import { describe, expect, it } from "vitest";
 import { settingLimits } from "./settingLimits.js";
 import { OLDER_RELEASE_LIMITS, SETTINGS_CATALOG_SOURCE } from "./settingsCatalog.js";
+import { CATALOG_RELEASES, NEWEST_RELEASE } from "../test-helpers.js";
 
 describe("settingLimits", () => {
+  it("comes from the profile catalog's newest release, with limits for each of its older ones", () => {
+    expect(SETTINGS_CATALOG_SOURCE.tag).toBe(`v${NEWEST_RELEASE}`);
+    expect(Object.keys(OLDER_RELEASE_LIMITS)).toEqual(CATALOG_RELEASES.slice(1));
+  });
+
   it("gives each release its own limits, and the strictest of them when no release is known", () => {
-    expect(SETTINGS_CATALOG_SOURCE.tag).toBe("v2.4.2");
-    expect(Object.keys(OLDER_RELEASE_LIMITS)).toEqual(["2.4.1", "2.4.0"]);
     // 2.4.2 accepts what 2.4.1 does.
     expect(OLDER_RELEASE_LIMITS["2.4.1"]).toEqual({});
     expect(settingLimits("bridge_density", "2.4.2")).toEqual(settingLimits("bridge_density", "2.4.1"));

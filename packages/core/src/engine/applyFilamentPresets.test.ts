@@ -4,13 +4,14 @@ import { join } from "node:path";
 import { unzipSync, strFromU8, strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { convert, filamentNotes, loadCatalog, memoryProfileSource } from "../index.js";
-import { PROFILES_DATA_DIR, readFixture, testProfileSource } from "../test-helpers.js";
+import { NEWEST_RELEASE, PROFILES_DATA_DIR, readFixture, readReleaseJson, releaseDataDir, TEST_RELEASE, testProfileSource, testReleaseOptions } from "../test-helpers.js";
 import { FLOW_LAYOUT_KEYS } from "./applyFilamentFlowVariants.js";
 
 const BAMBU = "sources/bambu-studio-2.8.4.57-beta.3mf";
 const POLYMAKER = "sources/bambu-studio-2.9.1.70-polymaker-prime-tower.3mf";
 const projectSettings = (output: Uint8Array) => JSON.parse(strFromU8(unzipSync(output)["Metadata/project_settings.config"]!)) as Record<string, unknown>;
-const presets = JSON.parse(readFileSync(join(PROFILES_DATA_DIR, "filament-presets.json"), "utf-8"));
+// The option tests below convert with TEST_RELEASE and compare with its presets.
+const presets = readReleaseJson(TEST_RELEASE, "filament-presets.json") as { printers: Record<string, { shared: Record<string, string[]>; presets: Record<string, Record<string, string[]>> }> };
 const preset = (printer: string, name: string) => ({ ...presets.printers[printer].shared, ...presets.printers[printer].presets[name] });
 /** Each filament's entry in different_settings_to_system, as a list of settings. */
 const entriesOf = (s: Record<string, unknown>) => (s.different_settings_to_system as string[]).slice(1, -1).map((entry) => (entry ? entry.split(";") : []));
@@ -24,11 +25,11 @@ function withFirstFilament(name: string, material: string, change: (source: Reco
   files["Metadata/project_settings.config"] = strToU8(JSON.stringify(source));
   return zipSync(files);
 }
-const convertOriginal = async (input: Uint8Array) => projectSettings((await convert(input, { profiles: testProfileSource() })).output);
+const convertOriginal = async (input: Uint8Array) => projectSettings((await convert(input, testReleaseOptions())).output);
 
 describe("the Snapmaker and Generic filament options use the presets' own settings", () => {
   it("Snapmaker: each slot takes its preset's standard and high-flow values, as Snapmaker Orca holds them", async () => {
-    const { output, report } = await convert(readFixture(BAMBU), { profiles: testProfileSource(), filamentComplianceMode: "snapmaker" });
+    const { output, report } = await convert(readFixture(BAMBU), { ...testReleaseOptions(), filamentComplianceMode: "snapmaker" });
     const s = projectSettings(output);
     expect(s.filament_settings_id).toEqual(["Snapmaker PLA Matte @U1 0.4 nozzle", "Snapmaker PLA Matte @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle"]);
     const snapSpeed = preset("snapmaker-u1", "Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
@@ -49,7 +50,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   });
 
   it("Generic: slots take the Generic preset's settings", async () => {
-    const { output } = await convert(readFixture(BAMBU), { profiles: testProfileSource(), filamentComplianceMode: "generic" });
+    const { output } = await convert(readFixture(BAMBU), { ...testReleaseOptions(), filamentComplianceMode: "generic" });
     const s = projectSettings(output);
     const generic = preset("snapmaker-u1", "Generic PLA @U1 0.4 nozzle");
     expect((s.filament_settings_id as string[])[0]).toBe("Generic PLA @U1 0.4 nozzle");
@@ -59,10 +60,10 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   });
 
   it("Snapmaker and Generic: each filament's entry names only what differs from its preset", async () => {
-    const snapmaker = projectSettings((await convert(readFixture(BAMBU), { profiles: testProfileSource(), filamentComplianceMode: "snapmaker" })).output);
+    const snapmaker = projectSettings((await convert(readFixture(BAMBU), { ...testReleaseOptions(), filamentComplianceMode: "snapmaker" })).output);
     expect(entriesOf(snapmaker)).toEqual([[], [], [], []]);
     expect(snapmaker.inherits_group).toBeUndefined();
-    const generic = projectSettings((await convert(readFixture(BAMBU), { profiles: testProfileSource(), filamentComplianceMode: "generic" })).output);
+    const generic = projectSettings((await convert(readFixture(BAMBU), { ...testReleaseOptions(), filamentComplianceMode: "generic" })).output);
     expect(entriesOf(generic)).toEqual([[], [], [], []]);
   });
 
@@ -71,7 +72,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
     const standardOnly = ["Polymaker General PLA Family @U1 0.4 nozzle", "Generic PETG @U1 0.4 nozzle", "Generic PLA @U1 0.4 nozzle"];
     for (const name of standardOnly) expect(preset("snapmaker-u1", name).filament_flow_support, name).toEqual(["standard"]);
     for (const mode of ["snapmaker", "polymaker", "generic"] as const) {
-      const s = projectSettings((await convert(readFixture(POLYMAKER), { profiles: testProfileSource(), filamentComplianceMode: mode })).output);
+      const s = projectSettings((await convert(readFixture(POLYMAKER), { ...testReleaseOptions(), filamentComplianceMode: mode })).output);
       const names = s.filament_settings_id as string[];
       expect(names.some((name) => standardOnly.includes(name)), mode).toBe(true);
       expect(entriesOf(s), mode).toEqual(names.map(() => []));
@@ -91,7 +92,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   });
 
   it("Original: the creator's values stay, each filament has the Snapmaker option's preset as its parent, and its entry names what differs from it", async () => {
-    const { output, report } = await convert(readFixture(BAMBU), { profiles: testProfileSource() });
+    const { output, report } = await convert(readFixture(BAMBU), testReleaseOptions());
     const s = projectSettings(output);
     expect(s.filament_settings_id).toEqual(["Bambu PLA Matte @BBL X1C", "Bambu PLA Matte @BBL X1C", "Bambu PLA Basic @BBL X1C", "Bambu PLA Basic @BBL X1C"]);
     expect((s.nozzle_temperature as string[]).slice(4, 8)).toEqual(["225", "220", "225", "220"]);
@@ -153,7 +154,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   });
 
   it("changes only names, and says so, with a catalog that has no preset settings", async () => {
-    const dir = PROFILES_DATA_DIR;
+    const dir = releaseDataDir(TEST_RELEASE);
     const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf-8"));
     const { filamentPresets: _omit, releases: _r, ...older } = index;
     const profiles = Object.fromEntries(index.profiles.map((p: { id: string }) => [p.id, JSON.parse(readFileSync(join(dir, "profiles", `${p.id}.json`), "utf-8"))]));
@@ -165,7 +166,7 @@ describe("the Snapmaker and Generic filament options use the presets' own settin
   });
 
   it("refuses a presets file with a key that could reach an object's prototype, and says when one lacks a preset", async () => {
-    const dir = PROFILES_DATA_DIR;
+    const dir = releaseDataDir(TEST_RELEASE);
     const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf-8"));
     const { releases: _r, ...one } = index;
     const profiles = Object.fromEntries(index.profiles.map((p: { id: string }) => [p.id, JSON.parse(readFileSync(join(dir, "profiles", `${p.id}.json`), "utf-8"))]));
@@ -189,6 +190,7 @@ describe("Snapmaker Orca keeps what the file says", () => {
       .map((f) => `${dir}/${f}`),
   );
   const index = JSON.parse(readFileSync(join(PROFILES_DATA_DIR, "index.json"), "utf-8")) as { profiles: { id: string; printerId: string }[] };
+  const newestPresets = readReleaseJson(NEWEST_RELEASE, "filament-presets.json") as typeof presets;
   /** One filament's values of a setting: one per filament, or two (standard, high flow). */
   const slotOf = (value: unknown, slot: number, count: number) =>
     (!Array.isArray(value) ? [value] : value.length === count * 2 ? value.slice(slot * 2, slot * 2 + 2) : [value[slot]]).map(String);
@@ -200,7 +202,7 @@ describe("Snapmaker Orca keeps what the file says", () => {
     async (file, option) => {
       const { output, report } = await convert(readFixture(file), { profiles: testProfileSource(), ...(option === "original" ? {} : { filamentComplianceMode: option }) });
       const s = projectSettings(output);
-      const printer = presets.printers[index.profiles.find((p) => p.id === report.profile.id)!.printerId];
+      const printer = newestPresets.printers[index.profiles.find((p) => p.id === report.profile.id)!.printerId];
       const names = s.filament_settings_id as string[];
       const parents = Array.isArray(s.inherits_group) ? (s.inherits_group as string[]).slice(1, -1) : [];
       const entries = entriesOf(s);

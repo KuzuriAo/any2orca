@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REPORT_END, REPORT_START } from "./commands/convert.js";
 import { runCli, type CliIo } from "./main.js";
+import { NEWEST_RELEASE } from "../test-helpers.js";
 
 let dir: string;
 let lines: string[];
@@ -58,7 +59,7 @@ describe("any2orca convert --report", () => {
     expect(report!.some((l) => /^Ran on: Node \d/.test(l))).toBe(true);
     expect(report).toContain("Project: 7 plates; 18 objects; 6 filaments; 1.1 MB unpacked; nozzle 0.4 mm; layer height 0.2 mm");
     expect(report!.find((l) => l.startsWith("Options: "))).toBe(
-      "Options: nozzle 0.4; Snapmaker Orca 2.4.2; profile matched; filament names snapmaker; high flow toolheads 1 and 3; hardened nozzles no; version note on; own preset no; print settings changed",
+      `Options: nozzle 0.4; Snapmaker Orca ${NEWEST_RELEASE}; profile matched; filament names snapmaker; high flow toolheads 1 and 3; hardened nozzles no; version note on; own preset no; print settings changed`,
     );
     expect(report).toContain("Result: converted with snapmaker-u1-0.4-standard (matched, auto-tier-name), for 0.4 mm nozzles");
     expect(report!.some((l) => l.startsWith("  [plate-filaments] Plate 6 needs 5 filaments"))).toBe(true);

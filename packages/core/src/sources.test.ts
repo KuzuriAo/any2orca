@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { convert, inspect } from "./project.js";
 import { filamentNotes } from "./explain/filamentNotes.js";
 import { SETTINGS_CATALOG } from "./diff/settingsCatalog.js";
-import { PROFILES_DATA_DIR, readFixture, testProfileSource } from "./test-helpers.js";
+import { PROFILES_DATA_DIR, readFixture, testProfileSource, testReleaseOptions } from "./test-helpers.js";
 
 const COLORS = ["#000000", "#FFFFFF", "#0056B8", "#C12E1F"];
 
@@ -267,10 +267,11 @@ describe("filament G-code from another printer", () => {
 });
 
 describe("Bambu Studio's per-variant filament values", () => {
+  // Converted with TEST_RELEASE, whose preset names these tests expect.
   it("keeps the 225 °C edit on both filaments that share the edited preset", async () => {
     // Filaments 3 and 4 both use Bambu PLA Basic, so editing one slot edits the preset
     // for both. Values come in pairs per filament: the standard nozzle, then high flow.
-    const { output } = await convert(readFixture("sources/bambu-studio-2.8.4.57-beta.3mf"), { profiles: testProfileSource() });
+    const { output } = await convert(readFixture("sources/bambu-studio-2.8.4.57-beta.3mf"), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     const expected = ["220", "220", "220", "220", "225", "220", "225", "220"];
     expect(settings.nozzle_temperature).toEqual(expected);
@@ -283,7 +284,7 @@ describe("Bambu Studio's per-variant filament values", () => {
     ["bambu-studio-2.9.1.70-h2c.3mf", "an H2C stores two extruders with three variants on the left"],
     ["bambu-studio-2.9.1.70-x2d.3mf", "an X2D stores direct-drive and Bowden variants for two nozzles"],
   ])("keeps the 225 °C edit in the standard value of filaments 3 and 4 from %s (%s)", async (file) => {
-    const { output } = await convert(readFixture(`sources/${file}`), { profiles: testProfileSource() });
+    const { output } = await convert(readFixture(`sources/${file}`), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     expect(settings.nozzle_temperature).toEqual(["220", "220", "220", "220", "225", "220", "225", "220"]);
     expect(settings.nozzle_temperature_initial_layer).toEqual(["220", "220", "220", "220", "225", "220", "225", "220"]);
@@ -291,13 +292,13 @@ describe("Bambu Studio's per-variant filament values", () => {
 
   it("takes the X2D's direct-drive values, which suit the U1's direct-drive toolheads, not its Bowden ones", async () => {
     // Filaments 3 and 4 print on the X2D's Bowden nozzle, whose retraction is 3 mm; the U1's toolheads are direct drive.
-    const { output } = await convert(readFixture("sources/bambu-studio-2.9.1.70-x2d.3mf"), { profiles: testProfileSource() });
+    const { output } = await convert(readFixture("sources/bambu-studio-2.9.1.70-x2d.3mf"), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     expect(settings.filament_retraction_length).toEqual(Array(8).fill("0.4"));
   });
 
   it("reads a filament with one value column among filaments with two (the H3C's TPU285 nozzle)", async () => {
-    const { output, report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { profiles: testProfileSource() });
+    const { output, report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     // Filament 3 (TPU) had one column and is set to Snapmaker TPU's preset (235 °C) for its 2.85 mm diameter; filament 4 has its 225 °C in the standard column.
     expect((settings.nozzle_temperature as string[]).filter((_, i) => i % 2 === 0).slice(0, 4)).toEqual(["220", "220", "235", "225"]);
@@ -306,7 +307,7 @@ describe("Bambu Studio's per-variant filament values", () => {
   });
 
   it("sets a 2.85 mm filament to Snapmaker's preset for its material, said first among the notes", async () => {
-    const { output, report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { profiles: testProfileSource() });
+    const { output, report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     // Bambu TPU 75A(2.85mm) was tuned for 2.85 mm filament in the H3C's TPU tool: flow ratio 1.21, 10 mm³/s.
     expect(report.filaments[2]).toMatchObject({ slot: 3, type: "TPU", sourceName: "Bambu TPU 75A(2.85mm) @BBL H3C", outputName: "Snapmaker TPU @U1 0.4 nozzle" });
@@ -327,7 +328,7 @@ describe("Bambu Studio's per-variant filament values", () => {
     ["bambu-studio-2.9.1.70-h3c-mixed.3mf", "Bambu PLA Matte @BBL H3C 0.2 nozzle", "220", "2"],
     ["creality-print-7.3.1.6378-k3-mixed.3mf", "Hyper PLA @Creality K3", "220", null],
   ])("a filament tuned for a 0.2 mm nozzle keeps its name and temperature and takes the U1 preset's calibration, in %s", async (file, name, temperature, oldSpeed) => {
-    const { output, report } = await convert(readFixture(`sources/${file}`), { profiles: testProfileSource() });
+    const { output, report } = await convert(readFixture(`sources/${file}`), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     // Filament 1 printed on the 0.2 mm head; the file is for 0.4 mm nozzles.
     expect((settings.filament_settings_id as string[])[0]).toBe(name);
@@ -344,20 +345,20 @@ describe("Bambu Studio's per-variant filament values", () => {
   });
 
   it("gives a 2.85 mm filament Generic's preset when the Generic option was chosen", async () => {
-    const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { profiles: testProfileSource(), filamentComplianceMode: "generic" });
+    const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { ...testReleaseOptions(), filamentComplianceMode: "generic" });
     expect(report.filaments[2]?.outputName).toBe("Generic TPU @U1 0.4 nozzle");
     expect(report.warnings[0]).toContain("it's set to Generic TPU @U1 0.4 nozzle with that preset's settings");
   });
 
   it('converts a mixed-size project for its first nozzle under nozzle "match"', async () => {
-    const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { profiles: testProfileSource(), nozzle: "match" });
+    const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { ...testReleaseOptions(), nozzle: "match" });
     expect(report.profile.nozzleDiameter).toBe("0.2");
     expect(report.nozzle).toEqual({ choice: "match", size: "0.2", sourceSizes: ["0.2", "0.4"] });
     expect(report.profileNotes.join("\n")).toContain("uses 0.2 and 0.4 mm nozzles");
   });
 
   it("lists every note once, by topic, each topic's headline first, with the filaments it names", async () => {
-    const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), { profiles: testProfileSource() });
+    const { report } = await convert(readFixture("sources/bambu-studio-2.9.1.70-h3c-mixed.3mf"), testReleaseOptions());
     const topics = report.notes.map((n) => n.topic);
     // The 2.85 mm filament first (the user has to load other filament), its preset detail right after it.
     expect(topics.slice(0, 2)).toEqual(["filament-diameter", "filament-diameter"]);
@@ -391,7 +392,7 @@ describe("Bambu Studio's per-variant filament values", () => {
     // The printer's nozzle and every nozzle of its layout become 0.5 mm, a size the U1 has no profile for.
     const config = new TextDecoder().decode(files["Metadata/project_settings.config"]!).replace(/("(?:extruder_)?nozzle_diameter":\s*\[)([^\]]*)\]/g, (_, head: string, body: string) => `${head}${body.replaceAll('"0.4"', '"0.5"')}]`);
     expect(config).toContain('"nozzle_diameter": [\n        "0.5"');
-    const { report } = await convert(zipSync({ ...files, "Metadata/project_settings.config": new TextEncoder().encode(config) }), { profiles: testProfileSource(), nozzle: "match" });
+    const { report } = await convert(zipSync({ ...files, "Metadata/project_settings.config": new TextEncoder().encode(config) }), { ...testReleaseOptions(), nozzle: "match" });
     expect(report.nozzle).toMatchObject({ choice: "match", size: "0.4" });
     const nozzle = report.notes.filter((n) => n.topic === "nozzle").map((n) => n.text);
     expect(nozzle[0]).toBe("The source file is set up for a 0.5 mm nozzle, which has no U1 profile; the 0.4 mm profile is used.");
@@ -400,7 +401,7 @@ describe("Bambu Studio's per-variant filament values", () => {
   });
 
   it("keeps the 225 °C from a Creality K3 project, whose four toolheads each have one value per filament", async () => {
-    const { output, report } = await convert(readFixture("sources/creality-print-7.3.1.6378-k3.3mf"), { profiles: testProfileSource() });
+    const { output, report } = await convert(readFixture("sources/creality-print-7.3.1.6378-k3.3mf"), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     expect(settings.nozzle_temperature).toEqual(Array(8).fill("225"));
     expect(report.nozzle).toEqual({ choice: "0.4", size: "0.4", sourceSizes: ["0.4"] });
@@ -408,7 +409,7 @@ describe("Bambu Studio's per-variant filament values", () => {
 
   it("keeps QIDI Studio's 225 °C edit on all four filaments, which share one preset", async () => {
     // QIDI Studio stores one value per filament; the U1's file has two (standard nozzle, then high flow).
-    const { output } = await convert(readFixture("sources/qidi-studio-2.7.2.73-scene.3mf"), { profiles: testProfileSource() });
+    const { output } = await convert(readFixture("sources/qidi-studio-2.7.2.73-scene.3mf"), testReleaseOptions());
     const settings = settingsOf(unzipSync(output));
     expect(settings.nozzle_temperature).toEqual(Array(8).fill("225"));
     expect(settings.nozzle_temperature_initial_layer).toEqual(Array(8).fill("225"));

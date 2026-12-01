@@ -8,7 +8,7 @@ import { Any2orcaError } from "./errors.js";
 import { describeEnvironment, describeUserAgent, PLAIN_NOTES, problemReport } from "./problemReport.js";
 import { loadCatalog } from "./profiles.js";
 import { openProject } from "./project.js";
-import { readFixture, testProfileSource } from "./test-helpers.js";
+import { NEWEST_RELEASE, readFixture, TEST_RELEASE, testProfileSource } from "./test-helpers.js";
 
 const SEVEN_PLATES = "sources/bambu-studio-2.9.1.70-polymaker-prime-tower.3mf";
 const catalog = await loadCatalog(testProfileSource());
@@ -19,13 +19,15 @@ const linesOf = (text: string) => text.split("\n");
 describe("a problem report for a finished conversion", () => {
   it("says what was converted, with what, for what, and what came of it", async () => {
     const project = openProject(readFixture(SEVEN_PLATES));
-    const options = { filamentComplianceMode: "snapmaker" as const };
+    // Converted with TEST_RELEASE, whose preset names the report is expected to show.
+    const options = { filamentComplianceMode: "snapmaker" as const, snapmakerOrcaVersion: TEST_RELEASE };
     const { report } = await project.convert({ profiles: catalog, ...options });
     const text = problemReport({ app: "a test", environment: "Chrome 131 on macOS", inspection: project.inspect(), report, options, catalog });
     const lines = linesOf(text);
     expect(lines.slice(0, 3)).toEqual(["any2orca problem report", "(Text only. It holds no file name, object names or paths.)", ""]);
     expect(text).toMatch(/^any2orca: \d+\.\d+\.\d+/m);
-    expect(text).toMatch(/^Profile data: \d+\.\d+\.\d+, for Snapmaker Orca 2\.4\.2$/m);
+    // The catalog's own release: its newest.
+    expect(text).toMatch(new RegExp(`^Profile data: \\d+\\.\\d+\\.\\d+, for Snapmaker Orca ${NEWEST_RELEASE.replaceAll(".", "\\.")}$`, "m"));
     expect(lines).toContain("App: a test");
     expect(lines).toContain("Ran on: Chrome 131 on macOS");
     expect(lines).toContain("Source: bambu-family project; slicer version 02.09.01.70; printer Bambu Lab X1 Carbon (bambu); process preset 0.20mm Standard @BBL X1C");
@@ -34,7 +36,7 @@ describe("a problem report for a finished conversion", () => {
     // Bambu Studio 2.9 names the edited preset after the project file; the report cuts that off.
     expect(lines).toContain("Filament 4: PLA, #C12E1F, Bambu PLA Basic @BBL X1C -> Snapmaker PLA SnapSpeed @U1 0.4 nozzle");
     expect(lines).toContain("Plate 3: 2 objects; filaments 1 (object), 2 (object), 3 (paint); most at the same height 3; layers 0.2 mm");
-    expect(lines).toContain("Options: nozzle default; Snapmaker Orca newest; profile matched; filament names snapmaker; high flow none; hardened nozzles no; version note on; own preset no; print settings changed");
+    expect(lines).toContain("Options: nozzle default; Snapmaker Orca 2.4.2; profile matched; filament names snapmaker; high flow none; hardened nozzles no; version note on; own preset no; print settings changed");
     expect(lines).toContain("Result: converted with snapmaker-u1-0.4-standard (matched, auto-tier-name), for 0.4 mm nozzles");
     expect(text).toMatch(/^What changed: (?:[a-z]+ \d+(?:, )?)+$/m);
     expect(lines).toContain(`Notes: ${report.notes.length}`);
