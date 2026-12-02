@@ -7,6 +7,7 @@ import {
   generateRobotsTxt,
   generateSitemapXml,
   generateLlmsTxt,
+  generateRedirects,
   escapeHtmlAttr,
   escapeXml,
   OFFICIAL_SITE_URL,
@@ -269,5 +270,14 @@ describe("site metadata: llms.txt generator", () => {
     assert.ok(custom !== null);
     assert.ok(custom.includes("https://mirror.example.org/u1/"));
     assert.ok(custom.includes("https://mirror.example.org/u1/faq/"));
+  });
+});
+
+describe("site metadata: _redirects generator", () => {
+  it("writes the /from-b2o temporary redirect only for the official site build", () => {
+    assert.equal(generateRedirects(parseSiteUrl("https://any2orca.com")), "/from-b2o / 302\n");
+    assert.equal(generateRedirects(parseSiteUrl("https://myhost.example.org")), null);
+    assert.equal(generateRedirects(parseSiteUrl(undefined)), null);
+    assert.equal(generateRedirects(parseSiteUrl("none")), null);
   });
 });

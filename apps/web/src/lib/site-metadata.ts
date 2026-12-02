@@ -290,3 +290,14 @@ export function generateLlmsTxt(config: SiteMetadataConfig): string | null {
 - [Privacy guide](https://github.com/KuzuriAo/any2orca/blob/main/docs/privacy.md)
 `;
 }
+
+/**
+ * Generates Cloudflare Pages _redirects for the official site build only.
+ * Links from the previous site use /from-b2o so its visits can be counted.
+ */
+export function generateRedirects(config: SiteMetadataConfig): string | null {
+  if (!config.isOfficial) {
+    return null;
+  }
+  return "/from-b2o / 302\n";
+}
