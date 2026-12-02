@@ -9,6 +9,7 @@ import {
   generateRobotsTxt,
   generateSitemapXml,
   generateLlmsTxt,
+  generateRedirects,
 } from "./src/lib/site-metadata.ts"
 import { parseHideSections, injectHideSectionsAttribute } from "./src/lib/hiddenSections.ts"
 import { injectCrawlerFallback, injectFaqPageCrawlerFallback, injectFaqPageJsonLd } from "./src/lib/faq.ts"
@@ -155,6 +156,14 @@ function siteMetadataPlugin(): Plugin {
         fs.writeFileSync(llmsPath, llms, "utf8")
       } else if (fs.existsSync(llmsPath)) {
         fs.unlinkSync(llmsPath)
+      }
+
+      const redirectsPath = path.resolve(outDir, "_redirects")
+      const redirects = generateRedirects(siteConfig)
+      if (redirects) {
+        fs.writeFileSync(redirectsPath, redirects, "utf8")
+      } else if (fs.existsSync(redirectsPath)) {
+        fs.unlinkSync(redirectsPath)
       }
 
       const licensePath = path.resolve(outDir, "LICENSE.txt")

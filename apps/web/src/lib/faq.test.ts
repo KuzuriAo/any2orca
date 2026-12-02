@@ -515,6 +515,9 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
         "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n\nSitemap: https://any2orca.com/sitemap.xml\n",
       );
 
+      const distRedirects = readFileSync(join(tempOutDir, "_redirects"), "utf8");
+      assert.equal(distRedirects, "/from-b2o / 302\n");
+
       const assetsDir = join(tempOutDir, "assets");
       const jsFiles = readdirSync(assetsDir).filter((f: string) => f.endsWith(".js") && f.startsWith("index-"));
       assert.ok(jsFiles.length > 0);
@@ -551,6 +554,7 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
       const distRobotsTxt = readFileSync(join(tempOutDir, "robots.txt"), "utf8");
       assert.equal(distRobotsTxt, "User-agent: *\nDisallow: /\n");
       assert.ok(!distRobotsTxt.includes("Content-Signal"));
+      assert.equal(fs.existsSync(join(tempOutDir, "_redirects")), false);
 
       // Verify LICENSE.txt and NOTICE.txt exist in distribution
       assert.ok(fs.existsSync(join(tempOutDir, "LICENSE.txt")), "LICENSE.txt should exist in dist");
