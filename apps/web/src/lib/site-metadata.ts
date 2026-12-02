@@ -235,7 +235,8 @@ export function generateRobotsTxt(config: SiteMetadataConfig): string {
       throw new Error("Invalid URL: site URL cannot contain line breaks");
     }
     const cleanUrl = config.url.replace(/[\x00-\x1f\x7f-\x9f]/g, "");
-    return `User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n\nSitemap: ${cleanUrl}/sitemap.xml\n`;
+    const signal = config.isOfficial ? "Content-Signal: search=yes, ai-input=yes, ai-train=no\n" : "";
+    return `User-agent: *\n${signal}Allow: /\n\nSitemap: ${cleanUrl}/sitemap.xml\n`;
   }
   return "User-agent: *\nDisallow: /\n";
 }
