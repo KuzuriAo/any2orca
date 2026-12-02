@@ -192,7 +192,7 @@ describe("site metadata: robots and sitemap generators", () => {
   it("generates official robots.txt and sitemap.xml for official URL", () => {
     const config = parseSiteUrl("https://any2orca.com");
     const robots = generateRobotsTxt(config);
-    assert.equal(robots, "User-agent: *\nAllow: /\n\nSitemap: https://any2orca.com/sitemap.xml\n");
+    assert.equal(robots, "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n\nSitemap: https://any2orca.com/sitemap.xml\n");
 
     const sitemap = generateSitemapXml(config);
     assert.ok(sitemap?.includes("<loc>https://any2orca.com/</loc>"));
@@ -202,7 +202,7 @@ describe("site metadata: robots and sitemap generators", () => {
   it("generates custom robots.txt and sitemap.xml for custom URL", () => {
     const config = parseSiteUrl("https://myhost.example.org");
     const robots = generateRobotsTxt(config);
-    assert.equal(robots, "User-agent: *\nAllow: /\n\nSitemap: https://myhost.example.org/sitemap.xml\n");
+    assert.equal(robots, "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n\nSitemap: https://myhost.example.org/sitemap.xml\n");
 
     const sitemap = generateSitemapXml(config);
     assert.ok(sitemap?.includes("<loc>https://myhost.example.org/</loc>"));
@@ -215,6 +215,7 @@ describe("site metadata: robots and sitemap generators", () => {
     const robots = generateRobotsTxt(config);
     assert.equal(robots, "User-agent: *\nDisallow: /\n");
     assert.ok(!robots.includes("Sitemap:"));
+    assert.ok(!robots.includes("Content-Signal"));
 
     const sitemap = generateSitemapXml(config);
     assert.equal(sitemap, null);
