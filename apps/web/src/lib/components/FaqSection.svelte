@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import {
     FAQ_GROUPS,
     type FaqGroup,
@@ -203,7 +203,7 @@
         }
       }
     }
-    applyHash(true);
+    untrack(() => applyHash(true));
     const onHashChange = () => applyHash(true);
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
