@@ -56,7 +56,7 @@ const PREVIOUS_18_IDS = [
 ] as const;
 
 describe("FAQ items and beacon sentence", () => {
-  it("every question has a group, an id and an answer; the three groups cover all 21 questions; no question has a badge; starter set is a subset; all previous ids preserved; 'All N' comes from the list", () => {
+  it("every question has a group, an id and an answer; the three groups cover all 22 questions; no question has a badge; starter set is a subset; all previous ids preserved; 'All N' comes from the list", () => {
     const all = getFaqItems(false);
     const starter = getStarterFaqItems(false);
     assert.deepEqual(FAQ_GROUPS, [
@@ -64,7 +64,7 @@ describe("FAQ items and beacon sentence", () => {
       "Options",
       "If something looks different",
     ]);
-    assert.equal(all.length, 21);
+    assert.equal(all.length, 22);
     assert.equal(starter.length, STARTER_FAQ_IDS.length);
 
     const seenIds = new Set<string>();
@@ -85,10 +85,10 @@ describe("FAQ items and beacon sentence", () => {
     }
     assert.ok(seenIds.has("verify-no-upload"), "missing new FAQ id: verify-no-upload");
 
-    // Group counts: Getting started (7), Options (8), If something looks different (6)
+    // Group counts: Getting started (7), Options (8), If something looks different (7)
     assert.equal(all.filter((i) => i.group === "Getting started").length, 7);
     assert.equal(all.filter((i) => i.group === "Options").length, 8);
-    assert.equal(all.filter((i) => i.group === "If something looks different").length, 6);
+    assert.equal(all.filter((i) => i.group === "If something looks different").length, 7);
 
     for (const item of starter) {
       assert.ok(seenIds.has(item.id), `starter item ${item.id} must be in getFaqItems()`);
@@ -113,33 +113,36 @@ describe("FAQ items and beacon sentence", () => {
     }
   });
 
-  it("advanced-options is the sixth starter question, first in Options, and every in-page href points at an existing entry id", () => {
+  it("advanced-tools is the sixth starter question, more-than-four-filaments follows print-fidelity, and every in-page href points at an existing entry id", () => {
     const all = getFaqItems(false);
     const ids = new Set(all.map((i) => i.id));
     assert.equal(STARTER_FAQ_IDS.length, 6);
-    assert.equal(STARTER_FAQ_IDS[STARTER_FAQ_IDS.length - 1], "advanced-options");
+    assert.equal(STARTER_FAQ_IDS[STARTER_FAQ_IDS.length - 1], "advanced-tools");
+    assert.ok(!(STARTER_FAQ_IDS as readonly string[]).includes("more-than-four-filaments"));
 
     const optionsItems = all.filter((i) => i.group === "Options");
-    assert.equal(optionsItems[0].id, "advanced-options");
+    assert.equal(optionsItems[0].id, "advanced-tools");
     assert.equal(optionsItems[1].id, "compliance-mode");
+    assert.equal(optionsItems[0].question, "What's under the Advanced button?");
 
-    const adv = optionsItems[0];
-    assert.equal(adv.question, "What advanced options does any2orca have?");
-    const hrefMatches = [...adv.answerHtml.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
-    assert.ok(hrefMatches.length > 0, "advanced-options should have in-page links");
-    for (const targetId of hrefMatches) {
-      assert.ok(ids.has(targetId), `advanced-options link #${targetId} must point at an existing FAQ id`);
+    const diffItems = all.filter((i) => i.group === "If something looks different");
+    const fidelityIdx = diffItems.findIndex((i) => i.id === "print-fidelity");
+    assert.ok(fidelityIdx >= 0);
+    assert.equal(diffItems[fidelityIdx + 1]?.id, "more-than-four-filaments");
+    assert.equal(
+      diffItems[fidelityIdx + 1]?.question,
+      "What happens if my project uses more than four filaments?",
+    );
+
+    const advHrefMatches = [...optionsItems[0].answerHtml.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(advHrefMatches, ["custom-presets", "compare-tool"]);
+
+    for (const item of [optionsItems[0], diffItems[fidelityIdx + 1]]) {
+      const hrefs = [...item.answerHtml.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+      for (const targetId of hrefs) {
+        assert.ok(ids.has(targetId), `${item.id} link #${targetId} must point at an existing FAQ id`);
+      }
     }
-    assert.deepEqual(hrefMatches, [
-      "nozzle-size",
-      "high-flow-hotend",
-      "hardened-steel-nozzles",
-      "compliance-mode",
-      "custom-presets",
-      "compare-tool",
-      "layer-height-profile-diff",
-      "resaved-lost-settings",
-    ]);
   });
 
   it("shares option explanation text between HelpTip constants and FAQ answers", () => {

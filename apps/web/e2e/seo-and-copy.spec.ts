@@ -303,14 +303,14 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
     async ({ page, browser }) => {
       const allItems = getFaqItems(false);
 
-      // 1. Home page shows "Common questions", 6 starter links with nothing open, and "All 21 questions"
+      // 1. Home page shows "Common questions", 6 starter links with nothing open, and "All 22 questions"
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
       await expect(page.locator("#faq")).toBeVisible();
       await expect(page.getByRole("heading", { level: 2, name: "Common questions" })).toBeVisible();
       await expect(page.locator("#faq .faq-item")).toHaveCount(STARTER_FAQ_IDS.length);
       expect(STARTER_FAQ_IDS.length).toBe(6);
-      await expect(page.locator("#faq .faq-item").nth(5).locator("a")).toHaveAttribute("href", "/faq#advanced-options");
+      await expect(page.locator("#faq .faq-item").nth(5).locator("a")).toHaveAttribute("href", "/faq#advanced-tools");
       await expect(page.locator("#faq .faq-content")).toHaveCount(0);
       for (const id of STARTER_FAQ_IDS) {
         const starterLink = page.locator(`#faq #faq-question-${id}`);
@@ -348,7 +348,7 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
       const expectedCounts: Record<string, string> = {
         "Getting started": "7",
         Options: "8",
-        "If something looks different": "6",
+        "If something looks different": "7",
       };
       for (const group of FAQ_GROUPS) {
         const gId = getFaqGroupId(group);
@@ -374,15 +374,26 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
       await expandAllBtn.click();
       await expect(page.locator("#faq .faq-content")).toHaveCount(0);
 
-      // 3. /faq#advanced-options opens that answer, and clicking an in-page link opens the target entry
-      await page.goto("/faq#advanced-options");
-      await expect(page.locator("#faq-answer-advanced-options")).toBeVisible();
-      await expect(page.locator("#faq-answer-nozzle-size")).toHaveCount(0);
-      await page.locator('#faq-answer-advanced-options a[href="#nozzle-size"]').click();
-      await expect(page).toHaveURL(/#nozzle-size$/);
-      await expect(page.locator("#faq-answer-nozzle-size")).toBeVisible();
+      // 3. /faq#advanced-tools opens that answer, and clicking each in-page link opens its target entry
+      await page.goto("/faq#advanced-tools");
+      await expect(page.locator("#faq-answer-advanced-tools")).toBeVisible();
+      await expect(page.locator("#faq-answer-custom-presets")).toHaveCount(0);
+      await expect(page.locator("#faq-answer-compare-tool")).toHaveCount(0);
 
-      // Reloading /faq#nozzle-size opens only that answer; the # link copies/sets the right anchor
+      await page.locator('#faq-answer-advanced-tools a[href="#custom-presets"]').click();
+      await expect(page).toHaveURL(/#custom-presets$/);
+      await expect(page.locator("#faq-answer-custom-presets")).toBeVisible();
+
+      await page.locator('#faq-answer-advanced-tools a[href="#compare-tool"]').click();
+      await expect(page).toHaveURL(/#compare-tool$/);
+      await expect(page.locator("#faq-answer-compare-tool")).toBeVisible();
+
+      // /faq#more-than-four-filaments is on the FAQ page and opens cleanly
+      await page.goto("/faq#more-than-four-filaments");
+      await expect(page.locator("#faq-answer-more-than-four-filaments")).toBeVisible();
+
+      // Fresh load of /faq#nozzle-size opens only that answer; the # link copies/sets the right anchor
+      await page.goto("/faq#nozzle-size");
       await page.reload();
       await expect(page.locator("#faq-answer-nozzle-size")).toBeVisible();
       await expect(page.locator("#faq .faq-content")).toHaveCount(1);

@@ -152,10 +152,10 @@
           },
           {
             "@type": "Question",
-            "name": "What advanced options does any2orca have?",
+            "name": "What's under the Advanced button?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Options in the side panel and Advanced menu are covered in these entries: Nozzle size: chooses which nozzle size the file converts for. High Flow Hotend: turn on for each toolhead with the Snapmaker Liber High Flow Hotend fitted; leave off for stock hotends. Hardened steel nozzles: for 0.4 mm hardened steel nozzles; it only appears for 0.4 mm. Filament Brand Selection: keeps the creator's filaments (Original) or switches them to Snapmaker, Polymaker or Generic presets. Custom presets: save the print settings you tuned in Snapmaker Orca and apply them to later conversions. Compare tool: inspects parameter differences between two 3MF projects, a stock profile or your saved presets. Layer height and profile name: why the converted layer height can differ from the profile name. Keep this file's print settings: for re-saved projects that lost their custom-setting marks, to keep the file's own print settings."
+              "text": "The Advanced button opens two tools: Presets: save the print settings you tuned in Snapmaker Orca as a preset and apply it to later conversions in place of the creator's settings; presets are saved in your browser and can be exported to a JSON file. Compare: inspect the parameter differences between two 3MF projects, between a file and Snapmaker's stock profile, or between a file and your saved presets."
             }
           },
           {
@@ -232,6 +232,14 @@
           },
           {
             "@type": "Question",
+            "name": "What happens if my project uses more than four filaments?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every filament is kept, with its color and its place in the file's order. None is dropped, merged or moved into four slots. More than four filaments on a plate, up to four at the same height: the U1 prints with four at a time. When a plate uses more filaments in total than that but never more than four at the same height, the plate view shows a swap plan (or marks it as printing with filament changes at pauses): which filaments to load to start, and for each change which filament follows which, on which layers (or between which heights) to pause, and whether the file already has a pause there or one needs to be added in Snapmaker Orca. Pauses are set in Snapmaker Orca: any2orca doesn't add the pauses. They are set, and the swap planned, in Snapmaker Orca, using the file's order. More than four at the same height: when a plate needs more filaments at the same height than the U1 prints with (more than four colors in one layer), the plate view says \"Needs N filaments at the same height; the U1 prints with 4\". Where to see it: in the plate view after loading the file, and in each file's expanded details in a batch conversion."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "Why did the model position adjust on the build plate?",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -283,7 +291,7 @@
         <ul>
           <li><a href="#faq-group-getting-started">Getting started (7)</a></li>
           <li><a href="#faq-group-options">Options (8)</a></li>
-          <li><a href="#faq-group-if-something-looks-different">If something looks different (6)</a></li>
+          <li><a href="#faq-group-if-something-looks-different">If something looks different (7)</a></li>
         </ul>
       </nav>
       <main>
@@ -345,18 +353,12 @@
         </section>
         <section id="faq-group-options" aria-label="Options">
           <h2>Options</h2>
-          <section id="advanced-options">
-            <h2>What advanced options does any2orca have?</h2>
-            <p>Options in the side panel and Advanced menu are covered in these entries:</p>
+          <section id="advanced-tools">
+            <h2>What's under the Advanced button?</h2>
+            <p>The Advanced button opens two tools:</p>
         <ul>
-          <li><a href="#nozzle-size">Nozzle size</a>: chooses which nozzle size the file converts for.</li>
-          <li><a href="#high-flow-hotend">High Flow Hotend</a>: turn on for each toolhead with the Snapmaker Liber High Flow Hotend fitted; leave off for stock hotends.</li>
-          <li><a href="#hardened-steel-nozzles">Hardened steel nozzles</a>: for 0.4 mm hardened steel nozzles; it only appears for 0.4 mm.</li>
-          <li><a href="#compliance-mode">Filament Brand Selection</a>: keeps the creator's filaments (Original) or switches them to Snapmaker, Polymaker or Generic presets.</li>
-          <li><a href="#custom-presets">Custom presets</a>: save the print settings you tuned in Snapmaker Orca and apply them to later conversions.</li>
-          <li><a href="#compare-tool">Compare tool</a>: inspects parameter differences between two 3MF projects, a stock profile or your saved presets.</li>
-          <li><a href="#layer-height-profile-diff">Layer height and profile name</a>: why the converted layer height can differ from the profile name.</li>
-          <li><a href="#resaved-lost-settings">Keep this file's print settings</a>: for re-saved projects that lost their custom-setting marks, to keep the file's own print settings.</li>
+          <li><strong><a href="#custom-presets">Presets</a>:</strong> save the print settings you tuned in Snapmaker Orca as a preset and apply it to later conversions in place of the creator's settings; presets are saved in your browser and can be exported to a JSON file.</li>
+          <li><strong><a href="#compare-tool">Compare</a>:</strong> inspect the parameter differences between two 3MF projects, between a file and Snapmaker's stock profile, or between a file and your saved presets.</li>
         </ul>
           </section>
           <section id="compliance-mode">
@@ -422,6 +424,16 @@
           <li><strong>Object Orientation:</strong> Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn.</li>
           <li><strong>Customized Print Settings:</strong> Supports, support painting, and custom print settings carry over whenever explicitly customized by the author.</li>
           <li><strong>Speed & Acceleration:</strong> print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them.</li>
+        </ul>
+          </section>
+          <section id="more-than-four-filaments">
+            <h2>What happens if my project uses more than four filaments?</h2>
+            <p>Every filament is kept, with its color and its place in the file's order. None is dropped, merged or moved into four slots.</p>
+        <ul>
+          <li><strong>More than four filaments on a plate, up to four at the same height:</strong> the U1 prints with four at a time. When a plate uses more filaments in total than that but never more than four at the same height, the plate view shows a swap plan (or marks it as printing with filament changes at pauses): which filaments to load to start, and for each change which filament follows which, on which layers (or between which heights) to pause, and whether the file already has a pause there or one needs to be added in Snapmaker Orca.</li>
+          <li><strong>Pauses are set in Snapmaker Orca:</strong> any2orca doesn't add the pauses. They are set, and the swap planned, in Snapmaker Orca, using the file's order.</li>
+          <li><strong>More than four at the same height:</strong> when a plate needs more filaments at the same height than the U1 prints with (more than four colors in one layer), the plate view says "Needs N filaments at the same height; the U1 prints with 4".</li>
+          <li><strong>Where to see it:</strong> in the plate view after loading the file, and in each file's expanded details in a batch conversion.</li>
         </ul>
           </section>
           <section id="centering-behavior">

@@ -43,7 +43,7 @@ export const STARTER_FAQ_IDS = [
   "convert-bambu-3mf-to-u1",
   "print-fidelity",
   "opening-files",
-  "advanced-options",
+  "advanced-tools",
 ] as const;
 
 export function isOfficialBuild(siteUrl?: string): boolean {
@@ -135,19 +135,13 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
 
     // Group 2: Options
     {
-      id: "advanced-options",
+      id: "advanced-tools",
       group: "Options",
-      question: "What advanced options does any2orca have?",
-      answerHtml: `<p>Options in the side panel and Advanced menu are covered in these entries:</p>
+      question: "What's under the Advanced button?",
+      answerHtml: `<p>The Advanced button opens two tools:</p>
         <ul>
-          <li><a href="#nozzle-size">Nozzle size</a>: chooses which nozzle size the file converts for.</li>
-          <li><a href="#high-flow-hotend">High Flow Hotend</a>: turn on for each toolhead with the Snapmaker Liber High Flow Hotend fitted; leave off for stock hotends.</li>
-          <li><a href="#hardened-steel-nozzles">Hardened steel nozzles</a>: for 0.4 mm hardened steel nozzles; it only appears for 0.4 mm.</li>
-          <li><a href="#compliance-mode">Filament Brand Selection</a>: keeps the creator's filaments (Original) or switches them to Snapmaker, Polymaker or Generic presets.</li>
-          <li><a href="#custom-presets">Custom presets</a>: save the print settings you tuned in Snapmaker Orca and apply them to later conversions.</li>
-          <li><a href="#compare-tool">Compare tool</a>: inspects parameter differences between two 3MF projects, a stock profile or your saved presets.</li>
-          <li><a href="#layer-height-profile-diff">Layer height and profile name</a>: why the converted layer height can differ from the profile name.</li>
-          <li><a href="#resaved-lost-settings">Keep this file's print settings</a>: for re-saved projects that lost their custom-setting marks, to keep the file's own print settings.</li>
+          <li><strong><a href="#custom-presets">Presets</a>:</strong> save the print settings you tuned in Snapmaker Orca as a preset and apply it to later conversions in place of the creator's settings; presets are saved in your browser and can be exported to a JSON file.</li>
+          <li><strong><a href="#compare-tool">Compare</a>:</strong> inspect the parameter differences between two 3MF projects, between a file and Snapmaker's stock profile, or between a file and your saved presets.</li>
         </ul>`,
     },
     {
@@ -214,6 +208,18 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
           <li><strong>Object Orientation:</strong> Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn.</li>
           <li><strong>Customized Print Settings:</strong> Supports, support painting, and custom print settings carry over whenever explicitly customized by the author.</li>
           <li><strong>Speed & Acceleration:</strong> print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them.</li>
+        </ul>`,
+    },
+    {
+      id: "more-than-four-filaments",
+      group: "If something looks different",
+      question: "What happens if my project uses more than four filaments?",
+      answerHtml: `<p>Every filament is kept, with its color and its place in the file's order. None is dropped, merged or moved into four slots.</p>
+        <ul>
+          <li><strong>More than four filaments on a plate, up to four at the same height:</strong> the U1 prints with four at a time. When a plate uses more filaments in total than that but never more than four at the same height, the plate view shows a swap plan (or marks it as printing with filament changes at pauses): which filaments to load to start, and for each change which filament follows which, on which layers (or between which heights) to pause, and whether the file already has a pause there or one needs to be added in Snapmaker Orca.</li>
+          <li><strong>Pauses are set in Snapmaker Orca:</strong> any2orca doesn't add the pauses. They are set, and the swap planned, in Snapmaker Orca, using the file's order.</li>
+          <li><strong>More than four at the same height:</strong> when a plate needs more filaments at the same height than the U1 prints with (more than four colors in one layer), the plate view says "Needs N filaments at the same height; the U1 prints with 4".</li>
+          <li><strong>Where to see it:</strong> in the plate view after loading the file, and in each file's expanded details in a batch conversion.</li>
         </ul>`,
     },
     {
