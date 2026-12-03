@@ -56,7 +56,7 @@ const PREVIOUS_18_IDS = [
 ] as const;
 
 describe("FAQ items and beacon sentence", () => {
-  it("every question has a group, an id and an answer; the three groups cover all 20 questions; no question has a badge; starter set is a subset; all previous ids preserved; 'All N' comes from the list", () => {
+  it("every question has a group, an id and an answer; the three groups cover all 21 questions; no question has a badge; starter set is a subset; all previous ids preserved; 'All N' comes from the list", () => {
     const all = getFaqItems(false);
     const starter = getStarterFaqItems(false);
     assert.deepEqual(FAQ_GROUPS, [
@@ -64,7 +64,7 @@ describe("FAQ items and beacon sentence", () => {
       "Options",
       "If something looks different",
     ]);
-    assert.equal(all.length, 20);
+    assert.equal(all.length, 21);
     assert.equal(starter.length, STARTER_FAQ_IDS.length);
 
     const seenIds = new Set<string>();
@@ -85,9 +85,9 @@ describe("FAQ items and beacon sentence", () => {
     }
     assert.ok(seenIds.has("verify-no-upload"), "missing new FAQ id: verify-no-upload");
 
-    // Group counts: Getting started (7), Options (7), If something looks different (5)
+    // Group counts: Getting started (7), Options (8), If something looks different (6)
     assert.equal(all.filter((i) => i.group === "Getting started").length, 7);
-    assert.equal(all.filter((i) => i.group === "Options").length, 7);
+    assert.equal(all.filter((i) => i.group === "Options").length, 8);
     assert.equal(all.filter((i) => i.group === "If something looks different").length, 6);
 
     for (const item of starter) {
@@ -111,6 +111,35 @@ describe("FAQ items and beacon sentence", () => {
         assert.ok(!indexHtml.includes(`id="${item.id}"`), `index.html should not include non-starter #${item.id}`);
       }
     }
+  });
+
+  it("advanced-options is the sixth starter question, first in Options, and every in-page href points at an existing entry id", () => {
+    const all = getFaqItems(false);
+    const ids = new Set(all.map((i) => i.id));
+    assert.equal(STARTER_FAQ_IDS.length, 6);
+    assert.equal(STARTER_FAQ_IDS[STARTER_FAQ_IDS.length - 1], "advanced-options");
+
+    const optionsItems = all.filter((i) => i.group === "Options");
+    assert.equal(optionsItems[0].id, "advanced-options");
+    assert.equal(optionsItems[1].id, "compliance-mode");
+
+    const adv = optionsItems[0];
+    assert.equal(adv.question, "What advanced options does any2orca have?");
+    const hrefMatches = [...adv.answerHtml.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(hrefMatches.length > 0, "advanced-options should have in-page links");
+    for (const targetId of hrefMatches) {
+      assert.ok(ids.has(targetId), `advanced-options link #${targetId} must point at an existing FAQ id`);
+    }
+    assert.deepEqual(hrefMatches, [
+      "nozzle-size",
+      "high-flow-hotend",
+      "hardened-steel-nozzles",
+      "compliance-mode",
+      "custom-presets",
+      "compare-tool",
+      "layer-height-profile-diff",
+      "resaved-lost-settings",
+    ]);
   });
 
   it("shares option explanation text between HelpTip constants and FAQ answers", () => {

@@ -303,12 +303,14 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
     async ({ page, browser }) => {
       const allItems = getFaqItems(false);
 
-      // 1. Home page shows "Common questions", 5 starter links with nothing open, and "All 19 questions"
+      // 1. Home page shows "Common questions", 6 starter links with nothing open, and "All 21 questions"
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
       await expect(page.locator("#faq")).toBeVisible();
       await expect(page.getByRole("heading", { level: 2, name: "Common questions" })).toBeVisible();
       await expect(page.locator("#faq .faq-item")).toHaveCount(STARTER_FAQ_IDS.length);
+      expect(STARTER_FAQ_IDS.length).toBe(6);
+      await expect(page.locator("#faq .faq-item").nth(5).locator("a")).toHaveAttribute("href", "/faq#advanced-options");
       await expect(page.locator("#faq .faq-content")).toHaveCount(0);
       for (const id of STARTER_FAQ_IDS) {
         const starterLink = page.locator(`#faq #faq-question-${id}`);
@@ -345,7 +347,7 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
 
       const expectedCounts: Record<string, string> = {
         "Getting started": "7",
-        Options: "7",
+        Options: "8",
         "If something looks different": "6",
       };
       for (const group of FAQ_GROUPS) {
@@ -372,8 +374,16 @@ test.describe("SEO crawler fallback and tested slicer copy", () => {
       await expandAllBtn.click();
       await expect(page.locator("#faq .faq-content")).toHaveCount(0);
 
-      // 3. /faq#nozzle-size opens that answer; the # link copies/sets the right anchor
-      await page.goto("/faq#nozzle-size");
+      // 3. /faq#advanced-options opens that answer, and clicking an in-page link opens the target entry
+      await page.goto("/faq#advanced-options");
+      await expect(page.locator("#faq-answer-advanced-options")).toBeVisible();
+      await expect(page.locator("#faq-answer-nozzle-size")).toHaveCount(0);
+      await page.locator('#faq-answer-advanced-options a[href="#nozzle-size"]').click();
+      await expect(page).toHaveURL(/#nozzle-size$/);
+      await expect(page.locator("#faq-answer-nozzle-size")).toBeVisible();
+
+      // Reloading /faq#nozzle-size opens only that answer; the # link copies/sets the right anchor
+      await page.reload();
       await expect(page.locator("#faq-answer-nozzle-size")).toBeVisible();
       await expect(page.locator("#faq .faq-content")).toHaveCount(1);
 

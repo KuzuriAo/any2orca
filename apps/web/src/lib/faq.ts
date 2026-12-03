@@ -43,6 +43,7 @@ export const STARTER_FAQ_IDS = [
   "convert-bambu-3mf-to-u1",
   "print-fidelity",
   "opening-files",
+  "advanced-options",
 ] as const;
 
 export function isOfficialBuild(siteUrl?: string): boolean {
@@ -133,6 +134,22 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
     },
 
     // Group 2: Options
+    {
+      id: "advanced-options",
+      group: "Options",
+      question: "What advanced options does any2orca have?",
+      answerHtml: `<p>Options in the side panel and Advanced menu are covered in these entries:</p>
+        <ul>
+          <li><a href="#nozzle-size">Nozzle size</a>: chooses which nozzle size the file converts for.</li>
+          <li><a href="#high-flow-hotend">High Flow Hotend</a>: turn on for each toolhead with the Snapmaker Liber High Flow Hotend fitted; leave off for stock hotends.</li>
+          <li><a href="#hardened-steel-nozzles">Hardened steel nozzles</a>: for 0.4 mm hardened steel nozzles; it only appears for 0.4 mm.</li>
+          <li><a href="#compliance-mode">Filament Brand Selection</a>: keeps the creator's filaments (Original) or switches them to Snapmaker, Polymaker or Generic presets.</li>
+          <li><a href="#custom-presets">Custom presets</a>: save the print settings you tuned in Snapmaker Orca and apply them to later conversions.</li>
+          <li><a href="#compare-tool">Compare tool</a>: inspects parameter differences between two 3MF projects, a stock profile or your saved presets.</li>
+          <li><a href="#layer-height-profile-diff">Layer height and profile name</a>: why the converted layer height can differ from the profile name.</li>
+          <li><a href="#resaved-lost-settings">Keep this file's print settings</a>: for re-saved projects that lost their custom-setting marks, to keep the file's own print settings.</li>
+        </ul>`,
+    },
     {
       id: "compliance-mode",
       group: "Options",
