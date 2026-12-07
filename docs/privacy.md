@@ -15,7 +15,7 @@ The promise: **your 3MF file is never uploaded to any2orca or to anyone else.** 
 
 any2orca.com uses [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) to count page views and see where visitors come from. It sets no cookies and never sees your file. Cloudflare adds it to the hosted site; it isn't part of this repository, so a copy you build or host yourself includes no analytics. If you want page counts on your own copy, adding them is up to you.
 
-Like any web host, the hosted site also sees ordinary request metadata for the pages and files it serves (IP address, browser, which file was requested), and I count requests for the profile files to estimate how often the converter is used. None of that includes your file, because your file never makes a request.
+Like any web host, the hosted site also sees ordinary request metadata for the pages and files it serves (IP address, browser, which file was requested), and I count requests for the profile files to estimate how often the converter is used. Links I post elsewhere point to an address like `any2orca.com/from-forum`, which sends you straight to the home page; I count requests for those addresses to see which places send visitors. None of that includes your file, because your file never makes a request.
 
 ## Check it yourself in a minute
 
