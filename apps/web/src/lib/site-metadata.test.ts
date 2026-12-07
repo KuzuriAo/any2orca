@@ -274,8 +274,8 @@ describe("site metadata: llms.txt generator", () => {
 });
 
 describe("site metadata: _redirects generator", () => {
-  it("writes the /from-b2o temporary redirect only for the official site build", () => {
-    assert.equal(generateRedirects(parseSiteUrl("https://any2orca.com")), "/from-b2o / 302\n");
+  it("writes the /from-* temporary redirect only for the official site build", () => {
+    assert.equal(generateRedirects(parseSiteUrl("https://any2orca.com")), "/from-* / 302\n");
     assert.equal(generateRedirects(parseSiteUrl("https://myhost.example.org")), null);
     assert.equal(generateRedirects(parseSiteUrl(undefined)), null);
     assert.equal(generateRedirects(parseSiteUrl("none")), null);

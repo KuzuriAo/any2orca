@@ -293,11 +293,11 @@ export function generateLlmsTxt(config: SiteMetadataConfig): string | null {
 
 /**
  * Generates Cloudflare Pages _redirects for the official site build only.
- * Links from the previous site use /from-b2o so its visits can be counted.
+ * Links placed elsewhere use /from-<label> so the visits they send can be counted.
  */
 export function generateRedirects(config: SiteMetadataConfig): string | null {
   if (!config.isOfficial) {
     return null;
   }
-  return "/from-b2o / 302\n";
+  return "/from-* / 302\n";
 }
