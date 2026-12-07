@@ -22,5 +22,6 @@ await Promise.all(
   [
     ["oss", "dist-e2e/oss"],
     ["a2o", "dist-e2e/a2o"],
-  ].map(([brand, outDir]) => runAsync(["vite", "build", "--outDir", outDir, "--emptyOutDir"], { VITE_BRAND: brand })),
+  // Two skin builds run in parallel on purpose, each into its own output folder.
+  ].map(([brand, outDir]) => runAsync(["vite", "build", "--bypass-lock", "--outDir", outDir, "--emptyOutDir"], { VITE_BRAND: brand })),
 );

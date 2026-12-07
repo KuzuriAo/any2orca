@@ -20,7 +20,8 @@ export default defineConfig({
     use: { baseURL: `http://localhost:${port}/`, ...(process.env.BROWSER ? { browserName: process.env.BROWSER } : {}) },
   })),
   webServer: Object.entries(SKINS).map(([skin, port]) => ({
-    command: `npx vite preview --outDir dist-e2e/${skin} --port ${port} --strictPort`,
+    // Two preview servers run at once on purpose, one per skin, each serving its own folder.
+    command: `npx vite preview --bypass-lock --outDir dist-e2e/${skin} --port ${port} --strictPort`,
     url: `http://localhost:${port}/`,
     // Never reuse: a server left running from another checkout or an older build would be tested instead of this one, silently.
     // A leftover server makes the run fail on the busy port instead.
