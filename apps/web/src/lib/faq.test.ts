@@ -548,7 +548,7 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
       );
 
       const distRedirects = readFileSync(join(tempOutDir, "_redirects"), "utf8");
-      assert.equal(distRedirects, "/from-b2o / 302\n");
+      assert.equal(distRedirects, "/from-* / 302\n");
 
       const assetsDir = join(tempOutDir, "assets");
       const jsFiles = readdirSync(assetsDir).filter((f: string) => f.endsWith(".js") && f.startsWith("index-"));
