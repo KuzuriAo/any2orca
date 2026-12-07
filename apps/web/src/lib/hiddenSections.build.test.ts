@@ -11,7 +11,8 @@ describe("VITE_HIDE_SECTIONS build-time behavior", () => {
     let failed = false;
     let output = "";
     try {
-      execSync("npx vite build", {
+      // Build tests run in parallel across files on purpose, each into its own folder.
+      execSync("npx vite build --bypass-lock", {
         cwd: process.cwd(),
         env: { ...process.env, VITE_HIDE_SECTIONS: "beyond,unknown-foo" },
         stdio: "pipe",
@@ -33,7 +34,8 @@ describe("VITE_HIDE_SECTIONS build-time behavior", () => {
   it("build with VITE_HIDE_SECTIONS=beyond,faq writes data-hide=\"beyond,faq\" into dist/index.html", () => {
     const tempOutDir = mkdtempSync(join(tmpdir(), "a2o-hide-test-"));
     try {
-      execSync(`npx vite build --outDir ${tempOutDir}`, {
+      // Build tests run in parallel across files on purpose, each into its own temp folder.
+      execSync(`npx vite build --bypass-lock --outDir ${tempOutDir}`, {
         cwd: process.cwd(),
         env: { ...process.env, VITE_HIDE_SECTIONS: "beyond,faq" },
         stdio: "pipe",
@@ -73,7 +75,8 @@ describe("VITE_HIDE_SECTIONS build-time behavior", () => {
   it("default build with unset VITE_HIDE_SECTIONS leaves dist/index.html without data-hide attribute and unchanged", () => {
     const tempOutDir = mkdtempSync(join(tmpdir(), "a2o-default-build-"));
     try {
-      execSync(`npx vite build --outDir ${tempOutDir}`, {
+      // Build tests run in parallel across files on purpose, each into its own temp folder.
+      execSync(`npx vite build --bypass-lock --outDir ${tempOutDir}`, {
         cwd: process.cwd(),
         env: { ...process.env, VITE_HIDE_SECTIONS: undefined },
         stdio: "pipe",

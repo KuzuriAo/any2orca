@@ -523,7 +523,8 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
   it("build with VITE_SITE_URL=https://any2orca.com includes the beacon sentence in bundle and faq fallback", () => {
     const tempOutDir = mkdtempSync(join(tmpdir(), "a2o-official-build-"));
     try {
-      execSync(`npx vite build --outDir ${tempOutDir}`, {
+      // Build tests run in parallel across files on purpose, each into its own temp folder.
+      execSync(`npx vite build --bypass-lock --outDir ${tempOutDir}`, {
         cwd: path.resolve(__dirname, "../.."),
         env: { ...process.env, VITE_SITE_URL: "https://any2orca.com" },
         stdio: "pipe",
@@ -563,7 +564,8 @@ describe("VITE_SITE_URL official vs default build behavior", () => {
   it("default build with unset VITE_SITE_URL omits the beacon sentence", () => {
     const tempOutDir = mkdtempSync(join(tmpdir(), "a2o-default-build-"));
     try {
-      execSync(`npx vite build --outDir ${tempOutDir}`, {
+      // Build tests run in parallel across files on purpose, each into its own temp folder.
+      execSync(`npx vite build --bypass-lock --outDir ${tempOutDir}`, {
         cwd: path.resolve(__dirname, "../.."),
         env: { ...process.env, VITE_SITE_URL: undefined },
         stdio: "pipe",
