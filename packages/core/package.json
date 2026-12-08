@@ -1,7 +1,7 @@
 {
   "name": "any2orca",
-  "version": "0.20.0",
-  "outputAffecting": "\"Keep this file's print settings\" (`printSettings: \"file\"`) applies only to a project saved again in a second slicer that left the creator's print settings unmarked; the Snapmaker filament option uses the presets Snapmaker added in 2.4.2; and 1 more",
+  "version": "0.21.0",
+  "outputAffecting": "Objects that touch or overlap on the plate keep their places against each other",
   "description": "Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer 3MF projects for the Snapmaker U1 (Snapmaker Orca), entirely on your own machine. Library, CLI and Web Worker in one package.",
   "keywords": [
     "3mf",
