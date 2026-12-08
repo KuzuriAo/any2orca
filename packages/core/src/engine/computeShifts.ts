@@ -78,6 +78,8 @@ export function computeShifts(
   orcaClearanceRadius: number | null,
   /** The project's plates, empty ones included (the request's plateCount); absent, the highest plate an object is on. */
   plateCount?: number,
+  /** Plates that print one object at a time: their objects are spread apart one by one, never kept together. */
+  byObjectPlates: ReadonlySet<number> = new Set(),
 ): ComputeShiftsResult {
   const warnings: string[] = [];
   const objectById = new Map(objects.map((o) => [o.id, o]));
@@ -232,8 +234,10 @@ export function computeShifts(
 
     // Objects whose boxes touch or overlap were placed against each other (linked print-in-place parts, an
     // assembly printed in one go), and spreading their centers apart while their shapes stay pushes their meshes
-    // into each other. So each such set moves as one piece, and only the gaps between sets are scaled.
-    const sets = touchingSets(oids, objectBbox);
+    // into each other. So each such set moves as one piece, and only the gaps between sets are scaled. Not on a plate
+    // printed one object at a time: there each object is finished before the next starts, so none can be linked,
+    // and Snapmaker Orca wants the nozzle's clearance between them, which spreading them gives.
+    const sets = byObjectPlates.has(key) ? oids.map((oid) => ({ oids: [oid], box: objectBbox.get(oid)! })) : touchingSets(oids, objectBbox);
     sets.forEach((set, index) => set.oids.forEach((oid) => setOfObject.set(oid, index)));
     if (sets.length < 2) {
       if (desiredRatio > 1) warnings.push(`  plate ${key}: spacing kept; its objects touch or overlap, so they move as one piece`);
@@ -286,10 +290,9 @@ export function computeShifts(
     effectiveRatio = Math.max(0, effectiveRatio);
 
     // Moving the sets never makes two objects overlap that didn't before: Snapmaker Orca refuses to slice such a
-    // plate. Objects in different sets start apart; when the ratio would bring two of them together (pulling a
-    // plate in, or a set whose box wraps around another's), the ratio closest to it that keeps every such pair
-    // apart is found by bisection from 1, where nothing moves. A plate still too big then gets the footprint
-    // warning below.
+    // plate. When the ratio would bring two objects that start apart together (pulling a plate in, or a set whose
+    // box wraps around another's), the ratio closest to it that keeps every such pair apart is found by bisection
+    // from 1, where nothing moves. A plate still too big then gets the footprint warning below.
     const scaledBox = (oid: string, r: number): Bbox => {
       const [minX, maxX, minY, maxY] = objectBbox.get(oid)!;
       const [vx, vy] = setOffset.get(oid)!;
@@ -297,14 +300,13 @@ export function computeShifts(
       const dy = (r - 1) * vy;
       return [minX + dx, maxX + dx, minY + dy, maxY + dy];
     };
-    const keepsApart = (r: number) => {
-      for (let i = 0; i < oids.length; i++) {
-        for (let j = i + 1; j < oids.length; j++) {
-          if (setOfObject.get(oids[i]) !== setOfObject.get(oids[j]) && aabbGap(scaledBox(oids[i], r), scaledBox(oids[j], r)) <= 0) return false;
-        }
+    const apartAtStart: [string, string][] = [];
+    for (let i = 0; i < oids.length; i++) {
+      for (let j = i + 1; j < oids.length; j++) {
+        if (aabbGap(objectBbox.get(oids[i])!, objectBbox.get(oids[j])!) > 0) apartAtStart.push([oids[i], oids[j]]);
       }
-      return true;
-    };
+    }
+    const keepsApart = (r: number) => apartAtStart.every(([a, b]) => aabbGap(scaledBox(a, r), scaledBox(b, r)) > 0);
     let heldApart = false;
     if (Math.abs(effectiveRatio - 1) > 1e-4 && !keepsApart(effectiveRatio)) {
       heldApart = true;

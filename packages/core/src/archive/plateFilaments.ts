@@ -659,7 +659,7 @@ function plateLayerTops(
  * The plates that print object by object: each plate's own `print_sequence` in the settings file when it sets one
  * ("by object" or "by layer"), the project's otherwise. Plates are numbered by their `plater_id`.
  */
-function plateSequences(modelSettings: string, projectByObject: boolean): { has(plate: number): boolean } {
+export function plateSequences(modelSettings: string, projectByObject: boolean): { has(plate: number): boolean } {
   const own = new Map<number, boolean>();
   let seen = 0;
   for (const { body } of xmlBlocks(modelSettings, "plate")) {

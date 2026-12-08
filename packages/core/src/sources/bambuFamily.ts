@@ -12,6 +12,7 @@ import { parseItemPositions } from "../archive/parseItemPositions.js";
 import { MODEL_SETTINGS_PATH, PROJECT_SETTINGS_PATH, TOP_MODEL_PATH } from "../archive/paths.js";
 import { parseObjectMetadata } from "../archive/parseObjectMetadata.js";
 import { countPlates, parsePlateAssignments } from "../archive/parsePlateAssignments.js";
+import { plateSequences } from "../archive/plateFilaments.js";
 import { tolerantJsonParse } from "../archive/tolerantJsonParse.js";
 import type { ParsedProject, ReadContext, SourceReader } from "./reader.js";
 import { printSettingsUnmarked } from "./resave.js";
@@ -91,10 +92,14 @@ export const bambuFamilyReader: SourceReader = {
       };
     });
 
+    const sequence = (projectSettings as Record<string, unknown>).print_sequence;
+    const sequences = plateSequences(modelSettingsText, typeof sequence === "string" && sequence.trim().toLowerCase() === "by object");
+    const byObjectPlates = [...new Set(objects.flatMap((o) => (o.plate !== undefined && sequences.has(o.plate) ? [o.plate] : [])))].sort((a, b) => a - b);
+
     return {
       source: "bambu-family",
       zipEntries,
-      request: { projectSettings: projectSettings as ConvertRequest["projectSettings"], objects, ...(plateCount > 0 ? { plateCount } : {}) },
+      request: { projectSettings: projectSettings as ConvertRequest["projectSettings"], objects, ...(plateCount > 0 ? { plateCount } : {}), byObjectPlates },
       warnings,
       unpackedBytes,
       partPlacements,

@@ -66,6 +66,11 @@ export const ConvertRequestSchema = z.object({
    * all of them, so an empty plate keeps its place. Absent: the highest plate an object is on.
    */
   plateCount: z.number().int().min(1).max(MAX_OBJECTS).optional(),
+  /**
+   * The plates that print one object at a time, from each plate's own print sequence or the project's. Absent: the
+   * project's print_sequence decides for every plate.
+   */
+  byObjectPlates: z.array(z.number().int().min(1).max(MAX_OBJECTS)).max(MAX_OBJECTS).optional(),
   profileId: z.string().optional(),
   /**
    * Sets each filament to a preset Snapmaker Orca ships, with that preset's own settings: Snapmaker's, Polymaker's

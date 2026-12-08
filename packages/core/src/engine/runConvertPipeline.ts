@@ -506,12 +506,16 @@ export function runConvertPipeline(
     typeof bambuClearanceRadiusRaw === "string" || typeof bambuClearanceRadiusRaw === "number"
       ? Number(bambuClearanceRadiusRaw)
       : null;
+  const sequence = request.projectSettings.print_sequence;
+  const projectByObject = typeof sequence === "string" && sequence.trim().toLowerCase() === "by object";
+  const byObjectPlates = new Set(request.byObjectPlates ?? (projectByObject ? request.objects.flatMap((o) => (o.plate !== undefined ? [o.plate] : [])) : []));
   const { shifts, plateOrigins, warnings: shiftWarnings } = computeShifts(
     request.objects,
     printer.printableArea,
     Number.isFinite(bambuClearanceRadius) ? bambuClearanceRadius : null,
     printer.extruderClearanceRadius,
     request.plateCount,
+    byObjectPlates,
   );
   warnings.push(...shiftWarnings);
   addShiftItems(tracker, request.objects, shifts);

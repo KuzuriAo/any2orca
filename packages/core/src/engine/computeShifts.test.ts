@@ -164,6 +164,22 @@ describe("computeShifts", () => {
     expect(warnings.some((w) => w.includes("spacing kept"))).toBe(true);
   });
 
+  it("spreads touching objects one by one on a plate that prints one object at a time", () => {
+    // Printed one at a time, no object can be linked to another, and Snapmaker Orca wants the nozzle's clearance
+    // between them: the plate spreads as a whole, as for objects that stand apart.
+    const objects = [
+      { id: "A", plate: 1, bbox: [0, 10, 0, 10] as [number, number, number, number] },
+      { id: "B", plate: 1, bbox: [10, 20, 0, 10] as [number, number, number, number] }, // touches A
+    ];
+    const { shifts, warnings } = computeShifts(objects, orcaPrintableArea, 10, 20, undefined, new Set([1]));
+    // centroid x 10; A's center 5 moves by -5, B's center 15 by +5: 10 mm further apart.
+    expect(shifts.B[0] - shifts.A[0]).toBeCloseTo(10, 6);
+    expect(warnings.some((w) => w.includes("spacing scaled 2.0000x"))).toBe(true);
+    // The same plate printed by layer keeps them together.
+    const byLayer = computeShifts(objects, orcaPrintableArea, 10, 20);
+    expect(byLayer.shifts.A).toEqual(byLayer.shifts.B);
+  });
+
   it("scales the gaps between sets of touching objects and keeps each set as it is", () => {
     const { shifts, warnings } = computeShifts(
       [
