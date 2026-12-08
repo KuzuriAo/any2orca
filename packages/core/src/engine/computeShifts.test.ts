@@ -148,6 +148,77 @@ describe("computeShifts", () => {
     expect(warnings.some((w) => w.includes("spacing scaled 2.0000x"))).toBe(true);
   });
 
+  it("keeps objects whose boxes overlap where they are against each other, as linked print-in-place parts", () => {
+    // Two linked rings: a long one lying through a short one, as in a print-in-place chain.
+    const { shifts, warnings } = computeShifts(
+      [
+        { id: "big", plate: 1, bbox: [108.85, 169.65, 125.6, 130.4] },
+        { id: "small", plate: 1, bbox: [114.35, 119.15, 113.6, 142.4] },
+      ],
+      orcaPrintableArea,
+      68,
+      72.5,
+    );
+    expect(shifts.big).toEqual(shifts.small);
+    expect(warnings.some((w) => w.includes("spacing scaled"))).toBe(false);
+    expect(warnings.some((w) => w.includes("spacing kept"))).toBe(true);
+  });
+
+  it("scales the gaps between sets of touching objects and keeps each set as it is", () => {
+    const { shifts, warnings } = computeShifts(
+      [
+        { id: "A1", plate: 1, bbox: [0, 10, 0, 10] },
+        { id: "A2", plate: 1, bbox: [10, 20, 0, 10] }, // touches A1: set A, box [0, 20], center x 10
+        { id: "B", plate: 1, bbox: [40, 50, 0, 10] }, // stands apart, center x 45
+      ],
+      orcaPrintableArea,
+      10,
+      20, // ratio 2
+    );
+    // Plate centroid x 25; set A moves by (2-1)*(10-25) = -15 on top of the plate's shift, B by +20.
+    expect(shifts.A1).toEqual(shifts.A2);
+    expect(shifts.A1[0] - shifts.B[0]).toBeCloseTo(-35, 6);
+    expect(warnings.some((w) => w.includes("3 objects move as 2 pieces"))).toBe(true);
+  });
+
+  it("never pushes an object into a set that wraps around it when spreading a plate out", () => {
+    // A C-shaped set open to the right (two bars and the side joining them) with a block inside it, 5 mm from the
+    // side. The set's center is the plate's, so spreading the plate moves only the block, toward that side.
+    const { shifts, warnings } = computeShifts(
+      [
+        { id: "bottom", plate: 1, bbox: [0, 100, 0, 10] },
+        { id: "top", plate: 1, bbox: [0, 100, 40, 50] },
+        { id: "side", plate: 1, bbox: [0, 5, 0, 50] },
+        { id: "block", plate: 1, bbox: [10, 20, 20, 30] },
+      ],
+      orcaPrintableArea,
+      10,
+      12, // ratio 1.2 would move the block 7 mm to the left, 2 mm into the side
+    );
+    const sideMaxX = 5 + shifts.side[0];
+    const blockMinX = 10 + shifts.block[0];
+    expect(blockMinX - sideMaxX).toBeGreaterThan(0);
+    expect(blockMinX - sideMaxX).toBeLessThan(0.01); // held at the ratio where they would meet, not dropped
+    expect(warnings.some((w) => w.includes("WARN:") && w.includes("running into each other"))).toBe(true);
+  });
+
+  it("keeps touching objects together when pulling a plate in to fit the bed, and doesn't call them pulled together", () => {
+    const bed = ["0x0", "100x0", "100x100", "0x100"];
+    const { shifts, warnings } = computeShifts(
+      [
+        { id: "A1", plate: 1, bbox: [0, 10, 40, 60] },
+        { id: "A2", plate: 1, bbox: [5, 15, 40, 60] }, // overlaps A1
+        { id: "B", plate: 1, bbox: [150, 160, 40, 60] },
+      ],
+      bed,
+      null,
+      null,
+    );
+    expect(shifts.A1).toEqual(shifts.A2);
+    expect(160 + shifts.B[0] - (0 + shifts.A1[0])).toBeLessThanOrEqual(90 + 1e-6); // fits the usable 90 mm
+    expect(warnings.some((w) => w.includes("pulled together"))).toBe(false);
+  });
+
   it("does not scale when the Bambu clearance radius is already >= Orca's", () => {
     const { shifts } = computeShifts(
       [

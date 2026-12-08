@@ -39,6 +39,32 @@ function aabbGap(a: Bbox, b: Bbox): number {
   return Math.sqrt(xGap * xGap + yGap * yGap); // diagonal case
 }
 
+/** The plate's objects in sets whose boxes touch or overlap, directly or through others, each with the box around it. */
+function touchingSets(oids: readonly string[], objectBbox: ReadonlyMap<string, Bbox>): { oids: string[]; box: Bbox }[] {
+  const parent = oids.map((_, i) => i);
+  const root = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  for (let i = 0; i < oids.length; i++) {
+    for (let j = i + 1; j < oids.length; j++) {
+      if (aabbGap(objectBbox.get(oids[i])!, objectBbox.get(oids[j])!) <= 0) parent[root(i)] = root(j);
+    }
+  }
+  const sets = new Map<number, { oids: string[]; box: Bbox }>();
+  oids.forEach((oid, i) => {
+    const [minX, maxX, minY, maxY] = objectBbox.get(oid)!;
+    const set = sets.get(root(i));
+    if (!set) {
+      sets.set(root(i), { oids: [oid], box: [minX, maxX, minY, maxY] });
+      return;
+    }
+    set.oids.push(oid);
+    set.box = [Math.min(set.box[0], minX), Math.max(set.box[1], maxX), Math.min(set.box[2], minY), Math.max(set.box[3], maxY)];
+  });
+  return [...sets.values()];
+}
+
 /**
  * The grid-layout, pitch and clearance-scaling step. Takes each object's
  * *already computed* world-space bounding box (from the request's
@@ -199,11 +225,27 @@ export function computeShifts(
       : 1.0;
 
   const shrunkPlates = new Set<number>();
+  const setOfObject = new Map<string, number>();
   for (const key of plateKeys) {
     const oids = (plateGroups.get(key) ?? []).filter((oid) => objectBbox.has(oid));
     if (oids.length < 2) continue; // nothing to space apart or compact on a single-object plate
 
+    // Objects whose boxes touch or overlap were placed against each other (linked print-in-place parts, an
+    // assembly printed in one go), and spreading their centers apart while their shapes stay pushes their meshes
+    // into each other. So each such set moves as one piece, and only the gaps between sets are scaled.
+    const sets = touchingSets(oids, objectBbox);
+    sets.forEach((set, index) => set.oids.forEach((oid) => setOfObject.set(oid, index)));
+    if (sets.length < 2) {
+      if (desiredRatio > 1) warnings.push(`  plate ${key}: spacing kept; its objects touch or overlap, so they move as one piece`);
+      continue;
+    }
+
     const centroid = groupCenter.get(key)!;
+    // Each object moves with its set's center: by (ratio - 1) times this offset.
+    const setOffset = new Map<string, [number, number]>();
+    for (const { oids: members, box } of sets) {
+      for (const oid of members) setOffset.set(oid, [(box[0] + box[1]) / 2 - centroid[0], (box[2] + box[3]) / 2 - centroid[1]]);
+    }
     // Windows each plate around its own grid target rather than the bed's
     // absolute bounds -- mathematically equivalent to using the absolute
     // bounds directly (both reduce to the same distance-to-half-bed-width
@@ -218,14 +260,12 @@ export function computeShifts(
     const winMaxY = targetY + usableBedH / 2;
     let effectiveRatio = desiredRatio;
 
-    for (const oid of oids) {
-      const [minX, maxX, minY, maxY] = objectBbox.get(oid)!;
-      const ocx = (minX + maxX) / 2;
-      const ocy = (minY + maxY) / 2;
+    for (const { box } of sets) {
+      const [minX, maxX, minY, maxY] = box;
       const halfW = (maxX - minX) / 2;
       const halfH = (maxY - minY) / 2;
-      const vx = ocx - centroid[0];
-      const vy = ocy - centroid[1];
+      const vx = (minX + maxX) / 2 - centroid[0];
+      const vy = (minY + maxY) / 2 - centroid[1];
       for (const [v, half, base, lo, hi] of [
         [vx, halfW, targetX, winMinX, winMaxX],
         [vy, halfH, targetY, winMinY, winMaxY],
@@ -245,44 +285,48 @@ export function computeShifts(
     // centroid point," the tightest this pass can ever get.
     effectiveRatio = Math.max(0, effectiveRatio);
 
-    // Pulling objects together never makes two of them overlap that didn't before: Snapmaker Orca refuses to
-    // slice such a plate. The gap between two boxes only grows with the ratio, so the tightest ratio that keeps
-    // every such pair apart is found by bisection; a plate still too big then gets the footprint warning below.
-    if (effectiveRatio < 1) {
-      const scaledBox = (oid: string, r: number): Bbox => {
-        const [minX, maxX, minY, maxY] = objectBbox.get(oid)!;
-        const dx = (r - 1) * ((minX + maxX) / 2 - centroid[0]);
-        const dy = (r - 1) * ((minY + maxY) / 2 - centroid[1]);
-        return [minX + dx, maxX + dx, minY + dy, maxY + dy];
-      };
-      const apartAtStart: [string, string][] = [];
+    // Moving the sets never makes two objects overlap that didn't before: Snapmaker Orca refuses to slice such a
+    // plate. Objects in different sets start apart; when the ratio would bring two of them together (pulling a
+    // plate in, or a set whose box wraps around another's), the ratio closest to it that keeps every such pair
+    // apart is found by bisection from 1, where nothing moves. A plate still too big then gets the footprint
+    // warning below.
+    const scaledBox = (oid: string, r: number): Bbox => {
+      const [minX, maxX, minY, maxY] = objectBbox.get(oid)!;
+      const [vx, vy] = setOffset.get(oid)!;
+      const dx = (r - 1) * vx;
+      const dy = (r - 1) * vy;
+      return [minX + dx, maxX + dx, minY + dy, maxY + dy];
+    };
+    const keepsApart = (r: number) => {
       for (let i = 0; i < oids.length; i++) {
         for (let j = i + 1; j < oids.length; j++) {
-          if (aabbGap(objectBbox.get(oids[i])!, objectBbox.get(oids[j])!) > 0) apartAtStart.push([oids[i], oids[j]]);
+          if (setOfObject.get(oids[i]) !== setOfObject.get(oids[j]) && aabbGap(scaledBox(oids[i], r), scaledBox(oids[j], r)) <= 0) return false;
         }
       }
-      const keepsApart = (r: number) => apartAtStart.every(([a, b]) => aabbGap(scaledBox(a, r), scaledBox(b, r)) > 0);
-      if (!keepsApart(effectiveRatio)) {
-        let lo = effectiveRatio;
-        let hi = 1;
-        for (let step = 0; step < 40; step++) {
-          const mid = (lo + hi) / 2;
-          if (keepsApart(mid)) hi = mid;
-          else lo = mid;
-        }
-        effectiveRatio = hi;
+      return true;
+    };
+    let heldApart = false;
+    if (Math.abs(effectiveRatio - 1) > 1e-4 && !keepsApart(effectiveRatio)) {
+      heldApart = true;
+      let apart = 1;
+      let together = effectiveRatio;
+      for (let step = 0; step < 40; step++) {
+        const mid = (apart + together) / 2;
+        if (keepsApart(mid)) apart = mid;
+        else together = mid;
       }
+      effectiveRatio = apart;
     }
 
     if (Math.abs(effectiveRatio - 1) > 1e-4) {
       for (const oid of oids) {
-        const [minX, maxX, minY, maxY] = objectBbox.get(oid)!;
-        const ocx = (minX + maxX) / 2;
-        const ocy = (minY + maxY) / 2;
-        const extraDx = (effectiveRatio - 1) * (ocx - centroid[0]);
-        const extraDy = (effectiveRatio - 1) * (ocy - centroid[1]);
+        const [vx, vy] = setOffset.get(oid)!;
         const [oldDx, oldDy] = shifts[oid];
-        shifts[oid] = [oldDx + extraDx, oldDy + extraDy];
+        shifts[oid] = [oldDx + (effectiveRatio - 1) * vx, oldDy + (effectiveRatio - 1) * vy];
+      }
+      const grouped = oids.length - sets.length;
+      if (grouped > 0) {
+        warnings.push(`  plate ${key}: ${oids.length} objects move as ${sets.length} pieces; objects that touch or overlap keep their spacing`);
       }
 
       if (effectiveRatio > 1) {
@@ -301,7 +345,7 @@ export function computeShifts(
         if (wasClamped) {
           warnings.push(
             `  WARN: plate ${key}'s spacing was clamped to ${effectiveRatio.toFixed(4)}x (ideally ${desiredRatio.toFixed(4)}x) ` +
-              `to keep every object on the bed, so objects on this plate may be closer together than the Snapmaker U1's ` +
+              `${heldApart ? "to keep objects from running into each other" : "to keep every object on the bed"}, so objects on this plate may be closer together than the Snapmaker U1's ` +
               `clearance radius calls for. Review spacing on this plate manually before printing.`,
           );
         }
@@ -374,6 +418,7 @@ export function computeShifts(
     for (let i = 0; i < oids.length; i++) {
       for (let j = i + 1; j < oids.length; j++) {
         const [oidA, oidB] = [oids[i], oids[j]];
+        if (setOfObject.get(oidA) === setOfObject.get(oidB)) continue; // touching in the source, not from the pull
         const [dxA, dyA] = shifts[oidA];
         const [dxB, dyB] = shifts[oidB];
         const bboxA = objectBbox.get(oidA)!;
