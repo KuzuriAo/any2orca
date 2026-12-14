@@ -4,6 +4,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "@playwright/test";
+import { unzipSync, zipSync } from "fflate";
 import { convertAndWait, demoModel, file, openProject, removeSavePicker } from "./helpers";
 import { FILAMENT_COMPLIANCE_OPTIONS } from "../src/lib/filamentComplianceCopy";
 
@@ -429,7 +430,8 @@ test("conversion error panel shows 'Report a problem' link and CLI hint on too_l
   }
 
   // 1. Test too_large error
-  const overlimit = declareSizes(demoModel, 0xfffffff0);
+  // Stored copy: the zip reader refuses a deflated entry that declares more than 1032 times its packed size.
+  const overlimit = declareSizes(zipSync(unzipSync(demoModel), { level: 0 }), 0xfffffff0);
   await page.goto("/");
   await page.getByTestId("file-input").setInputFiles(file("overlimit.3mf", Buffer.from(overlimit)));
 
