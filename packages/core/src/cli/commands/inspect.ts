@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { formatSize } from "../../archive/safeUnzip.js";
-import type { PlatePause } from "../../archive/plateFilaments.js";
+import type { LayerMark, PlatePause } from "../../archive/plateFilaments.js";
 import type { Inspection } from "../../inspect.js";
 import { catalogEngine, type ProfileCatalog } from "../../profiles.js";
 import { cleanWarnings, inspect } from "../../project.js";
@@ -36,6 +36,10 @@ const USES: Readonly<Record<string, string>> = {
 /** "layer 138 (13 mm)", or the height alone where the plate's layers aren't known. */
 function pauseText(p: PlatePause): string {
   return `${p.layer !== undefined ? `layer ${p.layer} (${p.height} mm)` : `${p.height} mm`}${p.kind === "custom" ? ", custom G-code" : ""}`;
+}
+
+function markText(mark: LayerMark): string {
+  return mark.kind === "pause" ? "a pause" : mark.kind === "color-change" ? `a change to filament ${mark.filament}` : "custom G-code";
 }
 
 /** `asked` holds the layers a pause was already asked for on this plate: a change that shares one says so. */
@@ -102,9 +106,10 @@ export function inspectionLines(name: string, inspection: Inspection, plans: rea
         lines.push(`      Layers: ${thinnest === thickest ? `${thinnest} mm` : `${thinnest} to ${thickest} mm`}`);
       }
       if (plate.pauses) lines.push(`      Pause${plate.pauses.length === 1 ? "" : "s"}: ${plate.pauses.map(pauseText).join("; ")}`);
+      if (plate.hiddenMarks) lines.push(`      Not shown on the layer slider, and deleted by any edit there: ${plate.hiddenMarks.map((m) => `${markText(m.hidden)} on layer ${m.layer} (it shows ${markText(m.shown)})`).join("; ")}`);
       const plan = plans.find((p) => p.plate === plate.plate);
       if (plan) {
-        lines.push(`      On the U1's ${toolheads} toolheads: load ${plan.load.join(", ")} to start`);
+        lines.push(`      On the U1's ${toolheads} toolheads: load ${plan.load.join(", ")} to start${plan.savedPauses ? "; the project's pauses already work as saved" : ""}`);
         const asked = new Set<number>();
         for (const head of plan.shared) lines.push(`        filaments ${head.filaments.join(", then ")} share a toolhead: ${head.swaps.map((s) => swapText(s, asked)).join("; ")}`);
       }

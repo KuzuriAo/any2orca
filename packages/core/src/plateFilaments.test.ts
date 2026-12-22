@@ -263,8 +263,29 @@ describe("tool changes at a layer", () => {
       [4, 1, 8],
       [5, 6, 7],
     ]);
-    // Filament 3 is done when 5 starts, so four at once, not five.
-    expect(second.mostAtOnce).toBe(4);
+    // One filament on each layer: 1, 2 and 4 are done and come back, and their runs are apart.
+    expect(second.mostAtOnce).toBe(1);
+    expect(second.filaments.map((f) => f.spans?.map((r) => [r.firstLayer, r.lastLayer]))).toEqual([
+      [[2, 2], [9, 9]],
+      [[3, 3], [10, last]],
+      undefined,
+      [[1, 1], [8, 8]],
+      undefined,
+    ]);
+  });
+
+  it("say which marks the layer slider hides: the later ones in the file on a layer", () => {
+    const xml = (first: string, second: string) => () => `<custom_gcodes_per_layer><plate><plate_info id="2"/>${first}${second}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
+    const change = `<layer top_z="5" type="2" extruder="3" color="" extra="" gcode="tool_change"/>`;
+    const pause = `<layer top_z="5" type="1" extruder="1" color="" extra="" gcode="M600"/>`;
+    const custom = `<layer top_z="5" type="4" extruder="1" color="" extra="M117 hi" gcode="M117 hi"/>`;
+    const hidden = (a: string, b: string) => plate(inspect(edited({ [CUSTOM_GCODE]: xml(a, b) })).plateFilaments, 2).hiddenMarks;
+    expect(hidden(change, pause)).toEqual([{ layer: 25, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "pause" } }]);
+    expect(hidden(pause, change)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 3 } }]);
+    expect(hidden(change, change.replace('extruder="3"', 'extruder="2"'))).toEqual([{ layer: 25, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "color-change", filament: 2 } }]);
+    expect(hidden(pause, custom)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "custom" } }]);
+    // The same mark twice loses nothing.
+    expect(hidden(pause, pause)).toBeUndefined();
   });
 
   it("end a layer height under the next one where the plate's layers aren't known (a raft)", () => {

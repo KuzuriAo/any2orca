@@ -236,10 +236,11 @@ export function inspectProject(
       ? {
           plateFilaments: plateFilaments.map((p) => ({
             plate: p.plate,
-            filaments: p.filaments.map((f) => ({ ...f, uses: [...f.uses] })),
+            filaments: p.filaments.map((f) => ({ ...f, uses: [...f.uses], ...(f.spans ? { spans: f.spans.map((r) => ({ ...r })) } : {}) })),
             mostAtOnce: p.mostAtOnce,
             ...(p.pauses ? { pauses: p.pauses.map((x) => ({ ...x })) } : {}),
             ...(p.markedLayers ? { markedLayers: [...p.markedLayers] } : {}),
+            ...(p.hiddenMarks ? { hiddenMarks: p.hiddenMarks.map((h) => ({ ...h })) } : {}),
             ...(p.layerHeights ? { layerHeights: { ...p.layerHeights, ...(p.layerHeights.variable ? { variable: p.layerHeights.variable.map((v) => ({ ...v })) } : {}) } } : {}),
             ...(p.byObject ? { byObject: true as const } : {}),
           })),

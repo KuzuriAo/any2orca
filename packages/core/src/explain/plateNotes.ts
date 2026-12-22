@@ -4,7 +4,7 @@
  * the printer has toolheads, a plate that uses more than that but never at once, and, for a project with more
  * filaments than toolheads, which ones each plate uses (what to load for it).
  */
-import type { PlateFilaments, PlatePause } from "../archive/plateFilaments.js";
+import type { HiddenMark, PlateFilaments, PlatePause } from "../archive/plateFilaments.js";
 import type { FilamentSwap, SwapPlan } from "../swapPlan.js";
 
 /** "filament 4", "filaments 1 and 3", "filaments 1, 3, 5 and 6". */
@@ -33,7 +33,7 @@ export function plateFilamentNotes(plates: readonly PlateFilaments[], filamentCo
   const tooMany: PlateNote[] = [];
   const withChanges: PlateNote[] = [];
   const plain: PlateNote[] = [];
-  for (const { plate, filaments, mostAtOnce, byObject } of plates) {
+  for (const { plate, filaments, mostAtOnce, byObject, hiddenMarks } of plates) {
     if (filaments.length === 0) continue;
     const slots = filaments.map((f) => f.slot);
     if (mostAtOnce > toolheads) {
@@ -43,7 +43,7 @@ export function plateFilamentNotes(plates: readonly PlateFilaments[], filamentCo
         text: `Plate ${plate} needs ${mostAtOnce} filaments at the same height (it uses ${filamentList(slots)}), and the U1 prints with ${toolheads} at a time, so it can't print as it is. In Snapmaker Orca, move some of its objects to another plate or use fewer filaments on it.`,
       });
     } else if (slots.length > toolheads && plans.has(plate)) {
-      withChanges.push({ slots, warning: true, text: swapPlanText(plans.get(plate)!, slots.length, mostAtOnce, filaments.some((f) => f.uses.includes("layer-change"))) });
+      withChanges.push({ slots, warning: true, text: swapPlanText(plans.get(plate)!, slots.length, mostAtOnce, filaments.some((f) => f.uses.includes("layer-change")), hiddenMarks) });
     } else if (slots.length > toolheads && byObject) {
       // The slicer applies no pauses to a plate printed object by object, so the pauses it needs can't be set up there.
       withChanges.push({
@@ -150,6 +150,40 @@ function replace(swaps: readonly FilamentSwap[]): string {
   return `replace ${pairs.length === 1 ? pairs[0]! : `${pairs.slice(0, -1).join(", ")} and ${pairs[pairs.length - 1]}`}`;
 }
 
+/** What adding a pause deletes: the marks the slider doesn't show. */
+function hiddenText(marks: readonly HiddenMark[]): string[] {
+  const out: string[] = [];
+  const pauses = marks.filter((m) => m.hidden.kind === "pause").map((m) => m.layer);
+  if (pauses.length === 1) out.push(`The project has a pause at layer ${pauses[0]} that Snapmaker Orca's layer slider doesn't show, because that layer has a color change too. Adding any pause deletes it, so the pauses suggested here don't rely on it.`);
+  else if (pauses.length > 1) out.push(`The project has pauses at layers ${numberList(pauses)} that Snapmaker Orca's layer slider doesn't show, because those layers have a color change too. Adding any pause deletes them, so the pauses suggested here don't rely on them.`);
+  for (const { layer, hidden } of marks) if (hidden.kind === "color-change") out.push(`Layer ${layer} has a change to filament ${hidden.filament} that Snapmaker Orca's layer slider doesn't show, because that layer has a pause too. Adding any pause deletes that color change, so the print goes on in the color before it.`);
+  return out;
+}
+
+/** The note for a plate whose saved pauses already work, with filaments that are unloaded and come back. */
+function savedPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number, hiddenMarks: readonly HiddenMark[]): string {
+  const parts = [`Plate ${plan.plate} uses ${filamentCount} filaments but no more than ${mostAtOnce} at the same height, and the project's pauses already work as saved. Load ${filamentList(plan.load)} to start.`];
+  // Several changes at one pause where they allow it: by the last pause each can use, reusing the one chosen before.
+  const stops: Array<{ pause: PlatePause; swaps: FilamentSwap[] }> = [];
+  const lastPause = (swap: FilamentSwap) => swap.pauses[swap.pauses.length - 1]!;
+  for (const swap of plan.shared.flatMap((h) => h.swaps).sort((a, b) => lastPause(a).stopsBefore! - lastPause(b).stopsBefore!)) {
+    const stop = stops[stops.length - 1];
+    if (stop && swap.pauses.includes(stop.pause)) stop.swaps.push(swap);
+    else stops.push({ pause: lastPause(swap), swaps: [swap] });
+  }
+  for (const { pause, swaps } of stops) parts.push(`At the pause on ${pauseAt(pause)}, ${replace(swaps)}.`);
+  const hidden = hiddenMarks.flatMap(({ layer, hidden: mark }) => (mark.kind === "pause" ? [`the pause at layer ${layer}`] : mark.kind === "color-change" ? [`the change to filament ${mark.filament} at layer ${layer}`] : []));
+  if (hidden.length > 0) parts.push(`Don't add another pause in Snapmaker Orca: that deletes ${hidden.join(", ").replace(/, ([^,]*)$/, " and $1")}, which its layer slider doesn't show.`);
+  parts.push("These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: each filament you replace should end below its pause and its replacement start above it. If you change the layer height, the numbers change too.");
+  const first = new Map(plan.shared.map((h) => [h.filaments[0]!, [...new Set(h.filaments)].filter((slot) => !plan.load.includes(slot))]));
+  const later = [...first.values()].flat().sort((a, b) => a - b);
+  const onHead = [...first].filter(([, slots]) => slots.length > 0).map(([slot, slots]) => `${numberList(slots)} on the same toolhead as filament ${slot}`);
+  if (later.length === 1) parts.push(`When you send the print, filament ${later[0]} isn't loaded yet, so it can't be matched by its color: put it on the same toolhead as filament ${[...first].find(([, s]) => s.length > 0)![0]} yourself.`);
+  else parts.push(`When you send the print, ${filamentList(later)} aren't loaded yet, so they can't be matched by their color: put ${onHead.join(", and ")}, yourself.`);
+  parts.push("At each pause, unload each filament you replace, load its replacement on the same toolhead and resume.");
+  return parts.join(" ");
+}
+
 /** The changes that one stop serves, together, in the order given. */
 function byStop(swaps: readonly FilamentSwap[], stop: (swap: FilamentSwap) => string): FilamentSwap[][] {
   const groups = new Map<string, FilamentSwap[]>();
@@ -165,7 +199,8 @@ function byStop(swaps: readonly FilamentSwap[], stop: (swap: FilamentSwap) => st
  *
  * @param byChange whether the plate's filaments come in with color changes at a layer
  */
-function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number, byChange: boolean): string {
+function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number, byChange: boolean, hiddenMarks: readonly HiddenMark[] = []): string {
+  if (plan.savedPauses) return savedPlanText(plan, filamentCount, mostAtOnce, hiddenMarks);
   const layers = plan.shared.every((h) => h.swaps.every((s) => s.pauseLayers !== undefined));
   const one = plan.shared.length === 1 && plan.shared[0]!.filaments.length === 2;
   const sharing = one ? "two of them share a toolhead, with a pause between" : "some of them share a toolhead: at a pause, you replace the one that is done with the next";
@@ -214,10 +249,14 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
     const swap = swaps[0]!;
     if (swap.pauses.length > 0) parts[parts.length - 1] += `, and the project already has ${pausesAt(swap.pauses)}, between the two.`;
     else if (noneFree.length > 0) parts[parts.length - 1] += ". Between the two, no layer is free for a pause: each already has a color change or other custom G-code.";
-    else parts[parts.length - 1] += `. In Snapmaker Orca, add a pause ${changePlace(swap, byChange)}.`;
+    else {
+      parts[parts.length - 1] += ".";
+      parts.push(...hiddenText(hiddenMarks), `In Snapmaker Orca, add a pause ${changePlace(swap, byChange)}.`);
+    }
   } else {
     for (const same of byStop(inPlace, (s) => pausesAt(s.pauses))) parts.push(`The project already has ${pausesAt(same[0]!.pauses)}: use ${same[0]!.pauses.length === 1 ? "it" : "one of them"} to ${replace(same)}.`);
     if (missing.length > 0) {
+      parts.push(...hiddenText(hiddenMarks));
       const stops = byStop(missing, (s) => changePlace(s, byChange)).sort((a, b) => (a[0]!.suggestedLayer ?? 0) - (b[0]!.suggestedLayer ?? 0));
       parts.push(`In Snapmaker Orca, add ${stops.map((same, i) => `${i > 0 ? "one" : same.length > 1 ? "one pause" : "a pause"} ${changePlace(same[0]!, byChange)} to ${replace(same)}`).join(", and ")}.`);
     }

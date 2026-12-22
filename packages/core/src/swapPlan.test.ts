@@ -123,6 +123,65 @@ describe("the swap plan", () => {
     expect(noteFor({ ...sooner, pauses: [pause, later] })).toContain("The project already has pauses at layers 38 and 39: use one of them to replace filament 3 with 5 and filament 4 with 6. These layer numbers");
   });
 
+  /** Filament 4 prints layers 31 to 40, is replaced by 5 and comes back for 61 to 70; 1, 2 and 3 print throughout. */
+  const back = (over: Partial<PlateFilaments> = {}): PlateFilaments => {
+    const run = (firstLayer: number, lastLayer: number) => ({ from: (firstLayer - 1) / 5, to: lastLayer / 5, firstLayer, lastLayer });
+    return {
+      plate: 1,
+      filaments: [use(1, 0, 20, 1, 100), use(2, 0, 20, 1, 100), use(3, 0, 20, 1, 100), { ...use(4, 6, 14, 31, 70), spans: [run(31, 40), run(61, 70)] }, use(5, 8, 12, 41, 60)],
+      mostAtOnce: 4,
+      markedLayers: [31, 41, 61],
+      pauses: [pauseOn(41), pauseOn(61)],
+      ...over,
+    };
+  };
+  const pauseOn = (layer: number) => ({ height: layer / 5, layer, stopsBefore: layer, kind: "pause" as const });
+
+  it("accepts the project's pauses for a filament that is unloaded and comes back", () => {
+    const plan = planFilamentSwaps(back(), 4)!;
+    expect(plan.savedPauses).toBe(true);
+    expect(plan.load).toEqual([1, 2, 3, 4]);
+    expect(plan.shared.map((h) => h.filaments)).toEqual([[4, 5, 4]]);
+    expect(plan.shared[0]!.swaps.map((s) => [s.outgoing, s.incoming, s.pauseLayers, s.pauses.map((p) => p.layer)])).toEqual([
+      [4, 5, { first: 41, last: 41 }, [41]],
+      [5, 4, { first: 61, last: 61 }, [61]],
+    ]);
+    const text = noteFor(back());
+    expect(text).toContain("the project's pauses already work as saved. Load filaments 1, 2, 3 and 4 to start. At the pause on layer 41, replace filament 4 with 5. At the pause on layer 61, replace filament 5 with 4. These layer numbers");
+    expect(text).toContain("filament 5 isn't loaded yet, so it can't be matched by its color: put it on the same toolhead as filament 4 yourself.");
+    expect(text).not.toContain("add a pause");
+    // One pause less, and they don't work: every filament keeps one toolhead for the whole print.
+    expect(planFilamentSwaps(back({ pauses: [pauseOn(41)] }), 4)?.savedPauses).toBeUndefined();
+  });
+
+  it("warns off adding a pause when the saved ones work but the slider hides one", () => {
+    const hiddenMarks = [{ layer: 61, shown: { kind: "color-change" as const, filament: 4 }, hidden: { kind: "pause" as const } }];
+    expect(noteFor(back({ hiddenMarks }))).toContain("Don't add another pause in Snapmaker Orca: that deletes the pause at layer 61, which its layer slider doesn't show.");
+  });
+
+  it("doesn't count on a hidden pause when it asks for another one, and says so", () => {
+    const pauses = [pauseOn(41)];
+    const hiddenMarks = [{ layer: 41, shown: { kind: "color-change" as const, filament: 5 }, hidden: { kind: "pause" as const } }];
+    // The pause on 41 serves 3 to 5, but adding the one 4 to 6 needs deletes it.
+    const earlier = byChange({ pauses, hiddenMarks });
+    earlier.filaments[3] = { ...earlier.filaments[3]!, lastLayer: 41, to: 8.2 };
+    earlier.filaments[4] = { ...earlier.filaments[4]!, firstLayer: 41 };
+    const plan = planFilamentSwaps(earlier, 4)!;
+    expect(plan.shared.flatMap((h) => h.swaps).every((s) => s.pauses.length === 0)).toBe(true);
+    expect(noteFor(earlier)).toContain("The project has a pause at layer 41 that Snapmaker Orca's layer slider doesn't show, because that layer has a color change too. Adding any pause deletes it, so the pauses suggested here don't rely on it. In Snapmaker Orca, add");
+    // With the pause shown, the plan keeps it.
+    const shown = { ...earlier, hiddenMarks: undefined } as PlateFilaments;
+    expect(planFilamentSwaps(shown, 4)!.shared.flatMap((h) => h.swaps).some((s) => s.pauses.length === 1)).toBe(true);
+  });
+
+  it("bounds the search for a plate with many filaments and pauses", () => {
+    const count = 600;
+    const filaments = Array.from({ length: count }, (_, i) => use(i + 1, i / 5, (i + 3) / 5, i + 1, i + 3));
+    const started = Date.now();
+    planFilamentSwaps({ plate: 1, filaments, mostAtOnce: 3, pauses: Array.from({ length: 600 }, (_, i) => pauseOn(i + 2)) }, 3);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
   it("says a filament that prints on one layer between two others is on that layer", () => {
     const one: PlateFilaments = {
       plate: 1,

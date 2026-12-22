@@ -62,6 +62,12 @@ export interface SwapPlan {
   shared: SharedToolhead[];
   /** The plate's pauses that fall between no shared toolhead's two filaments, lowest first. */
   otherPauses: PlatePause[];
+  /**
+   * Set when the plan is read off the pauses the file already has, for a plate where the filaments' first and last
+   * layers alone would ask for another pause: a filament is unloaded and comes back later. A toolhead's `filaments`
+   * can then list one filament twice.
+   */
+  savedPauses?: true;
 }
 
 /** A filament's span on the plate, in layers when the plate's layers are known, in steps of the layer height otherwise. */
@@ -109,6 +115,105 @@ function suggestLayers(swaps: readonly FilamentSwap[], markedLayers: readonly nu
  *   whenever the filaments have `firstLayer`)
  */
 export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, layerHeight = 0.2): SwapPlan | null {
+  const plan = planWith(plate, toolheads, layerHeight);
+  if (!plan || plan.shared.some((h) => h.swaps.some((s) => s.pauses.length === 0))) {
+    const saved = planFromPauses(plate, toolheads);
+    if (saved) return saved;
+  }
+  const lost = new Set((plate.hiddenMarks ?? []).filter((h) => h.hidden.kind === "pause").map((h) => h.layer));
+  // Adding a pause deletes the ones the slider hides, so a plan that adds one can't count on them.
+  if (!plan || lost.size === 0 || !plan.shared.some((h) => h.swaps.some((s) => s.suggestedLayer))) return plan;
+  return planWith({ ...plate, pauses: plate.pauses?.filter((p) => p.layer === undefined || !lost.has(p.layer)) }, toolheads, layerHeight);
+}
+
+/** Search steps the slot assignment may take: a plate has few stretches, a hostile file can have many. */
+const MAX_STEPS = 100_000;
+
+/** Gives every filament one toolhead so that no two on one toolhead print between the same two pauses, or null. */
+function assignToolheads(stretches: ReadonlyArray<ReadonlySet<number>>, toolheads: number): Map<number, number> | null {
+  const near = new Map<number, Set<number>>();
+  for (const stretch of stretches) {
+    if (stretch.size > toolheads) return null;
+    for (const slot of stretch) {
+      const others = near.get(slot) ?? new Set<number>();
+      for (const other of stretch) if (other !== slot) others.add(other);
+      near.set(slot, others);
+    }
+  }
+  const order = [...near.keys()].sort((a, b) => near.get(b)!.size - near.get(a)!.size || a - b);
+  const at = new Map<number, number>();
+  let steps = 0;
+  const place = (i: number, used: number): boolean => {
+    if (i === order.length) return true;
+    if (++steps > MAX_STEPS) return false;
+    const slot = order[i]!;
+    for (let head = 0; head < Math.min(toolheads, used + 1); head++) {
+      if ([...near.get(slot)!].some((other) => at.get(other) === head)) continue;
+      at.set(slot, head);
+      if (place(i + 1, Math.max(used, head + 1))) return true;
+      at.delete(slot);
+    }
+    return false;
+  };
+  return place(0, 0) ? at : null;
+}
+
+/**
+ * The plan the file's own pauses allow: the print is cut at each pause, and every filament keeps one toolhead for the
+ * whole print (the U1 matches filaments to toolheads once, when the print is sent). Null when the pauses don't allow
+ * it, or the plate's layers aren't known.
+ */
+function planFromPauses(plate: PlateFilaments, toolheads: number): SwapPlan | null {
+  const { filaments } = plate;
+  const pauses = (plate.pauses ?? []).filter((p) => p.stopsBefore !== undefined).sort((a, b) => a.stopsBefore! - b.stopsBefore!);
+  if (plate.byObject || !Number.isInteger(toolheads) || toolheads < 1 || filaments.length <= toolheads || plate.mostAtOnce > toolheads) return null;
+  if (pauses.length === 0 || filaments.some((f) => f.firstLayer === undefined || f.lastLayer === undefined)) return null;
+  const spans = filaments.flatMap((f) => (f.spans ?? [{ from: f.from, to: f.to, firstLayer: f.firstLayer!, lastLayer: f.lastLayer! }]).map((s) => ({ ...s, slot: f.slot })));
+  const cuts = [...new Set([1, ...pauses.map((p) => p.stopsBefore!)])].sort((a, b) => a - b);
+  // What each filament prints between one pause and the next: its lowest and highest there.
+  const stretches = cuts.map((first, i) => {
+    const last = (cuts[i + 1] ?? Infinity) - 1;
+    const printed = new Map<number, { from: number; to: number; firstLayer: number; lastLayer: number }>();
+    for (const span of spans) {
+      if (span.lastLayer < first || span.firstLayer > last) continue;
+      const known = printed.get(span.slot);
+      const part = { from: span.from, to: span.to, firstLayer: Math.max(first, span.firstLayer), lastLayer: Math.min(last, span.lastLayer) };
+      printed.set(span.slot, known ? { from: Math.min(known.from, part.from), to: Math.max(known.to, part.to), firstLayer: Math.min(known.firstLayer, part.firstLayer), lastLayer: Math.max(known.lastLayer, part.lastLayer) } : part);
+    }
+    return printed;
+  });
+  const at = assignToolheads(stretches.map((s) => new Set(s.keys())), toolheads);
+  if (!at) return null;
+  const heads = new Map<number, { filaments: number[]; swaps: FilamentSwap[]; last: { to: number; lastLayer: number } }>();
+  const used = new Set<PlatePause>();
+  for (const stretch of stretches) {
+    for (const [slot, part] of [...stretch].sort((a, b) => a[0] - b[0])) {
+      const head = heads.get(at.get(slot)!);
+      if (!head) {
+        heads.set(at.get(slot)!, { filaments: [slot], swaps: [], last: part });
+        continue;
+      }
+      const outgoing = head.filaments[head.filaments.length - 1]!;
+      if (outgoing !== slot) {
+        const between = pauses.filter((p) => p.stopsBefore! > head.last.lastLayer && p.stopsBefore! <= part.firstLayer);
+        for (const p of between) used.add(p);
+        head.filaments.push(slot);
+        head.swaps.push({ outgoing, incoming: slot, after: head.last.to, before: part.from, pauseLayers: { first: head.last.lastLayer + 1, last: part.firstLayer }, pauses: between });
+      }
+      head.last = part;
+    }
+  }
+  const all = [...heads.values()];
+  return {
+    plate: plate.plate,
+    load: all.map((h) => h.filaments[0]!).sort((a, b) => a - b),
+    shared: all.filter((h) => h.swaps.length > 0).map((h) => ({ filaments: h.filaments, swaps: h.swaps })),
+    otherPauses: pauses.filter((p) => !used.has(p)),
+    savedPauses: true,
+  };
+}
+
+function planWith(plate: PlateFilaments, toolheads: number, layerHeight: number): SwapPlan | null {
   const { filaments } = plate;
   if (plate.byObject || !Number.isInteger(toolheads) || toolheads < 1 || filaments.length <= toolheads || plate.mostAtOnce > toolheads) return null;
   const layers = filaments.every((f) => f.firstLayer !== undefined && f.lastLayer !== undefined);

@@ -401,6 +401,18 @@ export interface FilamentSlotInfo {
 }
 
 // @public
+export interface FilamentSpan {
+    // (undocumented)
+    firstLayer: number;
+    // (undocumented)
+    from: number;
+    // (undocumented)
+    lastLayer: number;
+    // (undocumented)
+    to: number;
+}
+
+// @public
 export interface FilamentSwap {
     after: number;
     before: number;
@@ -424,6 +436,16 @@ export const FILE_PRINT_SETTING_KEYS: readonly string[];
 export function formatWhatChanged(record: WhatChanged, options?: {
     cliHints?: boolean;
 }): string;
+
+// @public
+export interface HiddenMark {
+    // (undocumented)
+    hidden: LayerMark;
+    // (undocumented)
+    layer: number;
+    // (undocumented)
+    shown: LayerMark;
+}
 
 // @public
 export type HighFlowHotends = boolean | boolean[];
@@ -501,6 +523,13 @@ export type KnownValueLayout = (typeof VALUE_LAYOUTS)[number];
 
 // @public
 export const LARGE_PROJECT_BYTES: number;
+
+// @public
+export interface LayerMark {
+    filament?: number;
+    // (undocumented)
+    kind: "pause" | "color-change" | "custom";
+}
 
 // @public
 export function listProfiles(source: ProfileSource | ProfileCatalog, filter?: {
@@ -653,6 +682,7 @@ export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, laye
 export interface PlateFilaments {
     byObject?: true;
     filaments: PlateFilamentUse[];
+    hiddenMarks?: HiddenMark[];
     layerHeights?: {
         thinnest: number;
         thickest: number;
@@ -674,6 +704,7 @@ export interface PlateFilamentUse {
     from: number;
     lastLayer?: number;
     slot: number;
+    spans?: FilamentSpan[];
     to: number;
     uses: FilamentUse[];
 }
@@ -1181,6 +1212,7 @@ export interface SwapPlan {
     load: number[];
     otherPauses: PlatePause[];
     plate: number;
+    savedPauses?: true;
     shared: SharedToolhead[];
 }
 
