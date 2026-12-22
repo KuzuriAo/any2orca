@@ -3,8 +3,7 @@
   import { planFilamentSwaps, type Inspection, type PlateFilaments, type Shifts, type SwapPlan } from 'any2orca';
   import { computePlateGridOffsets, resolveSourceVendor } from '../plateGrid';
   import {
-    formatSwapPauseRange,
-    formatSwapPauseStatus,
+    formatSwapPlanSteps,
     plateFilamentSummary,
     swatchColor,
     U1_TOOLHEADS,
@@ -233,19 +232,23 @@
           </span>
           <span>to start</span>
         </div>
-        {#each plateSwapPlan.shared as head}
-          {#each head.swaps as swap (`${swap.outgoing}-${swap.incoming}`)}
-            <div class="swap-plan-line" data-testid="swap-plan-step">
-              <span class="swap-plan-pair">
-                {@render filamentChip(swap.outgoing)}
-                <span>then</span>
-                {@render filamentChip(swap.incoming)}
-              </span>
-              <span class="swap-plan-detail">
-                {formatSwapPauseRange(swap)}; <span class="swap-plan-status">{formatSwapPauseStatus(swap)}</span>
-              </span>
-            </div>
-          {/each}
+        {#each formatSwapPlanSteps(plateSwapPlan) as step (`${step.swap.outgoing}-${step.swap.incoming}`)}
+          <div class="swap-plan-line" data-testid="swap-plan-step">
+            <span class="swap-plan-pair">
+              {@render filamentChip(step.swap.outgoing)}
+              <span>then</span>
+              {@render filamentChip(step.swap.incoming)}
+            </span>
+            <span class="swap-plan-detail">
+              {#if step.range}
+                {step.range}; <span class="swap-plan-status">{step.status}</span>
+              {:else if step.status}
+                <span class="swap-plan-status">{step.status}</span>
+              {:else}
+                {step.note}
+              {/if}
+            </span>
+          </div>
         {/each}
       </div>
     {/if}

@@ -4,7 +4,7 @@
  * than the U1 prints with, or more in all than it has toolheads, a compact swap plan when one exists, and a safe
  * color for each swatch.
  */
-import type { FilamentSwap, PlateFilaments } from "any2orca";
+import type { FilamentSwap, PlateFilaments, SwapPlan } from "any2orca";
 
 /** The U1 prints with four filaments at a time, one per toolhead. */
 export const U1_TOOLHEADS = 4;
@@ -67,4 +67,42 @@ export function formatSwapPauseStatus(swap: Pick<FilamentSwap, "pauses">): strin
   return heights.length === 1
     ? `already at ${heights[0]} mm`
     : `already at ${formatList(heights)} mm`;
+}
+
+export interface FormattedSwapStep {
+  swap: FilamentSwap;
+  range?: string;
+  status?: string;
+  note?: string;
+  text: string;
+}
+
+/** Formats every change in a swap plan in display order, noting shared pauses only once. */
+export function formatSwapPlanSteps(plan: Pick<SwapPlan, "shared">): FormattedSwapStep[] {
+  const seenSuggestedLayers = new Set<number>();
+  const steps: FormattedSwapStep[] = [];
+  for (const head of plan.shared) {
+    for (const swap of head.swaps) {
+      if (swap.pauses.length > 0) {
+        const range = formatSwapPauseRange(swap);
+        const status = formatSwapPauseStatus(swap);
+        steps.push({ swap, range, status, text: `${range}; ${status}` });
+      } else if (typeof swap.suggestedLayer === "number") {
+        const alreadySuggested = seenSuggestedLayers.has(swap.suggestedLayer);
+        seenSuggestedLayers.add(swap.suggestedLayer);
+        const status = alreadySuggested
+          ? `same pause, on layer ${swap.suggestedLayer}`
+          : `add a pause on layer ${swap.suggestedLayer} in Snapmaker Orca`;
+        steps.push({ swap, status, text: status });
+      } else if (swap.suggestedLayer === null) {
+        const note = "no layer is free for a pause: each already has a color change or other custom G-code";
+        steps.push({ swap, note, text: note });
+      } else {
+        const range = formatSwapPauseRange(swap);
+        const status = formatSwapPauseStatus(swap);
+        steps.push({ swap, range, status, text: `${range}; ${status}` });
+      }
+    }
+  }
+  return steps;
 }

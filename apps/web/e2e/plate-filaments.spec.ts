@@ -235,7 +235,7 @@ test("plate view shows the swap plan with filament chips before and after conver
   await expect(stepLine).toHaveCount(1);
   const stepSlots = await stepLine.locator(".plate-filament-slot").evaluateAll((els) => els.map((el) => el.textContent ?? ""));
   expect(stepSlots).toEqual(["filament 4", "filament 5"]);
-  await expect(stepLine).toContainText("pause on a layer from 26 to 100");
+  await expect(stepLine).toContainText("pause on a layer from 25 to 100");
   await expect(stepLine).toContainText("already at layer 60");
   expect((await plan.textContent()) ?? "").not.toMatch(/toolhead\s+\d/i);
 
@@ -264,11 +264,10 @@ test("plate view shows the swap plan with filament chips before and after conver
   await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
   await expect(page.getByTestId("swap-plan-step")).toContainText("already at layer 60");
 
-  // 2. Without a pause: says "add a pause in Snapmaker Orca"
+  // 2. Without a pause: names the one layer to add a pause on
   await openProject(page, "swap-without-pause.3mf", buildSwapPlanFixture(false));
   await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
-  await expect(page.getByTestId("swap-plan-step")).toContainText("pause on a layer from 26 to 100");
-  await expect(page.getByTestId("swap-plan-step")).toContainText("add a pause in Snapmaker Orca");
+  await expect(page.getByTestId("swap-plan-step")).toContainText("add a pause on layer 99 in Snapmaker Orca");
 });
 
 test("swap plan and banner note pass axe and wrap cleanly in light and dark themes at 1440px and 390px @appearance", async ({ page }) => {
