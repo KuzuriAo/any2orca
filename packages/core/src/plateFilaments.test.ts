@@ -665,6 +665,26 @@ describe("the layer heights a plate prints", () => {
     expect(layered(stripes).layerRuns).toBeUndefined();
   });
 
+  it("give a range's filament the layers whose middle is in it, in place of the object's own", () => {
+    const ranged = (ranges: string) => {
+      const objects = Array.from({ length: 18 }, (_, i) => ` <object id="${i + 1}">\n${ranges}\n </object>\n`).join("");
+      return plate(inspect(edited({ "Metadata/layer_config_ranges.xml": () => `<objects>\n${objects}</objects>\n` })).plateFilaments, 2);
+    };
+    const range = (from: number, to: number, filament: number) => `  <range min_z="${from}" max_z="${to}">\n   <option opt_key="extruder">${filament}</option>\n  </range>`;
+    const layers = (p: PlateFilaments) => p.filaments.map((f) => [f.slot, ...(f.spans ?? [{ firstLayer: f.firstLayer, lastLayer: f.lastLayer }]).map((s) => `${s.firstLayer}-${s.lastLayer}`)]);
+    const top = ranged("").filaments[0]!.lastLayer!;
+    // Layers are 0.2 mm: 4.26 mm is below the middle of layer 22, 6.52 mm above that of layer 33.
+    const between = ranged(`${range(4.26, 6.52, 1)}\n${range(6.52, 8, 2)}`);
+    expect(layers(between)).toEqual([[1, "22-33"], [2, "34-40"], [4, "1-21", `41-${top}`]]);
+    expect(between.mostAtOnce).toBe(1);
+    expect(between.filaments[0]).toMatchObject({ uses: ["height-range"], from: 4.2, to: 6.6 });
+    // Ranges over the whole object leave none of its own filament; one too thin for a layer's middle, or above the object, prints nothing.
+    expect(layers(ranged(`${range(0, 10, 1)}\n${range(10, 500, 2)}`))).toEqual([[1, "1-50"], [2, `51-${top}`]]);
+    const height = ranged("").filaments[0]!.to;
+    expect(layers(ranged(`${range(0, 10, 1)}\n${range(10, height - 0.00005, 2)}`))).toEqual([[1, "1-50"], [2, `51-${top}`]]);
+    expect(layers(ranged(`${range(4.32, 4.38, 1)}\n${range(400, 500, 2)}`))).toEqual([[4, `1-${top}`]]);
+  });
+
   it("come from the heights the file sets where the layers can't be worked out (a raft)", () => {
     const bytes = edited({ [PROJECT_SETTINGS]: (text) => setting("raft_layers", "2")(setting("layer_height", "0.1")(text)) });
     const fourth = plate(inspect(bytes).plateFilaments, 4);

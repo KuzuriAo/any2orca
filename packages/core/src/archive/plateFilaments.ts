@@ -175,6 +175,8 @@ const MAX_LAYER_RUNS = 100;
 /** Far past any real project; bounds the lists a crafted file can make this read. */
 const MAX_BLOCKS = 20_000;
 const MAX_RANGES = 10_000;
+/** Pieces height ranges cut a project's parts into; past it a part counts for its whole height, ranges included. */
+const MAX_RANGE_CUTS = 100_000;
 const MAX_TOOL_CHANGES = 10_000;
 const MAX_PAUSES = 1_000;
 /** A G-code line that stops a print for the user (Snapmaker's, Marlin's, Klipper's, Bambu's), its comment removed. */
@@ -439,6 +441,31 @@ interface Use {
   use: KnownFilamentUse;
   from: number;
   to: number;
+  /** The ends of a use that a height range sets, not the model: they move to the layer the slicer changes filaments at. */
+  cut?: { from: boolean; to: boolean; layers: string };
+}
+
+/** What is left of `from` to `to` outside the ranges (lowest first), and which ends of each piece a range made. */
+function outsideRanges(from: number, to: number, ranges: ReadonlyArray<{ from: number; to: number }>): Array<{ from: number; to: number; cut: { from: boolean; to: boolean } }> {
+  const pieces: Array<{ from: number; to: number; cut: { from: boolean; to: boolean } }> = [];
+  let start = from;
+  let cut = false;
+  for (const range of ranges) {
+    if (range.to <= start || range.from >= to) continue;
+    if (range.from > start) pieces.push({ from: start, to: range.from, cut: { from: cut, to: true } });
+    start = range.to;
+    cut = true;
+  }
+  if (start < to || !cut) pieces.push({ from: start, to, cut: { from: cut, to: false } });
+  return pieces;
+}
+
+/** Where a filament set from the height `z` up starts: the slicer gives a layer the filament set at its middle. */
+function rangeEdge(tops: readonly number[], z: number): number {
+  const layer = layerEndingAt(tops, z);
+  const top = tops[layer - 1]!;
+  const bottom = tops[layer - 2] ?? 0;
+  return z <= (bottom + top) / 2 + SAME_HEIGHT ? bottom : top;
 }
 
 /** One filament's runs of layers: ranges that touch or overlap are one. */
@@ -550,6 +577,7 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
   /** The same uses, one list per object. */
   const objectUsesByPlate = new Map<number, Use[][]>();
   const topByPlate = new Map<number, number>();
+  let rangeCuts = MAX_RANGE_CUTS;
   /** The filaments a plate's objects print with, supports aside: what decides whether its tool changes apply. */
   const objectFilamentsByPlate = new Map<number, Set<number>>();
 
@@ -563,11 +591,13 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     objectUsesByPlate.set(plate, perObject);
     const objectFilaments = objectFilamentsByPlate.get(plate) ?? new Set<number>();
     objectFilamentsByPlate.set(plate, objectFilaments);
-    const add = (slot: number, use: KnownFilamentUse, from: number, to: number) => {
+    /** Which of the plate's layer lists is this object's. */
+    let layersKey = "";
+    const add = (slot: number, use: KnownFilamentUse, from: number, to: number, cut?: { from: boolean; to: boolean }) => {
       // A height that isn't known (no mesh found) counts from the plate up to where the object is known to end.
       const low = Number.isFinite(from) ? Math.max(0, from) : 0;
       const high = Number.isFinite(to) ? Math.max(low, to) : low;
-      const used = { slot, use, from: low, to: high };
+      const used: Use = { slot, use, from: low, to: high, ...(cut ? { cut: { ...cut, layers: layersKey } } : {}) };
       uses.push(used);
       own.push(used);
       if (use !== "support") objectFilaments.add(slot);
@@ -611,8 +641,9 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
         const profile = layerProfiles.get(object.id);
         const ranges = position > 0 ? rangeLayerHeights.get(position) : undefined;
         const list = layerInputsByPlate.get(plate) ?? [];
+        layersKey = `${objectHeight}|${objectLayerHeight}|${profile || ranges ? object.id : ""}`;
         list.push({
-          key: `${objectHeight}|${objectLayerHeight}|${profile || ranges ? object.id : ""}`,
+          key: layersKey,
           id: object.id,
           height: objectHeight,
           layerHeight: objectLayerHeight,
@@ -630,6 +661,8 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     const partSettings = new Map((settings?.parts ?? []).map((p) => [p.id, p]));
     const placementById = new Map<string, PartPlacement>();
     for (const p of placements) if (!placementById.has(p.id)) placementById.set(p.id, p);
+    // A filament set for a range of the object's height prints there instead of its parts' own, but not a modifier's own.
+    const ranges = (position > 0 ? (heightRanges.get(position) ?? []) : []).filter((range) => !(objectTop > 0) || range.from < objectTop).sort((a, b) => a.from - b.from);
     const partIds = settings && settings.parts.length > 0 ? settings.parts.map((p) => p.id) : placements.map((p) => p.id);
     if (partIds.length === 0) add(existing(objectFilament || 1), "object", 0, 0);
     for (const partId of partIds) {
@@ -642,7 +675,17 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
       const paint = placement ? paintOf.get(placement) : undefined;
       const found = paint !== undefined && paint.triangles > 0;
       // A part painted all over prints none of its own filament.
-      if (!found || paint.unpainted || paintDepthSet) add(existing(own || objectFilament || 1), own > 0 ? "part" : "object", from, to);
+      if (!found || paint.unpainted || paintDepthSet) {
+        const filament = existing(own || objectFilament || 1);
+        const use = own > 0 ? "part" : "object";
+        if (ranges.length === 0 || ranges.length >= rangeCuts || Number.isNaN(from) || (own > 0 && part?.subtype === "modifier_part")) add(filament, use, from, to);
+        else {
+          rangeCuts -= ranges.length + 1;
+          for (const piece of outsideRanges(from, to, ranges)) add(filament, use, piece.from, piece.to, piece.cut);
+          // The slicer still counts it as one the object uses.
+          objectFilaments.add(filament);
+        }
+      }
       if (found && part?.subtype !== "modifier_part") {
         for (const [filament, [zMin, zMax]] of paint.painted) add(filament, "paint", Number.isNaN(zMin) ? from : zMin, Number.isNaN(zMax) ? to : zMax);
       }
@@ -650,7 +693,10 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     if (objectTop > (topByPlate.get(plate) ?? 0)) topByPlate.set(plate, objectTop);
 
     // A filament set for a range of the object's height: the ranges file numbers objects in the order the model builds them.
-    for (const range of position > 0 ? (heightRanges.get(position) ?? []) : []) add(existing(range.filament), "height-range", range.from, Math.min(range.to, objectTop || range.to));
+    for (const range of ranges) {
+      const ends = objectTop > 0 && range.to >= objectTop;
+      add(existing(range.filament), "height-range", range.from, ends ? objectTop : range.to, { from: true, to: !ends });
+    }
 
     // Supports and raft, where the object has them; filament 0 is "whichever is printing", which adds none.
     if (isOn(setting("enable_support")) || positiveNumber(setting("enforce_support_layers")) > 0 || positiveNumber(setting("raft_layers")) > 0) {
@@ -662,6 +708,24 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
   }
 
   const layersByPlate = new Map([...layerInputsByPlate].map(([plate, inputs]) => [plate, plateLayerTops(inputs, firstLayer, minLayer)]));
+
+  // A filament set for a range of heights starts and ends between two of its object's layers.
+  for (const [plate, uses] of usesByPlate) {
+    const objectLayers = layersByPlate.get(plate)?.byObject;
+    if (!objectLayers) continue;
+    const unprinted = new Set<Use>();
+    for (const use of uses) {
+      const tops = use.cut && objectLayers.get(use.cut.layers);
+      if (!tops) continue;
+      if (use.cut!.from) use.from = rangeEdge(tops, use.from);
+      if (use.cut!.to) use.to = rangeEdge(tops, use.to);
+      // One with no layer's middle in it prints nothing, nor does what is left above the last layer.
+      if (use.from > Math.min(use.to, tops[tops.length - 1]!) - SAME_HEIGHT) unprinted.add(use);
+    }
+    const prints = (use: Use) => !unprinted.has(use);
+    usesByPlate.set(plate, uses.filter(prints));
+    objectUsesByPlate.set(plate, (objectUsesByPlate.get(plate) ?? []).map((own) => own.filter(prints)));
+  }
 
   // Tool changes at a layer, on a plate whose objects print with one filament of a project that has several.
   for (const [plate, stored] of toolChanges) {
@@ -787,7 +851,7 @@ function plateLayerTops(
   inputs: ReadonlyArray<{ key: string; id: string; height: number; layerHeight: number; profile?: LayerProfile; ranges?: ReadonlyArray<{ from: number; to: number; layerHeight: number }> }> | null | undefined,
   firstLayer: number,
   minLayer: number,
-): { tops: number[]; thinnest: number; thickest: number; variable: Array<{ object: string; thinnest: number; thickest: number }> } | null {
+): { tops: number[]; byObject: ReadonlyMap<string, readonly number[]>; thinnest: number; thickest: number; variable: Array<{ object: string; thinnest: number; thickest: number }> } | null {
   if (!inputs || inputs.length === 0) return null;
   const variable: Array<{ object: string; thinnest: number; thickest: number }> = [];
   const lists = new Map<string, number[]>();
@@ -816,7 +880,7 @@ function plateLayerTops(
     }
   }
   const tops = mergeLayerTops([...lists.values()]);
-  return thinnest <= thickest ? { tops, thinnest, thickest, variable } : { tops, thinnest: firstLayer, thickest: firstLayer, variable };
+  return { tops, byObject: lists, ...(thinnest <= thickest ? { thinnest, thickest } : { thinnest: firstLayer, thickest: firstLayer }), variable };
 }
 
 /**
