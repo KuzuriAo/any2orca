@@ -464,7 +464,7 @@ export class ProfileCatalog {
 
   /**
    * The highest filament number this catalog's Snapmaker Orca release prints in every layer whatever else is on
-   * the plate, or null when the release has no such limit. Snapmaker Orca 2.4.0 to 2.4.2 can leave filament 17
+   * the plate, or null when the release has no such limit. Snapmaker Orca 2.4.0 to 2.4.3 can leave filament 17
    * and up out of some layers, with no message, when the filament 16 numbers below it prints on the same plate
    * (the key its tool order cache uses, read from each release's own source code when its profile data is
    * generated), so for them this is 16; a release whose source no longer has that key gives null. `convert()`
