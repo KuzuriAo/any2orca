@@ -423,6 +423,11 @@ test("Print steps renders only the sheet in print media with boxes, swatches, an
   const sheetPage = page.getByTestId("swap-sheet-page");
   await expect(sheetPage).toBeVisible();
   await expect(page.locator("#app")).toBeHidden();
+  const minHeights = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).minHeight,
+    body: getComputedStyle(document.body).minHeight,
+  }));
+  expect(minHeights).toEqual({ html: "0px", body: "0px" });
 
   await expect(sheetPage.getByTestId("swap-sheet-file")).toHaveText("swap-with-pause.3mf");
   await expect(sheetPage.locator("h1")).toHaveText(sheet.title);

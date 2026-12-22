@@ -72,6 +72,7 @@
     :global(html.printing-swap-sheet body) {
       background: white !important;
       color: black !important;
+      min-height: 0 !important;
       margin: 0 !important;
       padding: 0 !important;
       print-color-adjust: exact;
