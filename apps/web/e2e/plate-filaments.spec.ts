@@ -294,3 +294,44 @@ test("swap plan and banner note pass axe and wrap cleanly in light and dark them
     }
   }
 });
+
+test("plate view renders a saved-pauses plan that repeats the same pair twice and shows hidden-pause guidance", async ({ page }) => {
+  const entries = unzipSync(new Uint8Array(sevenPlates));
+  const layers: Array<[number, number, number]> = [
+    [2, 2, 1],
+    [4, 2, 2],
+    [6, 2, 3],
+    [8, 2, 5],
+    [8, 1, 1],
+    [10, 2, 1],
+    [12, 2, 2],
+    [14, 2, 3],
+    [16, 2, 4],
+    [16, 1, 1],
+    [18, 2, 1],
+    [20, 2, 2],
+    [22, 2, 3],
+    [24, 2, 5],
+    [24, 1, 1],
+  ];
+  const xml = layers
+    .map(([z, type, ext]) => `<layer top_z="${z}" type="${type}" extruder="${ext}" color="" extra="" gcode="${type === 1 ? "M601" : ""}"/>`)
+    .join("\n");
+  entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(
+    `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n<plate_info id="2"/>\n${xml}\n<mode value="MultiAsSingle"/>\n</plate>\n</custom_gcodes_per_layer>\n`,
+  );
+  const fixture = Buffer.from(zipSync(entries, { level: 0 }));
+
+  await openProject(page, "repeated-pair-saved-pauses.3mf", fixture);
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+
+  await expect(page.getByTestId("swap-plan-saved")).toHaveText("The project's pauses already work as saved.");
+  const steps = page.getByTestId("swap-plan-step");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText("already at layer 40");
+  await expect(steps.nth(1)).toContainText("already at layer 80");
+  await expect(steps.nth(2)).toContainText("already at layer 120");
+  await expect(page.getByTestId("swap-plan-hidden")).toHaveText(
+    "Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pauses at layers 40, 80 and 120, which are still in the project, and any change there deletes them.",
+  );
+});

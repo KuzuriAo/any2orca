@@ -3,6 +3,8 @@
   import { planFilamentSwaps, type Inspection, type PlateFilaments, type Shifts, type SwapPlan } from 'any2orca';
   import { computePlateGridOffsets, resolveSourceVendor } from '../plateGrid';
   import {
+    formatSwapPlanHiddenMarks,
+    formatSwapPlanNoWay,
     formatSwapPlanSteps,
     plateFilamentSummary,
     swatchColor,
@@ -59,6 +61,10 @@
     }
     return plateUse ? planFilamentSwaps(plateUse, U1_TOOLHEADS, inspection.layerHeight ?? undefined) : null;
   });
+  let swapPlanNoWay = $derived(plateSwapPlan ? formatSwapPlanNoWay(plateSwapPlan, plateUse?.hiddenMarks) : null);
+  let swapPlanHiddenLines = $derived(
+    plateSwapPlan && !swapPlanNoWay ? formatSwapPlanHiddenMarks(plateSwapPlan, plateUse?.hiddenMarks) : [],
+  );
 
   function isPlateEmpty(plateNum: number): boolean {
     if (inspection.objects && inspection.objects.length > 0) {
@@ -223,33 +229,47 @@
     </div>
     {#if plateSwapPlan}
       <div class="plate-swap-plan" data-testid="plate-swap-plan">
-        <div class="swap-plan-line" data-testid="swap-plan-load">
-          <span class="swap-plan-heading">Load</span>
-          <span class="swap-plan-chips">
-            {#each plateSwapPlan.load as slot (slot)}
-              {@render filamentChip(slot)}
-            {/each}
-          </span>
-          <span>to start</span>
-        </div>
-        {#each formatSwapPlanSteps(plateSwapPlan) as step (`${step.swap.outgoing}-${step.swap.incoming}`)}
-          <div class="swap-plan-line" data-testid="swap-plan-step">
-            <span class="swap-plan-pair">
-              {@render filamentChip(step.swap.outgoing)}
-              <span>then</span>
-              {@render filamentChip(step.swap.incoming)}
-            </span>
-            <span class="swap-plan-detail">
-              {#if step.range}
-                {step.range}; <span class="swap-plan-status">{step.status}</span>
-              {:else if step.status}
-                <span class="swap-plan-status">{step.status}</span>
-              {:else}
-                {step.note}
-              {/if}
-            </span>
+        {#if swapPlanNoWay}
+          <div class="swap-plan-line swap-plan-detail" data-testid="swap-plan-no-way">
+            {swapPlanNoWay}
           </div>
-        {/each}
+        {:else}
+          <div class="swap-plan-line" data-testid="swap-plan-load">
+            <span class="swap-plan-heading">Load</span>
+            <span class="swap-plan-chips">
+              {#each plateSwapPlan.load as slot (slot)}
+                {@render filamentChip(slot)}
+              {/each}
+            </span>
+            <span>to start</span>
+          </div>
+          {#if plateSwapPlan.savedPauses}
+            <div class="swap-plan-line swap-plan-detail" data-testid="swap-plan-saved">
+              The project's pauses already work as saved.
+            </div>
+          {/if}
+          {#each formatSwapPlanSteps(plateSwapPlan) as step, index (index)}
+            <div class="swap-plan-line" data-testid="swap-plan-step">
+              <span class="swap-plan-pair">
+                {@render filamentChip(step.swap.outgoing)}
+                <span>then</span>
+                {@render filamentChip(step.swap.incoming)}
+              </span>
+              <span class="swap-plan-detail">
+                {#if step.range}
+                  {step.range}; <span class="swap-plan-status">{step.status}</span>
+                {:else}
+                  <span class="swap-plan-status">{step.status}</span>
+                {/if}
+              </span>
+            </div>
+          {/each}
+          {#each swapPlanHiddenLines as line, index (index)}
+            <div class="swap-plan-line swap-plan-detail" data-testid="swap-plan-hidden">
+              {line}
+            </div>
+          {/each}
+        {/if}
       </div>
     {/if}
   {/if}
