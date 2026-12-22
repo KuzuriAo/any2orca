@@ -153,7 +153,7 @@ Pause 2: layer 7 (1.4 mm)
 [ ] Resume the print.
 ```
 
-A filament goes by its product color name where the preset and color match a known one, and otherwise by its preset and color. Every pause is listed, also one with nothing to change. The heights in mm are there where the file gives them. A plate that has more than four filaments and no sheet gets a line that says why.
+A filament goes by its product color name where the preset and color match a known one, and otherwise by its preset and color. Every pause is listed, also one with nothing to change. Each pause has its layer and its height in mm. One of the two is left out where it can't be worked out: the layer, on a plate whose layers aren't numbered (above); the height, for a pause to add on a plate whose layer thickness changes 100 times or more, as variable layer heights can make it. A plate that has more than four filaments and no sheet gets a line that says why.
 
 Options: `--json` prints the whole reading as JSON (`"format": "any2orca-inspect"`, `"version": 1`, the file's name, and `inspection`, which is what the library's `inspect()` returns, every object with its plate and footprint included; with `toolheads` and `swapPlans`, the library's `planFilamentSwaps()` for each plate that needs one, when one does); `--swap-sheet` prints only the steps for each plate that changes filaments at pauses (below), and with `--json` adds them as `swapSheets`, the library's `swapSheet()`; `--max-unpacked <size>` as on `convert`. Exit codes: `0` read, `2` a file that can't be read or a usage error.
 

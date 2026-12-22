@@ -20,7 +20,7 @@ function stack(colors: number[], over: Partial<PlateFilaments> = {}): PlateFilam
     });
     return { slot, uses: ["layer-change"], from: spans[0]!.from, to: spans[spans.length - 1]!.to, firstLayer: spans[0]!.firstLayer, lastLayer: spans[spans.length - 1]!.lastLayer, ...(spans.length > 1 ? { spans } : {}) };
   });
-  return { plate: 1, filaments, mostAtOnce: 1, markedLayers: colors.flatMap((c, i) => (i > 0 && c !== colors[i - 1] ? [i + 1] : [])), layerHeights: { thinnest: 0.2, thickest: 0.2 }, ...over };
+  return { plate: 1, filaments, mostAtOnce: 1, markedLayers: colors.flatMap((c, i) => (i > 0 && c !== colors[i - 1] ? [i + 1] : [])), layerHeights: { thinnest: 0.2, thickest: 0.2 }, layerRuns: [{ from: 0, to: colors.length / 5, firstLayer: 1, lastLayer: colors.length }], ...over };
 }
 
 const COLORS = ["Black", "White", "Blue", "Red", "Green", "Orange", "Gray"];
@@ -121,8 +121,15 @@ Pause 2: layer 7 (1.4 mm)
     expect(Math.max(...text.split("\n").map((line) => line.length))).toBeLessThan(400);
   });
 
+  it("gives an added pause its height above a base of thicker layers", () => {
+    // Layers 1 to 4 are 0.16 mm, the rest 0.08 mm.
+    const base = textFor(stack(RETURNS, { layerRuns: [{ from: 0, to: 0.64, firstLayer: 1, lastLayer: 4 }, { from: 0.64, to: 0.96, firstLayer: 5, lastLayer: 8 }] }));
+    expect(base).toContain("[ ] Add a pause on layer 3 (0.48 mm).\n[ ] Add a pause on layer 7 (0.88 mm).\n");
+    expect(base).toContain("\nPause 2: layer 7 (0.88 mm)\n");
+  });
+
   it("has no height where the file doesn't give one, and only heights where the layers aren't known", () => {
-    const varies = textFor(stack(RETURNS, { layerHeights: { thinnest: 0.1, thickest: 0.2 } }));
+    const varies = textFor(stack(RETURNS, { layerRuns: undefined }));
     expect(varies).toContain("[ ] Add a pause on layer 3.\n");
     expect(varies).toContain("\nPause 1: layer 3\n");
     const known = stack([1, 1, 2, 2, 3, 3, 4, 4, 5, 5], { pauses: [{ height: 1.6, kind: "pause" }], markedLayers: undefined });

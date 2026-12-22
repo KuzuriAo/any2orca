@@ -57,7 +57,7 @@ export interface PlateFilamentUse {
   spans?: FilamentSpan[];
 }
 
-/** One run of layers a filament prints on without a break. */
+/** A run of layers: one a filament prints on without a break, or one of equally thick layers. */
 export interface FilamentSpan {
   from: number;
   to: number;
@@ -148,6 +148,13 @@ export interface PlateFilaments {
     variable?: Array<{ object: string; thinnest: number; thickest: number }>;
   };
   /**
+   * The plate's layers from the bottom up, as runs of equally thick ones, so a layer's height can be worked out: layer
+   * `n` of a run ends at `from + (to - from) * (n - firstLayer + 1) / (lastLayer - firstLayer + 1)`. Absent when the
+   * layers can't be worked out (see {@link PlateFilamentUse.firstLayer}), and when there would be more than
+   * 100 runs, as variable layer heights can make it.
+   */
+  layerRuns?: FilamentSpan[];
+  /**
    * Set when the plate prints object by object (its own setting or the project's): the slicer then applies no
    * pauses at a layer, so the plate has no `pauses`, no layer numbers and no swap plan.
    */
@@ -163,6 +170,8 @@ const CUSTOM_GCODE_PATH = "Metadata/custom_gcode_per_layer.xml";
 const MAX_AUX_BYTES = 16 * 1024 * 1024;
 /** The most objects with variable layer heights a plate lists. */
 const MAX_VARIABLE_OBJECTS = 50;
+/** The most runs of equally thick layers a plate lists. */
+const MAX_LAYER_RUNS = 100;
 /** Far past any real project; bounds the lists a crafted file can make this read. */
 const MAX_BLOCKS = 20_000;
 const MAX_RANGES = 10_000;
@@ -721,6 +730,8 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     if (span && filaments.length > 0) {
       entry.layerHeights = { thinnest: round(span.thinnest), thickest: round(span.thickest) };
       if (built && built.variable.length > 0) entry.layerHeights.variable = built.variable;
+      const layers = tops && layerRuns(tops);
+      if (layers) entry.layerRuns = layers;
     }
     if (byObjectPlates.has(plate)) {
       entry.byObject = true;
@@ -752,6 +763,23 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     plates.push(entry);
   }
   return plates;
+}
+
+/** The layers as runs of equally thick ones; null when there are too many to list. */
+function layerRuns(tops: readonly number[]): FilamentSpan[] | null {
+  const runs: FilamentSpan[] = [];
+  let thickness = NaN;
+  for (let i = 0; i < tops.length; i++) {
+    const from = tops[i - 1] ?? 0;
+    const to = tops[i]!;
+    if (Math.abs(to - from - thickness) < 1e-5) Object.assign(runs[runs.length - 1]!, { to: round(to), lastLayer: i + 1 });
+    else {
+      if (runs.length === MAX_LAYER_RUNS) return null;
+      thickness = to - from;
+      runs.push({ from: round(from), to: round(to), firstLayer: i + 1, lastLayer: i + 1 });
+    }
+  }
+  return runs;
 }
 
 /** A plate's layer tops from its objects' layer inputs, identical objects built once; null when they can't be worked out. */

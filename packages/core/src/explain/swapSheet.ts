@@ -59,15 +59,10 @@ function placeText(layer: number | undefined, height: number | undefined): strin
   return `layer ${layer}${mm ? ` (${mm})` : ""}`;
 }
 
-/**
- * How high a layer ends, as the layer slider shows it: known where every layer is as thick as the next and some color
- * change on the plate says how high one of them starts.
- */
-function layerHeights(plate: PlateFilaments): (layer: number) => number | undefined {
-  const heights = plate.layerHeights;
-  const change = plate.filaments.find((f) => f.firstLayer !== undefined && f.firstLayer > 1 && f.uses.every((use) => use === "layer-change"));
-  if (!heights || heights.thinnest !== heights.thickest || !change) return () => undefined;
-  return (layer) => (layer > 1 ? change.from + (layer - change.firstLayer! + 1) * heights.thinnest : undefined);
+/** How high a layer ends, as the layer slider shows it, where the plate's layers are known. */
+function heightOf(plate: PlateFilaments, layer: number): number | undefined {
+  const run = plate.layerRuns?.find((r) => layer >= r.firstLayer && layer <= r.lastLayer);
+  return run && run.from + ((run.to - run.from) * (layer - run.firstLayer + 1)) / (run.lastLayer - run.firstLayer + 1);
 }
 
 /**
@@ -99,14 +94,13 @@ export function swapSheet(plan: SwapPlan, plate: PlateFilaments, filaments: read
   // Every stop, also one where nothing changes: the printer waits there too.
   const adds = changes.some((s) => s.pauses.length === 0);
   const lost = adds ? lostPauseLayers(plate) : new Set<number>();
-  const heightOf = layerHeights(plate);
   const stopAt = (stop: { pause?: PlatePause; layer?: number }) => stop.layer ?? stop.pause!.height;
   const stops = new Map<number, SwapStop>(swapStops(plan).map((stop) => [stopAt(stop), stop]));
   for (const pause of plate.pauses ?? []) {
     const stop: SwapStop = { pause, ...(pause.layer !== undefined ? { layer: pause.layer } : {}), swaps: [] };
     if (!stops.has(stopAt(stop)) && !(pause.layer !== undefined && lost.has(pause.layer))) stops.set(stopAt(stop), stop);
   }
-  const pauses = [...stops].sort((a, b) => a[0] - b[0]).map(([, stop]) => ({ ...stop, place: placeText(stop.layer, stop.pause?.height ?? heightOf(stop.layer!)) }));
+  const pauses = [...stops].sort((a, b) => a[0] - b[0]).map(([, stop]) => ({ ...stop, place: placeText(stop.layer, stop.pause?.height ?? heightOf(plate, stop.layer!)) }));
 
   const todo = (text: string, slots: number[] = []): SwapSheetStep => ({ text, filaments: slots, todo: true });
   const remark = (text: string): SwapSheetStep => ({ text, filaments: [], todo: false });

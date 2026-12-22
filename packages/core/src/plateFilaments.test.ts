@@ -645,11 +645,32 @@ describe("the layer heights a plate prints", () => {
     expect(plate(inspect(edited({ "Metadata/layer_config_ranges.xml": () => ranges })).plateFilaments, 2).layerHeights).toEqual({ thinnest: 0.1, thickest: 0.2 });
   });
 
+  it("are listed as runs of equally thick layers, up to 100 of them", () => {
+    // On every object: where objects' layers differ, a plate's layers are all of theirs together.
+    const layered = (ranges: string) => {
+      const objects = Array.from({ length: 18 }, (_, i) => ` <object id="${i + 1}">\n${ranges}\n </object>\n`).join("");
+      return plate(inspect(edited({ "Metadata/layer_config_ranges.xml": () => `<objects>\n${objects}</objects>\n` })).plateFilaments, 2);
+    };
+    const range = (from: number, to: number, height: number) => `  <range min_z="${from}" max_z="${to}">\n   <option opt_key="extruder">0</option>\n   <option opt_key="layer_height">${height}</option>\n  </range>`;
+    // A thick base: 0.2 mm first, then 0.3 mm up to 2 mm, then the process's 0.2 mm.
+    const { layerRuns, filaments } = layered(range(0.2, 2, 0.3));
+    const top = filaments[0]!;
+    expect(layerRuns).toEqual([
+      { from: 0, to: 0.2, firstLayer: 1, lastLayer: 1 },
+      { from: 0.2, to: 2, firstLayer: 2, lastLayer: 7 },
+      { from: 2, to: top.to, firstLayer: 8, lastLayer: top.lastLayer },
+    ]);
+    const stripes = Array.from({ length: 60 }, (_, i) => range(1 + i * 0.4, 1.2 + i * 0.4, 0.1)).join("\n");
+    expect(layered(stripes).filaments[0]!.lastLayer).toBeGreaterThan(100);
+    expect(layered(stripes).layerRuns).toBeUndefined();
+  });
+
   it("come from the heights the file sets where the layers can't be worked out (a raft)", () => {
     const bytes = edited({ [PROJECT_SETTINGS]: (text) => setting("raft_layers", "2")(setting("layer_height", "0.1")(text)) });
     const fourth = plate(inspect(bytes).plateFilaments, 4);
     expect(fourth.filaments.every((f) => f.firstLayer === undefined)).toBe(true);
     expect(fourth.layerHeights).toEqual({ thinnest: 0.1, thickest: 0.1 });
+    expect(fourth.layerRuns).toBeUndefined();
   });
 
   it("make a note when they are thinner than the nozzle's profiles use, and none when its profiles use them", async () => {

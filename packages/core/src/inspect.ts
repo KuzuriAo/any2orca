@@ -243,6 +243,7 @@ export function inspectProject(
             ...(p.markedLayers ? { markedLayers: [...p.markedLayers] } : {}),
             ...(p.hiddenMarks ? { hiddenMarks: p.hiddenMarks.map((h) => ({ ...h })) } : {}),
             ...(p.layerHeights ? { layerHeights: { ...p.layerHeights, ...(p.layerHeights.variable ? { variable: p.layerHeights.variable.map((v) => ({ ...v })) } : {}) } } : {}),
+            ...(p.layerRuns ? { layerRuns: p.layerRuns.map((r) => ({ ...r })) } : {}),
             ...(p.byObject ? { byObject: true as const } : {}),
           })),
         }

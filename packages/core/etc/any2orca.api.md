@@ -692,6 +692,7 @@ export interface PlateFilaments {
             thickest: number;
         }>;
     };
+    layerRuns?: FilamentSpan[];
     markedLayers?: number[];
     mostAtOnce: number;
     mostAtOnceInOneObject?: number;
