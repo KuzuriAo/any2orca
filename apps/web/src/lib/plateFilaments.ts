@@ -4,7 +4,7 @@
  * than the U1 prints with, or more in all than it has toolheads, a compact swap plan when one exists, and a safe
  * color for each swatch.
  */
-import { swapSheet, type FilamentSlotInfo, type FilamentSwap, type HiddenMark, type PlateFilaments, type SwapPlan, type SwapSheet } from "any2orca";
+import { colorList, swapSheet, type ColorList, type FilamentSlotInfo, type FilamentSwap, type HiddenMark, type PlateFilaments, type SwapPlan, type SwapSheet } from "any2orca";
 
 /** The U1 prints with four filaments at a time, one per toolhead. */
 export const U1_TOOLHEADS = 4;
@@ -194,4 +194,14 @@ export function buildPlateSwapSheet(
 ): SwapSheet | null {
   if (!plan || !plate) return null;
   return swapSheet(plan, plate, filaments);
+}
+
+/** Builds the layer-by-layer color list for one plate, or null when the plate has none or only one step. */
+export function buildPlateColorList(
+  plate: PlateFilaments | null,
+  filaments: readonly FilamentSlotInfo[],
+): ColorList | null {
+  if (!plate) return null;
+  const list = colorList(plate, filaments);
+  return list && list.steps.length > 1 ? list : null;
 }

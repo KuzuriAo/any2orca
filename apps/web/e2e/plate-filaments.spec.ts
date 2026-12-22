@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { inspect, planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
+import { colorList, colorListText, inspect, planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { SCHEMES, convertAndWait, demoModel, file, openProject, removeSavePicker, waitForAnimations } from "./helpers";
 
@@ -477,5 +477,152 @@ test("filament name with HTML payload shows as plain text in the printed swap sh
   await expect(sheetPage).toBeVisible();
   await expect(sheetPage).toContainText(payload);
   await expect(sheetPage.locator("img")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__xss)).toBe(0);
+});
+
+function buildThreeColorLayerFixture(): Buffer {
+  const entries = unzipSync(new Uint8Array(sevenPlates));
+  const toolChangesXml = [
+    [5, 1],
+    [10, 2],
+  ]
+    .map(([z, extruder]) => `<layer top_z="${z}" type="2" extruder="${extruder}" color="" extra="" gcode=""/>`)
+    .join("\n");
+  entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(
+    `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n<plate_info id="2"/>\n${toolChangesXml}\n<mode value="MultiAsSingle"/>\n</plate>\n</custom_gcodes_per_layer>\n`,
+  );
+  return Buffer.from(zipSync(entries, { level: 0 }));
+}
+
+test("Copy color list works for 4 filaments or fewer, matches colorListText before and after conversion, and shows HelpTip", async ({ page }) => {
+  const fixture = buildThreeColorLayerFixture();
+  const insp = inspect(new Uint8Array(fixture));
+  const plate2 = insp.plateFilaments!.find((p) => p.plate === 2)!;
+  const expectedText = colorListText(colorList(plate2, insp.filaments)!);
+
+  await page.addInitScript(() => {
+    (window as any).__copiedColorList = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          (window as any).__copiedColorList = text;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.goto("/");
+
+  await openProject(page, "three-color-layers.3mf", fixture);
+
+  // Plate 1 is one color: no Copy color list button
+  await expect(page.getByTestId("color-list-copy")).toHaveCount(0);
+
+  // Plate 2 has 3 colors by layer and no swap plan: only Copy color list appears
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await expect(page.getByTestId("swap-sheet-copy")).toHaveCount(0);
+  await expect(page.getByTestId("swap-sheet-print")).toHaveCount(0);
+  await expect(page.getByTestId("color-list-copy")).toBeVisible();
+
+  await page.getByTestId("color-list-help").click();
+  await expect(page.locator("[role=dialog], [id^=helptip-popover-color-list-]").first()).toContainText(
+    "The colors by layer, to paste into your model's description.",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.getByTestId("color-list-copy").click();
+  await expect(page.getByTestId("color-list-copy-status")).toHaveText("Copied.");
+  expect(await page.evaluate(() => (window as any).__copiedColorList)).toBe(expectedText);
+
+  // After converting, Copy color list still copies the exact same text from the opened file
+  await convertAndWait(page);
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await page.evaluate(() => {
+    (window as any).__copiedColorList = "";
+  });
+  await page.getByTestId("color-list-copy").click();
+  await expect(page.getByTestId("color-list-copy-status")).toHaveText("Copied.");
+  expect(await page.evaluate(() => (window as any).__copiedColorList)).toBe(expectedText);
+});
+
+test("on a plate with both Copy steps and Copy color list, Copied. shows only for the selected button", async ({ page }) => {
+  const fixture = buildSwapPlanFixture(true);
+  const insp = inspect(new Uint8Array(fixture));
+  const plate2 = insp.plateFilaments!.find((p) => p.plate === 2)!;
+  const expectedColorList = colorListText(colorList(plate2, insp.filaments)!);
+
+  await page.addInitScript(() => {
+    (window as any).__lastCopied = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          (window as any).__lastCopied = text;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.goto("/");
+
+  await openProject(page, "swap-and-colors.3mf", fixture);
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+
+  await expect(page.getByTestId("swap-sheet-copy")).toBeVisible();
+  await expect(page.getByTestId("swap-sheet-print")).toBeVisible();
+  await expect(page.getByTestId("color-list-copy")).toBeVisible();
+
+  await page.getByTestId("swap-sheet-copy").click();
+  await expect(page.getByTestId("swap-sheet-copy-status")).toHaveText("Copied.");
+  await expect(page.getByTestId("color-list-copy-status")).toHaveText("");
+
+  // Switching plates clears status; clicking Copy color list sets only its own status
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 1" }).click();
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await expect(page.getByTestId("swap-sheet-copy-status")).toHaveText("");
+
+  await page.getByTestId("color-list-copy").click();
+  await expect(page.getByTestId("color-list-copy-status")).toHaveText("Copied.");
+  await expect(page.getByTestId("swap-sheet-copy-status")).toHaveText("");
+  expect(await page.evaluate(() => (window as any).__lastCopied)).toBe(expectedColorList);
+});
+
+test("when Copy color list fails, the fallback text box shows the list with HTML payloads as plain text", async ({ page }) => {
+  const payload = "<img src=x onerror=window.__xss=1>";
+  const entries = unzipSync(new Uint8Array(buildThreeColorLayerFixture()));
+  const configKey = "Metadata/project_settings.config";
+  const settings = JSON.parse(strFromU8(entries[configKey]));
+  settings.filament_settings_id[0] = `${payload} @BBL X1C`;
+  entries[configKey] = strToU8(JSON.stringify(settings));
+  const xssFixture = Buffer.from(zipSync(entries, { level: 0 }));
+
+  const insp = inspect(new Uint8Array(xssFixture));
+  const plate2 = insp.plateFilaments!.find((p) => p.plate === 2)!;
+  const expectedText = colorListText(colorList(plate2, insp.filaments)!);
+
+  await page.addInitScript(() => {
+    (window as any).__xss = 0;
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw new Error("clipboard denied");
+        },
+      },
+      configurable: true,
+    });
+    document.execCommand = () => false;
+  });
+  await page.goto("/");
+
+  await openProject(page, "xss-color-list.3mf", xssFixture);
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await page.getByTestId("color-list-copy").click();
+
+  await expect(page.getByTestId("color-list-copy-status")).toHaveText(
+    "Couldn't copy. Select the text below instead.",
+  );
+  const box = page.getByTestId("color-list-copy-text");
+  await expect(box).toBeVisible();
+  await expect(box).toHaveValue(expectedText);
+  expect(await box.inputValue()).toContain(payload);
   expect(await page.evaluate(() => (window as any).__xss)).toBe(0);
 });

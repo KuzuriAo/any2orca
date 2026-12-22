@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { planFilamentSwaps, type PlateFilaments } from "any2orca";
 import {
   NEUTRAL_SWATCH,
+  buildPlateColorList,
   buildPlateSwapSheet,
   U1_TOOLHEADS,
   formatSwapPlanHiddenMarks,
@@ -405,5 +406,67 @@ describe("buildPlateSwapSheet", () => {
     const plan = planFilamentSwaps(plate, U1_TOOLHEADS, 0.2);
     assert.ok(plan !== null);
     assert.equal(buildPlateSwapSheet(plan, plate, filaments), null);
+  });
+});
+
+describe("buildPlateColorList", () => {
+  const filaments = [1, 2, 3, 4].map((slot) => ({
+    slot,
+    type: "PLA",
+    color: `#11223${slot}`,
+    presetName: `Brand PLA ${slot} @BBL X1C`,
+  }));
+
+  it("returns a list for a plate with color changes and four filaments or fewer", () => {
+    const plate: PlateFilaments = {
+      plate: 2,
+      filaments: [
+        { slot: 1, uses: ["object"], from: 0, to: 1.8, firstLayer: 1, lastLayer: 9 },
+        { slot: 2, uses: ["layer-change"], from: 2.0, to: 4.2, firstLayer: 10, lastLayer: 21 },
+        { slot: 3, uses: ["layer-change"], from: 4.4, to: 6.0, firstLayer: 22, lastLayer: 30 },
+      ],
+      mostAtOnce: 1,
+      layerHeights: { thinnest: 0.2, thickest: 0.2 },
+    };
+    const list = buildPlateColorList(plate, filaments);
+    assert.ok(list !== null);
+    assert.equal(list.steps.length, 3);
+  });
+
+  it("returns null for a plate in one color with no pause", () => {
+    const plate: PlateFilaments = {
+      plate: 1,
+      filaments: [{ slot: 1, uses: ["object"], from: 0, to: 10, firstLayer: 1, lastLayer: 50 }],
+      mostAtOnce: 1,
+      layerHeights: { thinnest: 0.2, thickest: 0.2 },
+    };
+    assert.equal(buildPlateColorList(plate, filaments), null);
+  });
+
+  it("returns null for a painted plate", () => {
+    const plate: PlateFilaments = {
+      plate: 3,
+      filaments: [
+        { slot: 1, uses: ["object"], from: 0, to: 10, firstLayer: 1, lastLayer: 50 },
+        { slot: 2, uses: ["paint"], from: 2, to: 8, firstLayer: 11, lastLayer: 40 },
+      ],
+      mostAtOnce: 2,
+      layerHeights: { thinnest: 0.2, thickest: 0.2 },
+    };
+    assert.equal(buildPlateColorList(plate, filaments), null);
+  });
+
+  it("returns null for a plate that prints object by object", () => {
+    const plate: PlateFilaments = {
+      plate: 4,
+      filaments: [
+        { slot: 1, uses: ["object"], from: 0, to: 1.8, firstLayer: 1, lastLayer: 9 },
+        { slot: 2, uses: ["layer-change"], from: 2.0, to: 4.0, firstLayer: 10, lastLayer: 20 },
+      ],
+      mostAtOnce: 1,
+      byObject: true,
+      layerHeights: { thinnest: 0.2, thickest: 0.2 },
+    };
+    assert.equal(buildPlateColorList(plate, filaments), null);
   });
 });

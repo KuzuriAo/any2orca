@@ -1,11 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script module lang="ts">
+  let nextHelpId = 0;
+</script>
+
 <script lang="ts">
   import { tick } from 'svelte';
-  import { planFilamentSwaps, swapSheetText, type Inspection, type PlateFilaments, type Shifts, type SwapPlan } from 'any2orca';
+  import { colorListText, planFilamentSwaps, swapSheetText, type Inspection, type PlateFilaments, type Shifts, type SwapPlan } from 'any2orca';
   import { copyTextToClipboard } from '../clipboard';
+  import HelpTip from './HelpTip.svelte';
   import SwapSheetPrint from './SwapSheetPrint.svelte';
   import { computePlateGridOffsets, resolveSourceVendor } from '../plateGrid';
   import {
+    buildPlateColorList,
     buildPlateSwapSheet,
     formatSwapPlanHiddenMarks,
     formatSwapPlanNoWay,
@@ -76,8 +82,47 @@
   );
   let plateSwapSheetText = $derived(plateSwapSheet ? swapSheetText(plateSwapSheet) : null);
 
-  let copyStatus = $state<"copied" | "failed" | null>(null);
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  // Always read the color list from the opened source file, before and after conversion.
+  let sourcePlateUse = $derived(
+    (inspection.plateFilaments ?? []).find((p) => p.plate === selectedPlate) ?? null,
+  );
+  let plateColorList = $derived(buildPlateColorList(sourcePlateUse, inspection.filaments));
+  let plateColorListText = $derived(plateColorList ? colorListText(plateColorList) : null);
+
+  const colorListHelpId = `color-list-${++nextHelpId}`;
+
+  interface CopyState {
+    readonly status: "copied" | "failed" | null;
+    copy: (text: string | null) => Promise<void>;
+    reset: () => void;
+  }
+
+  function createCopyState(): CopyState {
+    let status = $state<"copied" | "failed" | null>(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return {
+      get status() {
+        return status;
+      },
+      async copy(text: string | null) {
+        if (!text) return;
+        status = (await copyTextToClipboard(text)) ? "copied" : "failed";
+        clearTimeout(timer);
+        if (status === "copied") {
+          timer = setTimeout(() => {
+            status = null;
+          }, 4000);
+        }
+      },
+      reset() {
+        status = null;
+        clearTimeout(timer);
+      },
+    };
+  }
+
+  const swapCopy = createCopyState();
+  const colorListCopy = createCopyState();
   let printingSheet = $state(false);
 
   function stopPrintingSheet() {
@@ -87,17 +132,6 @@
     }
     if (typeof window !== "undefined") {
       window.removeEventListener("afterprint", stopPrintingSheet);
-    }
-  }
-
-  async function copySwapSteps() {
-    if (!plateSwapSheetText) return;
-    copyStatus = (await copyTextToClipboard(plateSwapSheetText)) ? "copied" : "failed";
-    clearTimeout(copyTimer);
-    if (copyStatus === "copied") {
-      copyTimer = setTimeout(() => {
-        copyStatus = null;
-      }, 4000);
     }
   }
 
@@ -114,11 +148,12 @@
   $effect(() => {
     void inspection;
     void selectedPlate;
-    copyStatus = null;
-    clearTimeout(copyTimer);
+    swapCopy.reset();
+    colorListCopy.reset();
     stopPrintingSheet();
     return () => {
-      clearTimeout(copyTimer);
+      swapCopy.reset();
+      colorListCopy.reset();
       stopPrintingSheet();
     };
   });
@@ -328,20 +363,42 @@
           {/each}
         {/if}
       </div>
-      {#if plateSwapSheet && plateSwapSheetText}
-        <div class="swap-sheet-actions">
-          <button
-            type="button"
-            class="swap-sheet-btn"
-            data-testid="swap-sheet-copy"
-            onclick={copySwapSteps}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-            <span>Copy steps</span>
-          </button>
+    {/if}
+    {#snippet copyAction(label: string, text: string, copyState: CopyState, testid: string)}
+      <span class="copy-action-group">
+        <button
+          type="button"
+          class="swap-sheet-btn"
+          data-testid={testid}
+          onclick={() => copyState.copy(text)}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>{label}</span>
+        </button>
+        <span class="swap-sheet-copy-status" role="status" data-testid="{testid}-status">
+          {#if copyState.status === "copied"}Copied.{:else if copyState.status === "failed"}Couldn't copy. Select the text below instead.{/if}
+        </span>
+      </span>
+    {/snippet}
+    {#snippet copyFallback(text: string, copyState: CopyState, ariaLabel: string, testid: string)}
+      {#if copyState.status === "failed"}
+        <textarea
+          class="swap-sheet-copy-text"
+          readonly
+          rows="8"
+          aria-label={ariaLabel}
+          data-testid="{testid}-text"
+          value={text}
+        ></textarea>
+      {/if}
+    {/snippet}
+    {#if (plateSwapSheet && plateSwapSheetText) || (plateColorList && plateColorListText)}
+      <div class="swap-sheet-actions">
+        {#if plateSwapSheet && plateSwapSheetText}
+          {@render copyAction("Copy steps", plateSwapSheetText, swapCopy, "swap-sheet-copy")}
           <button
             type="button"
             class="swap-sheet-btn"
@@ -355,23 +412,29 @@
             </svg>
             <span>Print steps</span>
           </button>
-          <span class="swap-sheet-copy-status" role="status" data-testid="swap-sheet-copy-status">
-            {#if copyStatus === "copied"}Copied.{:else if copyStatus === "failed"}Couldn't copy. Select the text below instead.{/if}
-          </span>
-          {#if copyStatus === "failed"}
-            <textarea
-              class="swap-sheet-copy-text"
-              readonly
-              rows="8"
-              aria-label="Filament change steps"
-              data-testid="swap-sheet-copy-text"
-              value={plateSwapSheetText}
-            ></textarea>
-          {/if}
-        </div>
-        {#if printingSheet}
-          <SwapSheetPrint sheet={plateSwapSheet} filaments={inspection.filaments} {fileName} />
         {/if}
+        {#if plateColorList && plateColorListText}
+          <span class="color-list-control">
+            {@render copyAction("Copy color list", plateColorListText, colorListCopy, "color-list-copy")}
+            <HelpTip
+              id={colorListHelpId}
+              title="Copy color list"
+              ariaLabel="About Copy color list"
+              testId="color-list-help"
+            >
+              The colors by layer, to paste into your model's description.
+            </HelpTip>
+          </span>
+        {/if}
+        {#if plateSwapSheet && plateSwapSheetText}
+          {@render copyFallback(plateSwapSheetText, swapCopy, "Filament change steps", "swap-sheet-copy")}
+        {/if}
+        {#if plateColorList && plateColorListText}
+          {@render copyFallback(plateColorListText, colorListCopy, "Color list", "color-list-copy")}
+        {/if}
+      </div>
+      {#if printingSheet && plateSwapSheet}
+        <SwapSheetPrint sheet={plateSwapSheet} filaments={inspection.filaments} {fileName} />
       {/if}
     {/if}
   {/if}
@@ -778,6 +841,14 @@
   .swap-plan-status {
     color: var(--warning);
     font-weight: 600;
+  }
+
+  .copy-action-group,
+  .color-list-control {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
   }
 
   .swap-sheet-actions {
