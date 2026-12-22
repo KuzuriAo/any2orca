@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   NEUTRAL_SWATCH,
   U1_TOOLHEADS,
+  formatSwapPlanSteps,
   formatSwapPauseRange,
   formatSwapPauseStatus,
   plateFilamentSummary,
@@ -75,6 +76,126 @@ describe("swap plan formatting", () => {
       formatSwapPauseStatus({ pauses: [{ height: 12, kind: "pause" }] }),
       "already at 12 mm",
     );
+  });
+
+  it("formats swap plan steps for every pause and suggestedLayer case", () => {
+    const withPause = formatSwapPlanSteps({
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [
+            {
+              outgoing: 4,
+              incoming: 5,
+              after: 5,
+              before: 20,
+              pauseLayers: { first: 25, last: 100 },
+              pauses: [{ height: 12, layer: 60, stopsBefore: 60, kind: "pause" }],
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(withPause[0].text, "pause on a layer from 25 to 100; already at layer 60");
+
+    const suggestedOne = formatSwapPlanSteps({
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [
+            {
+              outgoing: 4,
+              incoming: 5,
+              after: 5,
+              before: 20,
+              pauseLayers: { first: 25, last: 100 },
+              pauses: [],
+              suggestedLayer: 99,
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(suggestedOne[0].text, "add a pause on layer 99 in Snapmaker Orca");
+
+    const sharedPause = formatSwapPlanSteps({
+      shared: [
+        {
+          filaments: [3, 5],
+          swaps: [
+            {
+              outgoing: 3,
+              incoming: 5,
+              after: 2,
+              before: 2.4,
+              pauseLayers: { first: 10, last: 12 },
+              pauses: [],
+              suggestedLayer: 11,
+            },
+          ],
+        },
+        {
+          filaments: [4, 6],
+          swaps: [
+            {
+              outgoing: 4,
+              incoming: 6,
+              after: 2,
+              before: 2.4,
+              pauseLayers: { first: 10, last: 12 },
+              pauses: [],
+              suggestedLayer: 11,
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      sharedPause.map((s) => s.text),
+      ["add a pause on layer 11 in Snapmaker Orca", "same pause, on layer 11"],
+    );
+
+    const noFreeLayer = formatSwapPlanSteps({
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [
+            {
+              outgoing: 4,
+              incoming: 5,
+              after: 5,
+              before: 5.2,
+              pauses: [],
+              suggestedLayer: null,
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(
+      noFreeLayer[0].text,
+      "no layer is free for a pause: each already has a color change or other custom G-code",
+    );
+    assert.equal(noFreeLayer[0].status, undefined);
+    assert.ok(noFreeLayer[0].note);
+
+    const noLayers = formatSwapPlanSteps({
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [
+            {
+              outgoing: 4,
+              incoming: 5,
+              after: 5,
+              before: 20,
+              pauses: [],
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(noLayers[0].text, "pause between 5 mm and 20 mm; add a pause in Snapmaker Orca");
   });
 });
 
