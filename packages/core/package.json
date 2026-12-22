@@ -1,7 +1,6 @@
 {
   "name": "any2orca",
-  "version": "0.23.0",
-  "outputAffecting": "Files are now made for Snapmaker Orca 2.4.3 by default",
+  "version": "0.24.0",
   "description": "Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer 3MF projects for the Snapmaker U1 (Snapmaker Orca), entirely on your own machine. Library, CLI and Web Worker in one package.",
   "keywords": [
     "3mf",
