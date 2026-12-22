@@ -100,8 +100,8 @@ describe("any2orca inspect", () => {
     const full = { ...entries, "Metadata/custom_gcode_per_layer.xml": strToU8(`<custom_gcodes_per_layer><plate><plate_info id="2"/>${six}${taken}${hiddenPause}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`) };
     out.length = 0;
     expect(await runCli(["inspect", file("full.3mf", zipSync(full))], io())).toBe(0);
-    expect(out.join("\n")).toContain("filaments 1, then 6 share a toolhead: 1 to 6, a pause on a layer from 8 to 14: none there yet\n        Not enough free layers for every pause: don't add any, since adding one deletes the marks the slider doesn't show (listed above).");
-    expect(out.join("\n")).toContain("4 to 5, a pause on a layer from 6 to 12: no free layer there");
+    expect(out.join("\n")).toContain("      On the U1's 4 toolheads: no way found to print it. Not enough free layers for every pause: don't add any, since adding one deletes the marks the slider doesn't show (listed above).\n");
+    expect(out.join("\n")).not.toContain("share a toolhead");
     out.length = 0;
     expect(await runCli(["inspect", file("model.3mf", zipSync(entries)), "--json"], io())).toBe(0);
     const printed = JSON.parse(out.join("\n")) as { toolheads: number; swapPlans: Array<{ plate: number; load: number[] }> };

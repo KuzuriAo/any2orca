@@ -414,6 +414,20 @@ describe("a filament set for a range of an object's height", () => {
 });
 
 describe("the notes a conversion gives about its plates", () => {
+  it("say to leave the layer slider alone on a plate that fits, when the slider hides something", () => {
+    const filaments = [1, 3].map((slot) => ({ slot, uses: ["object" as const], from: 0, to: 10 }));
+    const hiddenMarks = [{ layer: 12, shown: { kind: "color-change" as const, filament: 3 }, hidden: { kind: "pause" as const } }];
+    expect(plateFilamentNotes([{ plate: 2, filaments, mostAtOnce: 1, hiddenMarks }], 3, 4)).toEqual([
+      {
+        slots: [1, 3],
+        warning: true,
+        text: "Plate 2 uses filaments 1 and 3. Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pause at layer 12, which is still in the project, and any change there deletes it.",
+      },
+    ]);
+    // Hidden custom G-code isn't named.
+    expect(plateFilamentNotes([{ plate: 2, filaments, mostAtOnce: 1, hiddenMarks: [{ ...hiddenMarks[0]!, hidden: { kind: "custom" } }] }], 3, 4)).toEqual([]);
+  });
+
   it("suggest moving objects only when each of a plate's objects fits by itself", () => {
     const filaments = [1, 2, 3, 4, 5].map((slot) => ({ slot, uses: ["object" as const], from: 0, to: 10 }));
     const text = (mostAtOnceInOneObject?: number) =>
@@ -462,7 +476,7 @@ describe("the notes a conversion gives about its plates", () => {
       text:
         "Plate 2 uses 5 filaments but no more than 1 at the same height, so two of them share a toolhead, with a pause between. " +
         "Filament 4 prints up to layer 24 and filament 5 from layer 100. In Snapmaker Orca, add a pause on layer 99. " +
-        "These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: filament 4 should end below the pause and filament 5 start above it. If you change the layer height, the numbers change too. " +
+        "These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: filament 4 should end below the pause and filament 5 start above it. " +
         "Load filaments 1, 2, 3 and 4 to start. When you send the print, filament 5 isn't loaded yet, so it can't be matched by its color: put it on the same toolhead as filament 4 yourself. " +
         "At the pause, unload filament 4, load filament 5 and resume.",
     });

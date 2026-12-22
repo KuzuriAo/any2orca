@@ -66,8 +66,10 @@ function aboveSharedLayerLimit(plate) {
 }
 
 /** What a plate's filaments mean for a U1: fine, needs filament changes at pauses, or can't print as it is. */
-function verdict(plate) {
+function verdict(plate, swapPlan) {
   if (plate.mostAtOnce > TOOLHEADS) return "too-many-at-once";
+  // A null layer means no way was found: every layer some change could pause on already has a color change or other mark.
+  if (swapPlan?.shared.some((head) => head.swaps.some((s) => s.suggestedLayer === null))) return "no-free-layer";
   return plate.filaments.length > TOOLHEADS ? "needs-changes" : "fits";
 }
 
@@ -89,14 +91,12 @@ for (const arg of args.positionals) {
   }
   const plates = inspection.plateFilaments
     .filter((plate) => plate.filaments.length > 0)
-    .map((plate) => ({
-      ...plate,
-      verdict: verdict(plate),
-      aboveSharedLayerLimit: aboveSharedLayerLimit(plate),
+    .map((plate) => {
       // Which filaments share a toolhead and where the pauses go; null when the plate needs none, or can't have one.
-      swapPlan: planFilamentSwaps(plate, TOOLHEADS, inspection.layerHeight ?? 0.2),
-    }));
-  if (plates.some((plate) => plate.verdict === "too-many-at-once") && exitCode === 0) exitCode = 1;
+      const swapPlan = planFilamentSwaps(plate, TOOLHEADS, inspection.layerHeight ?? 0.2);
+      return { ...plate, verdict: verdict(plate, swapPlan), aboveSharedLayerLimit: aboveSharedLayerLimit(plate), swapPlan };
+    });
+  if (plates.some((plate) => plate.verdict === "too-many-at-once" || plate.verdict === "no-free-layer") && exitCode === 0) exitCode = 1;
   results.push({ file: name, filaments: inspection.filaments, plates });
   if (args.values.json) continue;
 
@@ -106,19 +106,19 @@ for (const arg of args.positionals) {
     const summary =
       plate.verdict === "too-many-at-once"
         ? `needs ${plate.mostAtOnce} filaments at the same height; the U1 prints with ${TOOLHEADS}`
+        : plate.verdict === "no-free-layer"
+          ? `${count} filaments, ${plate.mostAtOnce} at the same height: no way found to print it, since it needs more pauses than it has free layers for`
         : plate.verdict === "needs-changes"
           ? `${count} filaments, ${plate.mostAtOnce} at the same height: prints with filament changes at pauses`
           : `load ${count} filament${count === 1 ? "" : "s"}`;
     console.log(`  Plate ${plate.plate}: ${summary}`);
-    if (plate.swapPlan) {
+    if (plate.swapPlan && plate.verdict !== "no-free-layer") {
       console.log(`    Load ${plate.swapPlan.load.join(", ")} to start`);
       const asked = new Set();
       for (const head of plate.swapPlan.shared) {
         const changes = head.swaps.map((s) => {
           const range = s.pauseLayers ? `a pause on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}` : `a pause between ${s.after} and ${s.before} mm`;
           if (s.pauses.length > 0) return `${s.outgoing} to ${s.incoming}: ${range} (already at ${s.pauses.map((p) => (p.layer !== undefined ? `layer ${p.layer}` : `${p.height} mm`)).join(", ")})`;
-          // Null when every layer there already has a color change or other mark, where Snapmaker Orca can't add a pause.
-          if (s.suggestedLayer === null) return `${s.outgoing} to ${s.incoming}: ${range} (no free layer there)`;
           // Several changes can share one pause: ask for it once.
           if (asked.has(s.suggestedLayer)) return `${s.outgoing} to ${s.incoming}: the same pause on layer ${s.suggestedLayer}`;
           if (s.suggestedLayer) asked.add(s.suggestedLayer);
