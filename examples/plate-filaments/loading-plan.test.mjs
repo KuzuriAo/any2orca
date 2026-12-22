@@ -85,6 +85,11 @@ test("says how a plate with more filaments than toolheads prints on them, and wh
   assert.match(steps.stdout, /^changes\.3mf\n\nFilament changes for plate 2\n/);
   assert.match(steps.stdout, /\nPause 1: layer 60 \(12 mm\)\n\[ \] Take out Basic Red \(4\) and load PolyLite ABS #5B6579 \(5\) in its place\.\n\[ \] Resume the print\.\n/);
 
+  // The colors by layer, to share with the model.
+  const colors = await plan(project, "--color-list");
+  assert.match(colors.stdout, /\nPlate 2\nLayer 1: Basic Red\nLayer 25 \(5 mm\): PolyTerra PLA #000000\n(?:Layer .*\n)*Layer 60 \(12 mm\): Pause\n(?:Layer .*\n)*Layer 100 \(20 mm\): PolyLite ABS #5B6579\n/);
+  assert.match(colors.stdout, /\nPlate 6\nNo color list: /);
+
   // Without the pause, it names the layer to add one on: 99, since layer 100 has filament 5's color change.
   entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(strFromU8(entries["Metadata/custom_gcode_per_layer.xml"]).replace(/<layer top_z="12"[^>]*>/, ""));
   await writeFile(project, zipSync(entries));

@@ -9,8 +9,8 @@
  */
 import type { PlateFilaments, PlatePause } from "../archive/plateFilaments.js";
 import type { FilamentSlotInfo } from "../inspect.js";
-import { plainText } from "../plainText.js";
 import { lostPauseLayers, swapStops, type SwapPlan, type SwapStop } from "../swapPlan.js";
+import { filamentNames, heightOf, productText } from "./plateText.js";
 import { hiddenText, unseenText } from "./plateNotes.js";
 
 /** One line of a {@link SwapSheet}. */
@@ -41,28 +41,11 @@ export interface SwapSheet {
   sections: SwapSheetSection[];
 }
 
-/** A name from the file on one line, and no longer than a sheet has room for. */
-function nameText(text: string): string {
-  const line = plainText(text).replace(/\s+/g, " ").trim();
-  return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line;
-}
-
-/** "Bambu PLA Basic" for "Bambu PLA Basic @BBL X1C"; the material when the file names no preset. */
-function productText(filament: FilamentSlotInfo): string {
-  return nameText(filament.presetName.split("@")[0]!) || nameText(filament.type);
-}
-
 /** "layer 7 (0.64 mm)", "layer 7", "0.64 mm". */
 function placeText(layer: number | undefined, height: number | undefined): string {
   const mm = height === undefined ? "" : `${Number(height.toFixed(2))} mm`;
   if (layer === undefined) return mm;
   return `layer ${layer}${mm ? ` (${mm})` : ""}`;
-}
-
-/** How high a layer ends, as the layer slider shows it, where the plate's layers are known. */
-function heightOf(plate: PlateFilaments, layer: number): number | undefined {
-  const run = plate.layerRuns?.find((r) => layer >= r.firstLayer && layer <= r.lastLayer);
-  return run && run.from + ((run.to - run.from) * (layer - run.firstLayer + 1)) / (run.lastLayer - run.firstLayer + 1);
 }
 
 /**
@@ -79,17 +62,8 @@ export function swapSheet(plan: SwapPlan, plate: PlateFilaments, filaments: read
   if (changes.length === 0 || changes.some((s) => s.pauses.length === 0 && !s.suggestedLayer)) return null;
 
   const bySlot = new Map(filaments.map((f) => [f.slot, f]));
-  const used = plate.filaments.flatMap((f) => bySlot.get(f.slot) ?? []);
-  const shortName = (f: FilamentSlotInfo) => (f.colorName ? nameText(f.colorName.name) : `${productText(f)} ${nameText(f.color)}`.trim());
-  const sameName = new Map<string, number>();
-  for (const f of used) sameName.set(shortName(f), (sameName.get(shortName(f)) ?? 0) + 1);
-  const name = (slot: number): string => {
-    const filament = bySlot.get(slot);
-    if (!filament) return `filament ${slot}`;
-    const short = shortName(filament);
-    // Two blacks on a plate need more than "Black" to tell the spools apart.
-    return `${filament.colorName && sameName.get(short)! > 1 ? `${short}, ${productText(filament)}` : short} (${slot})`;
-  };
+  const names = filamentNames(plate, filaments);
+  const name = (slot: number): string => (names.has(slot) ? `${names.get(slot)} (${slot})` : `filament ${slot}`);
 
   // Every stop, also one where nothing changes: the printer waits there too.
   const adds = changes.some((s) => s.pauses.length === 0);

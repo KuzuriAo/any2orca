@@ -4,7 +4,7 @@
 // plates need more filaments at the same height than the U1 prints with.
 // It reads the project as it is; nothing is converted or written.
 //
-//   node loading-plan.mjs <project.3mf> [more.3mf ...] [--json | --swap-sheet] [--snapmaker-orca-version <x.y.z>]
+//   node loading-plan.mjs <project.3mf> [more.3mf ...] [--json | --swap-sheet | --color-list] [--snapmaker-orca-version <x.y.z>]
 //
 // For a plate with more filaments than the U1 has toolheads, but no more at
 // the same height, it says how it prints on them: which filaments to load,
@@ -15,6 +15,10 @@
 // --swap-sheet prints those plates' steps instead, to copy or print and follow
 // at the printer: the pauses to add, what to load, and what to take out and
 // load at each pause.
+//
+// --color-list prints the colors each plate prints in instead, layer by layer,
+// to paste beside a model you share: from the file's own layers, so it stays
+// right above a base of thicker layers.
 //
 // It also says when a plate uses a filament above the number the Snapmaker
 // Orca release you slice with prints in every layer (2.4.0 to 2.4.3 can
@@ -28,7 +32,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { Any2orcaError, inspect, loadCatalog, planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
+import { Any2orcaError, colorList, colorListText, inspect, loadCatalog, planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
 import { bundledProfileSource } from "any2orca/node";
 
 /** The U1 prints with four filaments at a time, one per toolhead. */
@@ -39,13 +43,13 @@ const fromHere = (path) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
 
 let args;
 try {
-  args = parseArgs({ allowPositionals: true, options: { json: { type: "boolean", default: false }, "swap-sheet": { type: "boolean", default: false }, "snapmaker-orca-version": { type: "string" } } });
+  args = parseArgs({ allowPositionals: true, options: { json: { type: "boolean", default: false }, "swap-sheet": { type: "boolean", default: false }, "color-list": { type: "boolean", default: false }, "snapmaker-orca-version": { type: "string" } } });
 } catch (error) {
   console.error(error.message);
   process.exit(2);
 }
 if (args.positionals.length === 0) {
-  console.error("Usage: node loading-plan.mjs <project.3mf> [more.3mf ...] [--json | --swap-sheet] [--snapmaker-orca-version <x.y.z>]");
+  console.error("Usage: node loading-plan.mjs <project.3mf> [more.3mf ...] [--json | --swap-sheet | --color-list] [--snapmaker-orca-version <x.y.z>]");
   process.exit(2);
 }
 
@@ -107,6 +111,15 @@ for (const arg of args.positionals) {
     // Null for a plate with a plan and no steps to follow; the plan without this option says why.
     const sheets = plates.flatMap((plate) => (plate.swapPlan && swapSheet(plate.swapPlan, plate, inspection.filaments)) ?? []);
     console.log(`${name}\n\n${sheets.length > 0 ? sheets.map(swapSheetText).join("\n") : "No plate has filament changes to follow.\n"}`);
+    continue;
+  }
+  if (args.values["color-list"]) {
+    // Null where whole layers don't have one color each (paint, parts, objects in different colors), so there is no list to give.
+    const lists = plates.map((plate) => {
+      const list = colorList(plate, inspection.filaments);
+      return `Plate ${plate.plate}\n${list ? colorListText(list) : "No color list: its colors aren't set by layer alone, or its layers can't be numbered.\n"}`;
+    });
+    console.log(`${name}\n\n${lists.join("\n")}`);
     continue;
   }
 

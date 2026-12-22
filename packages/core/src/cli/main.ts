@@ -159,6 +159,7 @@ Options:
 ${formatOptions([
   ["--json", "Print the whole reading as JSON (format any2orca-inspect, version 1), every object with its plate and footprint included"],
   ["--swap-sheet", "Print only the steps for each plate that changes filaments at pauses, to copy or print: the pauses to add, what to load, and what to take out and load at each pause"],
+  ["--color-list", "Print only the colors each plate prints in, from the first layer up, with the layer and height each one starts on, to paste beside a shared model"],
   ["--max-unpacked <size>", "The most the project may unpack to, e.g. 4GB or 3000MB (default 2GB, at most 16GB)"],
   ["-h, --help", "Show this help"],
 ])}
@@ -398,9 +399,10 @@ async function runCommand(command: string | undefined, rest: string[], io: CliIo
       }
       try {
         const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: INSPECT_OPTIONS });
-        if (positionals.length !== 1) throw new Error("Usage: any2orca inspect <file.3mf> [--json] [--swap-sheet] (see: any2orca inspect --help)");
+        if (positionals.length !== 1) throw new Error("Usage: any2orca inspect <file.3mf> [--json] [--swap-sheet] [--color-list] (see: any2orca inspect --help)");
+        if (values["swap-sheet"] && values["color-list"] && !values.json) throw new Error("Use --swap-sheet or --color-list, not both; --json takes both.");
         return await runInspect(
-          { file: positionals[0], json: Boolean(values.json), swapSheet: Boolean(values["swap-sheet"]), ...(values["max-unpacked"] !== undefined ? { maxUnpackedBytes: parseMaxUnpacked(values["max-unpacked"]) } : {}) },
+          { file: positionals[0], json: Boolean(values.json), swapSheet: Boolean(values["swap-sheet"]), colorList: Boolean(values["color-list"]), ...(values["max-unpacked"] !== undefined ? { maxUnpackedBytes: parseMaxUnpacked(values["max-unpacked"]) } : {}) },
           io.out,
           () => openCatalog(undefined),
         );

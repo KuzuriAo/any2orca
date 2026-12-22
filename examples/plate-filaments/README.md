@@ -59,6 +59,20 @@ Pause 1: layer 60 (12 mm)
 
 `swapSheet(plan, plate, inspection.filaments)` gives the steps as data, each with the filaments it is about, so a page can show a color swatch beside it; `swapSheetText()` turns that into this text.
 
+**Colors to share.** With `--color-list` it prints the colors each plate prints in instead, from the first layer up, to paste beside a model you share:
+
+```sh
+npm run start -w @any2orca/example-plate-filaments -- ./my-project.3mf --color-list
+```
+
+```
+Layer 1: Basic Red
+Layer 25 (5 mm): PolyTerra PLA #000000
+Layer 60 (12 mm): Pause
+```
+
+The layers are the file's own. A list written before a height range made the base layers thicker has layer numbers that are too high, while its heights are still right; this one has both right. `colorList(plate, inspection.filaments)` gives the steps as data, or `null` for a plate whose colors aren't set by layer alone, and `colorListText()` the text.
+
 Each plate also gives its `layerHeights`: the thinnest and thickest layer it prints, in mm, the first layer aside, worked out from the file's layers where they can be (variable layer heights included) and from the layer heights it sets otherwise. Compare them with the range Snapmaker's profiles use for your nozzle (0.04 to 0.14 mm for the 0.2 mm nozzle, 0.08 to 0.32 for 0.4, 0.12 to 0.42 for 0.6, 0.16 to 0.56 for 0.8): Snapmaker Orca slices layers outside that range as they are, with no warning, and `convert()` has a note for them.
 
 **Filament 17 and up.** Snapmaker Orca 2.4.0 to 2.4.3 can leave a filament numbered 17 or higher out of some layers when the filament 16 numbers below it prints on the same plate (17 with 1, 18 with 2). A plate that uses such a pair gets a line saying so, for the release you slice with: the newest any2orca has, or `--snapmaker-orca-version 2.4.0`. The limit comes from the profile catalog (`catalog.sharedLayerFilamentLimit`), so a release without it prints no such line. [Snapmaker Orca releases](../../docs/snapmaker-orca-releases.md) has the background.

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { formatSize } from "../../archive/safeUnzip.js";
 import type { LayerMark, PlateFilaments, PlatePause } from "../../archive/plateFilaments.js";
+import { colorList, colorListText } from "../../explain/colorList.js";
 import { swapSheet, swapSheetText } from "../../explain/swapSheet.js";
 import type { Inspection } from "../../inspect.js";
 import { catalogEngine, type ProfileCatalog } from "../../profiles.js";
@@ -20,6 +21,8 @@ export interface InspectCommandOptions {
   json: boolean;
   /** --swap-sheet: only the steps for the plates that change filaments at pauses; with --json, added to the rest. */
   swapSheet?: boolean;
+  /** --color-list: only the colors each plate prints in by layer; with --json, added to the rest. */
+  colorList?: boolean;
   /** --max-unpacked: the most the project may unpack to, in bytes (default 2 GB). */
   maxUnpackedBytes?: number;
 }
@@ -154,6 +157,27 @@ function swapSheetLines(name: string, inspection: Inspection, plans: readonly Sw
   return without.length > 0 ? [...lines, ...without] : lines.slice(0, -1);
 }
 
+/** Why a plate has no color list. */
+function noColorListText(plate: PlateFilaments): string {
+  if (plate.byObject) return "it prints object by object, so color changes at a layer don't apply";
+  if (plate.filaments.some((f) => f.firstLayer === undefined)) return "its layers can't be numbered from the file";
+  return "its colors are set by object, part, paint or supports, not only by layer";
+}
+
+/** The color lists as the lines `inspect --color-list` prints: each plate's list, or why it has none. */
+function colorListLines(name: string, inspection: Inspection): string[] {
+  const plates = (inspection.plateFilaments ?? []).filter((p) => p.filaments.length > 0);
+  if (plates.length === 0) return [name, "", "No plate has anything to print."];
+  const blocks = plates.map((plate) => {
+    const list = colorList(plate, inspection.filaments);
+    if (!list) return `No color list for plate ${plate.plate}: ${noColorListText(plate)}.`;
+    const only = list.steps[0]!;
+    if (list.steps.length === 1 && only.kind === "color") return `Plate ${plate.plate} prints in one color: ${only.name}.`;
+    return `${plates.length > 1 ? `Plate ${plate.plate}\n` : ""}${colorListText(list).trimEnd()}`;
+  });
+  return [name, "", ...blocks.join("\n\n").split("\n")];
+}
+
 /**
  * Reads the project and prints what it holds, with how each plate that has more filaments than the U1 has toolheads
  * prints on them (the U1's count, from the catalog's default profile). Throws for a file that can't be read; the
@@ -169,8 +193,9 @@ export async function runInspect(options: InspectCommandOptions, out: (line: str
   const swapPlans = swapPlansFor(inspection, toolheads);
   if (options.json) {
     const swapSheets = options.swapSheet ? swapPlans.flatMap((plan) => swapSheet(plan, inspection.plateFilaments!.find((p) => p.plate === plan.plate)!, inspection.filaments) ?? []) : undefined;
-    out(JSON.stringify({ ...INSPECT_JSON_FORMAT, file: name, inspection, ...(swapPlans.length > 0 ? { toolheads, swapPlans } : {}), ...(swapSheets ? { swapSheets } : {}) }, null, 2));
+    out(JSON.stringify({ ...INSPECT_JSON_FORMAT, file: name, inspection, ...(swapPlans.length > 0 ? { toolheads, swapPlans } : {}), ...(swapSheets ? { swapSheets } : {}), ...(options.colorList ? { colorLists: (inspection.plateFilaments ?? []).flatMap((p) => colorList(p, inspection.filaments) ?? []) } : {}) }, null, 2));
   } else if (options.swapSheet) for (const line of swapSheetLines(name, inspection, swapPlans, toolheads)) out(line);
+  else if (options.colorList) for (const line of colorListLines(name, inspection)) out(line);
   else for (const line of inspectionLines(name, inspection, swapPlans, toolheads)) out(line);
   return 0;
 }

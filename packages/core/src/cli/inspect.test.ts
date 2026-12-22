@@ -133,6 +133,44 @@ describe("any2orca inspect", () => {
     expect(out).toEqual(["demo.3mf", "", "No plate uses more than 4 filaments, so none needs a change at a pause."]);
   });
 
+  it("--color-list prints only the colors each plate prints in by layer, and why another has none", async () => {
+    const entries = unzipSync(readFixture(SEVEN_PLATES));
+    const marks = [[5, 2, 1], [10, 2, 4], [12, 1, 1], [12, 2, 5]].map(([z, type, f]) => `<layer top_z="${z}" type="${type}" extruder="${f}" color="" extra="" gcode="M601"/>`).join("");
+    entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(`<custom_gcodes_per_layer><plate><plate_info id="2"/>${marks}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`);
+    const path = file("model.3mf", zipSync(entries));
+    expect(await runCli(["inspect", path, "--color-list"], io())).toBe(0);
+    const text = out.join("\n");
+    expect(text).toMatch(/^model\.3mf\n\nNo color list for plate 1: it prints object by object, so color changes at a layer don't apply\.\n\n/);
+    expect(text).toContain("\n\nPlate 2\nLayer 1: Basic Red\nLayer 25 (5 mm): PolyTerra PLA #000000\nLayer 50 (10 mm): Basic Red\nLayer 60 (12 mm): Pause\nLayer 60 (12 mm): PolyLite ABS #5B6579\n\n");
+    expect(text).toContain("\n\nNo color list for plate 3: its colors are set by object, part, paint or supports, not only by layer.\n");
+    out.length = 0;
+    expect(await runCli(["inspect", path, "--color-list", "--swap-sheet", "--json"], io())).toBe(0);
+    const printed = JSON.parse(out.join("\n")) as { swapSheets: unknown[]; colorLists: Array<{ plate: number; steps: unknown[] }> };
+    expect(printed.swapSheets).toEqual([]);
+    expect(printed.colorLists.find((l) => l.plate === 2)!.steps[1]).toEqual({ kind: "color", layer: 25, height: 5, filament: 1, name: "PolyTerra PLA #000000", color: "#000000" });
+    expect(await runCli(["inspect", path, "--color-list", "--swap-sheet"], io())).toBe(2);
+    expect(err.join("\n")).toContain("Use --swap-sheet or --color-list, not both; --json takes both.");
+  });
+
+  it("--color-list says so for a plate that prints in one color", async () => {
+    const entries = unzipSync(readFixture(SEVEN_PLATES));
+    entries["Metadata/custom_gcode_per_layer.xml"] = strToU8("<custom_gcodes_per_layer/>");
+    expect(await runCli(["inspect", file("one.3mf", zipSync(entries)), "--color-list"], io())).toBe(0);
+    expect(out.join("\n")).toContain("\n\nPlate 2 prints in one color: Basic Red.\n");
+  });
+
+  it("--color-list leaves the plate heading out for a project with one plate", async () => {
+    const entries = unzipSync(readFileSync(fileURLToPath(new URL("../../../../apps/web/public/demo-model.3mf", import.meta.url))));
+    const settings = strFromU8(entries["Metadata/model_settings.config"]!);
+    const onePlate = settings.replace(/<model_instance>\s*<metadata key="object_id" value="2"\/>[\s\S]*?<\/model_instance>/, "").replace(/<plate>\s*<metadata key="plater_id" value="2"\/>[\s\S]*?<\/plate>/, "");
+    entries["Metadata/model_settings.config"] = strToU8(onePlate);
+    entries["3D/3dmodel.model"] = strToU8(strFromU8(entries["3D/3dmodel.model"]!).replace(/<item objectid="[23]"[^>]*>/g, ""));
+    entries["Metadata/custom_gcode_per_layer.xml"] = strToU8('<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="1" type="2" extruder="2" color="" extra="" gcode="tool_change"/><mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>');
+    expect(await runCli(["inspect", file("single.3mf", zipSync(entries)), "--color-list"], io())).toBe(0);
+    expect(out.slice(0, 2)).toEqual(["single.3mf", ""]);
+    expect(out.slice(2).map((line) => line.replace(/: .*/, ""))).toEqual(["Layer 1", "Layer 5 (1 mm)"]);
+  });
+
   it("--json prints the whole reading, the same as the library gives", async () => {
     const bytes = readFixture(SEVEN_PLATES);
     expect(await runCli(["inspect", file("model.3mf", bytes), "--json"], io())).toBe(0);

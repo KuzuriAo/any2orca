@@ -34,6 +34,7 @@ export const PRESETS_OPTIONS = {
 export const INSPECT_OPTIONS = {
   json: { type: "boolean", default: false },
   "swap-sheet": { type: "boolean", default: false },
+  "color-list": { type: "boolean", default: false },
   "max-unpacked": { type: "string" },
 } as const;
 

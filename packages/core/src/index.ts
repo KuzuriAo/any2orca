@@ -19,6 +19,8 @@ export { FILAMENT_USES } from "./archive/plateFilaments.js";
 export type { FilamentSpan, FilamentUse, HiddenMark, KnownFilamentUse, LayerMark, PlateFilaments, PlateFilamentUse, PlatePause } from "./archive/plateFilaments.js";
 export { planFilamentSwaps } from "./swapPlan.js";
 export type { FilamentSwap, SharedToolhead, SwapPlan } from "./swapPlan.js";
+export { colorList, colorListText } from "./explain/colorList.js";
+export type { ColorList, ColorListStep } from "./explain/colorList.js";
 export { swapSheet, swapSheetText } from "./explain/swapSheet.js";
 export type { SwapSheet, SwapSheetSection, SwapSheetStep } from "./explain/swapSheet.js";
 export { SOURCE_VENDORS } from "./inspect.js";

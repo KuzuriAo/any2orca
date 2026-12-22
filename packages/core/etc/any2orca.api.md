@@ -76,6 +76,32 @@ export interface ChangeItem {
 export type ChangeReason = KnownChangeReason | (string & {});
 
 // @public
+export interface ColorList {
+    plate: number;
+    steps: ColorListStep[];
+}
+
+// @public
+export function colorList(plate: PlateFilaments, filaments: readonly FilamentSlotInfo[]): ColorList | null;
+
+// @public
+export type ColorListStep = {
+    kind: "color";
+    layer: number;
+    height?: number;
+    filament: number;
+    name: string;
+    color: string;
+} | {
+    kind: "pause";
+    layer: number;
+    height?: number;
+};
+
+// @public
+export function colorListText(list: ColorList): string;
+
+// @public
 export function convert(bytes: Uint8Array, options: ConvertOptions & OpenOptions): Promise<ConvertResult>;
 
 // @public

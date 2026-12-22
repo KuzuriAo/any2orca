@@ -155,7 +155,18 @@ Pause 2: layer 7 (1.4 mm)
 
 A filament goes by its product color name where the preset and color match a known one, and otherwise by its preset and color. Every pause is listed, also one with nothing to change. Each pause has its layer and its height in mm. One of the two is left out where it can't be worked out: the layer, on a plate whose layers aren't numbered (above); the height, for a pause to add on a plate whose layer thickness changes 100 times or more, as variable layer heights can make it. A plate that has more than four filaments and no sheet gets a line that says why.
 
-Options: `--json` prints the whole reading as JSON (`"format": "any2orca-inspect"`, `"version": 1`, the file's name, and `inspection`, which is what the library's `inspect()` returns, every object with its plate and footprint included; with `toolheads` and `swapPlans`, the library's `planFilamentSwaps()` for each plate that needs one, when one does); `--swap-sheet` prints only the steps for each plate that changes filaments at pauses (below), and with `--json` adds them as `swapSheets`, the library's `swapSheet()`; `--max-unpacked <size>` as on `convert`. Exit codes: `0` read, `2` a file that can't be read or a usage error.
+**Colors to share.** `--color-list` prints the colors each plate prints in, from the first layer up, to paste beside a model you share:
+
+```
+Layer 1: Basic Black
+Layer 5 (0.56 mm): Bambu PLA Matte #8BD5EE
+Layer 11 (1.04 mm): Pause
+Layer 12 (1.12 mm): Basic Black
+```
+
+Each line has the layer a color starts on and the height that layer ends at, as a slicer's layer slider shows them, worked out from the file's own layers. A list made before a height range changed the thickness of the first layers has layer numbers that no longer fit the file, though its heights do; this one has both. A color that comes back is listed again, a change to the color already printing isn't, and of two changes on one layer the last one counts. The pauses are the ones the project has, also those the layer slider doesn't show. Filaments are named as above, without their numbers unless two would read the same. The list is for a plate where each layer is one color: one that colors its objects, parts, paint or supports differently gets a line that says so instead, as does one whose layers aren't numbered or that prints object by object.
+
+Options: `--json` prints the whole reading as JSON (`"format": "any2orca-inspect"`, `"version": 1`, the file's name, and `inspection`, which is what the library's `inspect()` returns, every object with its plate and footprint included; with `toolheads` and `swapPlans`, the library's `planFilamentSwaps()` for each plate that needs one, when one does); `--swap-sheet` prints only the steps for each plate that changes filaments at pauses (above), and with `--json` adds them as `swapSheets`, the library's `swapSheet()`; `--color-list` prints only the colors by layer (above), and with `--json` adds them as `colorLists`, the library's `colorList()`: for each plate with a list, its `steps`, each a `color` (its `layer`, `height`, `filament` number, `name` and `color`) or a `pause` (its `layer` and `height`); `--max-unpacked <size>` as on `convert`. Exit codes: `0` read, `2` a file that can't be read or a usage error.
 
 ## `any2orca presets`
 
