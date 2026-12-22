@@ -14,8 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "any2orca": "0.22.0",
-    "any2orca-profiles": "0.7.0"
+    "any2orca": "0.23.0",
+    "any2orca-profiles": "0.8.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",
