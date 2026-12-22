@@ -2,6 +2,7 @@
 // Which filaments each plate uses: read from the shared scene's seven-plate save (test-fixtures/sources/README.md,
 // "The prime tower plates") and from copies of it with one thing changed. Snapmaker Orca 2.4.1's slices of the
 // converted fixture use the same filaments on every plate that slices, and the same number at one height.
+import { plateFilamentNotes } from "./explain/plateNotes.js";
 import { strFromU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { PartPlacement } from "./archive/objectWorldBboxXY.js";
@@ -263,8 +264,33 @@ describe("tool changes at a layer", () => {
       [4, 1, 8],
       [5, 6, 7],
     ]);
-    // Filament 3 is done when 5 starts, so four at once, not five.
-    expect(second.mostAtOnce).toBe(4);
+    // One filament on each layer: 1, 2 and 4 are done and come back, and their runs are apart.
+    expect(second.mostAtOnce).toBe(1);
+    expect(second.filaments.map((f) => f.spans?.map((r) => [r.firstLayer, r.lastLayer]))).toEqual([
+      [[2, 2], [9, 9]],
+      [[3, 3], [10, last]],
+      undefined,
+      [[1, 1], [8, 8]],
+      undefined,
+    ]);
+  });
+
+  it("say which marks the layer slider hides: the later ones in the file on a layer", () => {
+    const xml = (first: string, second: string) => () => `<custom_gcodes_per_layer><plate><plate_info id="2"/>${first}${second}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
+    const change = `<layer top_z="5" type="2" extruder="3" color="" extra="" gcode="tool_change"/>`;
+    const pause = `<layer top_z="5" type="1" extruder="1" color="" extra="" gcode="M600"/>`;
+    const custom = `<layer top_z="5" type="4" extruder="1" color="" extra="M117 hi" gcode="M117 hi"/>`;
+    const hidden = (a: string, b: string) => plate(inspect(edited({ [CUSTOM_GCODE]: xml(a, b) })).plateFilaments, 2).hiddenMarks;
+    expect(hidden(change, pause)).toEqual([{ layer: 25, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "pause" } }]);
+    expect(hidden(pause, change)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 3 } }]);
+    expect(hidden(change, change.replace('extruder="3"', 'extruder="2"'))).toEqual([{ layer: 25, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "color-change", filament: 2 } }]);
+    expect(hidden(pause, custom)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "custom" } }]);
+    // The same mark twice loses nothing.
+    expect(hidden(pause, pause)).toBeUndefined();
+    // Nor does a color change that a later one on the layer replaces.
+    const other = change.replace('extruder="3"', 'extruder="2"');
+    expect(hidden(change, other + change)).toBeUndefined();
+    expect(hidden(pause, change + other)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 2 } }]);
   });
 
   it("end a layer height under the next one where the plate's layers aren't known (a raft)", () => {
@@ -388,9 +414,39 @@ describe("a filament set for a range of an object's height", () => {
 });
 
 describe("the notes a conversion gives about its plates", () => {
+  it("say to leave the layer slider alone on a plate that fits, when the slider hides something", () => {
+    const filaments = [1, 3].map((slot) => ({ slot, uses: ["object" as const], from: 0, to: 10 }));
+    const hiddenMarks = [{ layer: 12, shown: { kind: "color-change" as const, filament: 3 }, hidden: { kind: "pause" as const } }];
+    expect(plateFilamentNotes([{ plate: 2, filaments, mostAtOnce: 1, hiddenMarks }], 3, 4)).toEqual([
+      {
+        slots: [1, 3],
+        warning: true,
+        text: "Plate 2 uses filaments 1 and 3. Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pause at layer 12, which is still in the project, and any change there deletes it.",
+      },
+    ]);
+    // Hidden custom G-code isn't named.
+    expect(plateFilamentNotes([{ plate: 2, filaments, mostAtOnce: 1, hiddenMarks: [{ ...hiddenMarks[0]!, hidden: { kind: "custom" } }] }], 3, 4)).toEqual([]);
+  });
+
+  it("suggest moving objects only when each of a plate's objects fits by itself", () => {
+    const filaments = [1, 2, 3, 4, 5].map((slot) => ({ slot, uses: ["object" as const], from: 0, to: 10 }));
+    const text = (mostAtOnceInOneObject?: number) =>
+      plateFilamentNotes([{ plate: 1, filaments, mostAtOnce: 5, ...(mostAtOnceInOneObject !== undefined ? { mostAtOnceInOneObject } : {}) }], 5, 4)[0]!.text;
+    const can = "In Snapmaker Orca, move some of its objects to another plate or use fewer filaments on it.";
+    const cannot = "so it can't print as it is. In Snapmaker Orca, use fewer filaments on it.";
+    expect(text(1)).toContain(can);
+    expect(text(4)).toContain(can);
+    // One object, or copies of one: moving them changes nothing.
+    expect(text(undefined)).toContain(cannot);
+    expect(text(5)).toContain(cannot);
+  });
+
   it("say which plate needs more filaments at once than the U1 has toolheads, first, then what each other plate uses", async () => {
     const { report } = await convert(readFixture(FIXTURE), { profiles: testProfileSource() });
     expect(summary(report.plateFilaments)).toEqual(summary(inspect(readFixture(FIXTURE)).plateFilaments));
+    // Plate 6's five objects each fit by themselves, so moving them can help; a plate with one object has no such count.
+    expect(report.plateFilaments!.find((p) => p.plate === 6)!.mostAtOnceInOneObject).toBeLessThanOrEqual(4);
+    expect(inspect(readFixture(FIXTURE)).plateFilaments!.find((p) => p.plate === 2)!.mostAtOnceInOneObject).toBeDefined();
     // What a plate's filaments mean for printing it has its own topic, ahead of the settings; what each plate uses is with the plates.
     const plates = report.notes.filter((n) => n.topic === "plate-filaments" || n.topic === "plates");
     expect(plates.map((n) => n.topic)).toEqual(["plate-filaments", "plates", "plates", "plates", "plates", "plates", "plates"]);
@@ -420,7 +476,7 @@ describe("the notes a conversion gives about its plates", () => {
       text:
         "Plate 2 uses 5 filaments but no more than 1 at the same height, so two of them share a toolhead, with a pause between. " +
         "Filament 4 prints up to layer 24 and filament 5 from layer 100. In Snapmaker Orca, add a pause on layer 99. " +
-        "These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: filament 4 should end below the pause and filament 5 start above it. If you change the layer height, the numbers change too. " +
+        "These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: filament 4 should end below the pause and filament 5 start above it. " +
         "Load filaments 1, 2, 3 and 4 to start. When you send the print, filament 5 isn't loaded yet, so it can't be matched by its color: put it on the same toolhead as filament 4 yourself. " +
         "At the pause, unload filament 4, load filament 5 and resume.",
     });

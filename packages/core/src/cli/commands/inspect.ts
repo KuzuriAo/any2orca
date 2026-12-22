@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { formatSize } from "../../archive/safeUnzip.js";
-import type { PlatePause } from "../../archive/plateFilaments.js";
+import type { LayerMark, PlatePause } from "../../archive/plateFilaments.js";
 import type { Inspection } from "../../inspect.js";
 import { catalogEngine, type ProfileCatalog } from "../../profiles.js";
 import { cleanWarnings, inspect } from "../../project.js";
@@ -38,12 +38,15 @@ function pauseText(p: PlatePause): string {
   return `${p.layer !== undefined ? `layer ${p.layer} (${p.height} mm)` : `${p.height} mm`}${p.kind === "custom" ? ", custom G-code" : ""}`;
 }
 
+function markText(mark: LayerMark): string {
+  return mark.kind === "pause" ? "a pause" : mark.kind === "color-change" ? `a change to filament ${mark.filament}` : "custom G-code";
+}
+
 /** `asked` holds the layers a pause was already asked for on this plate: a change that shares one says so. */
 function swapText(s: FilamentSwap, asked: Set<number>): string {
   const range = s.pauseLayers ? (s.pauseLayers.first === s.pauseLayers.last ? `on layer ${s.pauseLayers.first}` : `on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}`) : `between ${s.after} and ${s.before} mm`;
   const change = `${s.outgoing} to ${s.incoming}, a pause`;
   if (s.pauses.length > 0) return `${change} ${range}: in place at ${s.pauses.map(pauseText).join(", ")}`;
-  if (s.suggestedLayer === null) return `${change} ${range}: no free layer there, each has a color change or other custom G-code`;
   if (s.suggestedLayer && asked.has(s.suggestedLayer)) return `${s.outgoing} to ${s.incoming}, the same pause on layer ${s.suggestedLayer}`;
   if (s.suggestedLayer) asked.add(s.suggestedLayer);
   return `${change} ${s.suggestedLayer ? `on layer ${s.suggestedLayer}` : range}: none there yet`;
@@ -102,9 +105,15 @@ export function inspectionLines(name: string, inspection: Inspection, plans: rea
         lines.push(`      Layers: ${thinnest === thickest ? `${thinnest} mm` : `${thinnest} to ${thickest} mm`}`);
       }
       if (plate.pauses) lines.push(`      Pause${plate.pauses.length === 1 ? "" : "s"}: ${plate.pauses.map(pauseText).join("; ")}`);
+      if (plate.hiddenMarks) lines.push(`      Not shown on the layer slider, and deleted by any edit there: ${plate.hiddenMarks.map((m) => `${markText(m.hidden)} on layer ${m.layer} (it shows ${markText(m.shown)})`).join("; ")}`);
       const plan = plans.find((p) => p.plate === plate.plate);
       if (plan) {
-        lines.push(`      On the U1's ${toolheads} toolheads: load ${plan.load.join(", ")} to start`);
+        if (plan.shared.some((h) => h.swaps.some((s) => s.suggestedLayer === null))) {
+          const hides = (plate.hiddenMarks ?? []).some((m) => m.hidden.kind !== "custom");
+          lines.push(`      On the U1's ${toolheads} toolheads: no way found to print it. Not enough free layers for every pause: don't add any${hides ? ", since adding one deletes the marks the slider doesn't show (listed above)" : ""}.`);
+          continue;
+        }
+        lines.push(`      On the U1's ${toolheads} toolheads: load ${plan.load.join(", ")} to start${plan.savedPauses ? "; the project's pauses already work as saved" : ""}`);
         const asked = new Set<number>();
         for (const head of plan.shared) lines.push(`        filaments ${head.filaments.join(", then ")} share a toolhead: ${head.swaps.map((s) => swapText(s, asked)).join("; ")}`);
       }

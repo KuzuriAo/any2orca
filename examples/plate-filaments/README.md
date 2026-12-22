@@ -49,7 +49,7 @@ Each plate also gives its `layerHeights`: the thinnest and thickest layer it pri
 
 **Filament 17 and up.** Snapmaker Orca 2.4.0 to 2.4.3 can leave a filament numbered 17 or higher out of some layers when the filament 16 numbers below it prints on the same plate (17 with 1, 18 with 2). A plate that uses such a pair gets a line saying so, for the release you slice with: the newest any2orca has, or `--snapmaker-orca-version 2.4.0`. The limit comes from the profile catalog (`catalog.sharedLayerFilamentLimit`), so a release without it prints no such line. [Snapmaker Orca releases](../../docs/snapmaker-orca-releases.md) has the background.
 
-**In a publishing script.** The exit code is `1` when a plate needs more filaments at the same height than the U1 prints with, so a build can stop on a project that can't print as it is, and `2` when a file can't be read. `--json` prints the same as data, each plate with a `verdict`: `fits`, `needs-changes` or `too-many-at-once`.
+**In a publishing script.** The exit code is `1` when a plate needs more filaments at the same height than the U1 prints with, or more pauses than it has free layers for, so a build can stop on a project that can't print as it is, and `2` when a file can't be read. `--json` prints the same as data, each plate with a `verdict`: `fits`, `needs-changes`, `no-free-layer` or `too-many-at-once`.
 
 **Without a script.** `any2orca inspect my-project.3mf` prints the same reading from the command line, and `--json` gives it as data ([CLI reference](../../docs/cli.md)).
 
@@ -75,4 +75,4 @@ for (const plate of plateFilaments) {
 
 It counts what the slicer counts: each part's filament, or its object's when the part sets none; the filaments painted on a part (a part painted all over prints none of its own); a filament set for a range of an object's height; the support and raft filaments where an object has supports; and tool changes at a layer on a plate that otherwise prints with one filament.
 
-`mostAtOnce` is an estimate. The heights are read from the model, not from a slice, and a filament counts for the whole span between the lowest and the highest point it is used at, so a filament used near the bottom and again near the top counts in between too. After converting, `report.plateFilaments` holds the same reading for the converted file, and `report.notes` says in words which plates need attention.
+`mostAtOnce` is an estimate. The heights are read from the model, not from a slice, and a filament counts for the whole span between the lowest and the highest point it is used at, so a filament used near the bottom and again near the top counts in between too, unless the plate's layers are known: then its separate runs are counted, and `spans` lists them. After converting, `report.plateFilaments` holds the same reading for the converted file, and `report.notes` says in words which plates need attention.
