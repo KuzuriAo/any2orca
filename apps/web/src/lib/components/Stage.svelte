@@ -264,7 +264,7 @@
 
       <div class="visualizer-frame">
         {#if convState.inspection}
-          <PlateVisualizer inspection={convState.inspection} response={convState.response} onSelectFilamentSlot={onSelectFilamentSlot} />
+          <PlateVisualizer inspection={convState.inspection} response={convState.response} fileName={convState.metadata?.name ?? convState.file?.name ?? null} onSelectFilamentSlot={onSelectFilamentSlot} />
         {:else}
           <div class="visualizer-placeholder">
             <span>Analyzing plate coordinates...</span>

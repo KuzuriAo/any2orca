@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { inspect, planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { SCHEMES, convertAndWait, demoModel, file, openProject, removeSavePicker, waitForAnimations } from "./helpers";
 
@@ -334,4 +335,142 @@ test("plate view renders a saved-pauses plan that repeats the same pair twice an
   await expect(page.getByTestId("swap-plan-hidden")).toHaveText(
     "Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pauses at layers 40, 80 and 120, which are still in the project, and any change there deletes them.",
   );
+});
+
+test("Copy steps puts exact swapSheetText on clipboard, and buttons are hidden when there is no sheet", async ({ page }) => {
+  const fixture = buildSwapPlanFixture(true);
+  const insp = inspect(new Uint8Array(fixture));
+  const plate2 = insp.plateFilaments!.find((p) => p.plate === 2)!;
+  const plan = planFilamentSwaps(plate2, 4, insp.layerHeight ?? undefined)!;
+  const expectedText = swapSheetText(swapSheet(plan, plate2, insp.filaments)!);
+
+  await page.addInitScript(() => {
+    (window as any).__copiedSteps = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          (window as any).__copiedSteps = text;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.goto("/");
+
+  await openProject(page, "swap-with-pause.3mf", fixture);
+
+  // Plate 1 fits on 4 toolheads: no buttons
+  await expect(page.getByTestId("swap-sheet-copy")).toHaveCount(0);
+  await expect(page.getByTestId("swap-sheet-print")).toHaveCount(0);
+
+  // Plate 6 needs 5 at once: no buttons
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 6" }).click();
+  await expect(page.getByTestId("swap-sheet-copy")).toHaveCount(0);
+  await expect(page.getByTestId("swap-sheet-print")).toHaveCount(0);
+
+  // Plate 2 has a swap sheet: both buttons appear and Copy steps writes exact text
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await expect(page.getByTestId("swap-sheet-copy")).toBeVisible();
+  await expect(page.getByTestId("swap-sheet-print")).toBeVisible();
+  await page.getByTestId("swap-sheet-copy").click();
+  await expect(page.getByTestId("swap-sheet-copy-status")).toHaveText("Copied.");
+  const copied = await page.evaluate(() => (window as any).__copiedSteps);
+  expect(copied).toBe(expectedText);
+
+  // No-way plate: no buttons
+  const noWayEntries = unzipSync(new Uint8Array(sevenPlates));
+  const blockedXml = [
+    [5.0, 1],
+    [5.2, 2],
+    [5.4, 3],
+    [5.6, 5],
+  ]
+    .map(([z, ext]) => `<layer top_z="${z}" type="2" extruder="${ext}" color="" extra="" gcode=""/>`)
+    .join("\n");
+  noWayEntries["Metadata/custom_gcode_per_layer.xml"] = strToU8(
+    `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n<plate_info id="2"/>\n${blockedXml}\n<mode value="MultiAsSingle"/>\n</plate>\n</custom_gcodes_per_layer>\n`,
+  );
+  await openProject(page, "no-way.3mf", Buffer.from(zipSync(noWayEntries, { level: 0 })));
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await expect(page.getByTestId("swap-plan-no-way")).toBeVisible();
+  await expect(page.getByTestId("swap-sheet-copy")).toHaveCount(0);
+  await expect(page.getByTestId("swap-sheet-print")).toHaveCount(0);
+});
+
+test("Print steps renders only the sheet in print media with boxes, swatches, and cleans up on afterprint", async ({ page }) => {
+  const fixture = buildSwapPlanFixture(true);
+  const insp = inspect(new Uint8Array(fixture));
+  const plate2 = insp.plateFilaments!.find((p) => p.plate === 2)!;
+  const plan = planFilamentSwaps(plate2, 4, insp.layerHeight ?? undefined)!;
+  const sheet = swapSheet(plan, plate2, insp.filaments)!;
+
+  await page.addInitScript(() => {
+    (window as any).__printCalls = 0;
+    window.print = () => {
+      (window as any).__printCalls += 1;
+    };
+  });
+  await page.goto("/");
+
+  await openProject(page, "swap-with-pause.3mf", fixture);
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+
+  await page.getByTestId("swap-sheet-print").click();
+  expect(await page.evaluate(() => (window as any).__printCalls)).toBe(1);
+
+  await page.emulateMedia({ media: "print" });
+
+  const sheetPage = page.getByTestId("swap-sheet-page");
+  await expect(sheetPage).toBeVisible();
+  await expect(page.locator("#app")).toBeHidden();
+
+  await expect(sheetPage.getByTestId("swap-sheet-file")).toHaveText("swap-with-pause.3mf");
+  await expect(sheetPage.locator("h1")).toHaveText(sheet.title);
+  await expect(sheetPage).toContainText("The number after a filament's name is its number in Snapmaker Orca.");
+
+  const expectedSteps = sheet.sections.flatMap((s) => s.steps);
+  const stepEls = sheetPage.locator(".swap-sheet-step");
+  await expect(stepEls).toHaveCount(expectedSteps.length);
+  for (let i = 0; i < expectedSteps.length; i++) {
+    const step = expectedSteps[i];
+    const el = stepEls.nth(i);
+    await expect(el.locator(".swap-sheet-step-text")).toHaveText(step.text);
+    await expect(el.getByTestId("swap-sheet-box")).toHaveCount(step.todo ? 1 : 0);
+    const swatches = el.getByTestId("swap-sheet-swatch");
+    await expect(swatches).toHaveCount(step.filaments.length);
+    const slots = await swatches.evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-slot"))));
+    expect(slots).toEqual(step.filaments);
+  }
+
+  // afterprint removes the sheet and restores normal print of the page
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.getByTestId("swap-sheet-page")).toHaveCount(0);
+  await expect(page.locator("#app")).toBeVisible();
+});
+
+test("filament name with HTML payload shows as plain text in the printed swap sheet", async ({ page }) => {
+  const payload = "<img src=x onerror=window.__xss=1>";
+  const entries = unzipSync(new Uint8Array(buildSwapPlanFixture(true)));
+  const configKey = "Metadata/project_settings.config";
+  const settings = JSON.parse(strFromU8(entries[configKey]));
+  settings.filament_settings_id[4] = `${payload} @BBL X1C`;
+  entries[configKey] = strToU8(JSON.stringify(settings));
+  const xssFixture = Buffer.from(zipSync(entries, { level: 0 }));
+
+  await page.addInitScript(() => {
+    (window as any).__xss = 0;
+    window.print = () => {};
+  });
+  await page.goto("/");
+
+  await openProject(page, "xss-filament.3mf", xssFixture);
+  await page.locator(".plate-tabs .tab-btn", { hasText: "Plate 2" }).click();
+  await page.getByTestId("swap-sheet-print").click();
+  await page.emulateMedia({ media: "print" });
+
+  const sheetPage = page.getByTestId("swap-sheet-page");
+  await expect(sheetPage).toBeVisible();
+  await expect(sheetPage).toContainText(payload);
+  await expect(sheetPage.locator("img")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__xss)).toBe(0);
 });

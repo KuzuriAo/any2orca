@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { planFilamentSwaps, type PlateFilaments } from "any2orca";
 import {
   NEUTRAL_SWATCH,
+  buildPlateSwapSheet,
   U1_TOOLHEADS,
   formatSwapPlanHiddenMarks,
   formatSwapPlanNoWay,
@@ -333,5 +335,75 @@ describe("swatchColor", () => {
     assert.equal(swatchColor("red"), NEUTRAL_SWATCH);
     assert.equal(swatchColor("#000000; background-image: url(https://evil.example)"), NEUTRAL_SWATCH);
     assert.equal(swatchColor("#12345"), NEUTRAL_SWATCH);
+  });
+});
+
+describe("buildPlateSwapSheet", () => {
+  const filaments = [1, 2, 3, 4, 5].map((slot) => ({
+    slot,
+    type: "PLA",
+    color: "#112233",
+    presetName: `Brand PLA ${slot} @BBL X1C`,
+  }));
+
+  it("returns a sheet for a plate with a working swap plan", () => {
+    const plate: PlateFilaments = {
+      plate: 2,
+      filaments: [
+        { slot: 1, uses: ["object"], from: 0, to: 20, firstLayer: 1, lastLayer: 100 },
+        { slot: 2, uses: ["object"], from: 0, to: 20, firstLayer: 1, lastLayer: 100 },
+        { slot: 3, uses: ["object"], from: 0, to: 20, firstLayer: 1, lastLayer: 100 },
+        { slot: 4, uses: ["object"], from: 0, to: 5, firstLayer: 1, lastLayer: 25 },
+        { slot: 5, uses: ["layer-change"], from: 15, to: 20, firstLayer: 76, lastLayer: 100 },
+      ],
+      mostAtOnce: 4,
+      layerHeights: { thinnest: 0.2, thickest: 0.2 },
+    };
+    const plan = planFilamentSwaps(plate, U1_TOOLHEADS, 0.2);
+    const sheet = buildPlateSwapSheet(plan, plate, filaments);
+    assert.ok(sheet !== null);
+    assert.equal(sheet.plate, 2);
+    assert.ok(sheet.sections.length > 0);
+  });
+
+  it("returns null for a plate that fits on four toolheads", () => {
+    const plate: PlateFilaments = {
+      plate: 1,
+      filaments: uses(4),
+      mostAtOnce: 4,
+    };
+    const plan = planFilamentSwaps(plate, U1_TOOLHEADS, 0.2);
+    assert.equal(plan, null);
+    assert.equal(buildPlateSwapSheet(plan, plate, filaments), null);
+  });
+
+  it("returns null for a plate that needs more than four filaments at once", () => {
+    const plate: PlateFilaments = {
+      plate: 6,
+      filaments: uses(5),
+      mostAtOnce: 5,
+    };
+    const plan = planFilamentSwaps(plate, U1_TOOLHEADS, 0.2);
+    assert.equal(plan, null);
+    assert.equal(buildPlateSwapSheet(plan, plate, filaments), null);
+  });
+
+  it("returns null for a plate with no way to print (suggestedLayer: null)", () => {
+    const plate: PlateFilaments = {
+      plate: 2,
+      filaments: [
+        { slot: 1, uses: ["object"], from: 0, to: 20, firstLayer: 1, lastLayer: 100 },
+        { slot: 2, uses: ["object"], from: 0, to: 20, firstLayer: 1, lastLayer: 100 },
+        { slot: 3, uses: ["object"], from: 0, to: 20, firstLayer: 1, lastLayer: 100 },
+        { slot: 4, uses: ["object"], from: 0, to: 5, firstLayer: 1, lastLayer: 25 },
+        { slot: 5, uses: ["layer-change"], from: 5.2, to: 20, firstLayer: 26, lastLayer: 100 },
+      ],
+      mostAtOnce: 4,
+      markedLayers: [25, 26],
+      layerHeights: { thinnest: 0.2, thickest: 0.2 },
+    };
+    const plan = planFilamentSwaps(plate, U1_TOOLHEADS, 0.2);
+    assert.ok(plan !== null);
+    assert.equal(buildPlateSwapSheet(plan, plate, filaments), null);
   });
 });

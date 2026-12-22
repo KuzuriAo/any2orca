@@ -1,8 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  import { planFilamentSwaps, type Inspection, type PlateFilaments, type Shifts, type SwapPlan } from 'any2orca';
+  import { tick } from 'svelte';
+  import { planFilamentSwaps, swapSheetText, type Inspection, type PlateFilaments, type Shifts, type SwapPlan } from 'any2orca';
+  import { copyTextToClipboard } from '../clipboard';
+  import SwapSheetPrint from './SwapSheetPrint.svelte';
   import { computePlateGridOffsets, resolveSourceVendor } from '../plateGrid';
   import {
+    buildPlateSwapSheet,
     formatSwapPlanHiddenMarks,
     formatSwapPlanNoWay,
     formatSwapPlanSteps,
@@ -14,10 +18,12 @@
   let {
     inspection,
     response,
+    fileName = null,
     onSelectFilamentSlot,
   }: {
     inspection: Inspection;
     response: { shifts?: Shifts; plateOrigins?: Record<number, [number, number]>; plateFilaments?: PlateFilaments[]; swapPlans?: SwapPlan[] } | null;
+    fileName?: string | null;
     onSelectFilamentSlot?: (slot: number) => void;
   } = $props();
 
@@ -65,6 +71,57 @@
   let swapPlanHiddenLines = $derived(
     plateSwapPlan && !swapPlanNoWay ? formatSwapPlanHiddenMarks(plateSwapPlan, plateUse?.hiddenMarks) : [],
   );
+  let plateSwapSheet = $derived(
+    buildPlateSwapSheet(plateSwapPlan, plateUse, inspection.filaments),
+  );
+  let plateSwapSheetText = $derived(plateSwapSheet ? swapSheetText(plateSwapSheet) : null);
+
+  let copyStatus = $state<"copied" | "failed" | null>(null);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  let printingSheet = $state(false);
+
+  function stopPrintingSheet() {
+    printingSheet = false;
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.remove("printing-swap-sheet");
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("afterprint", stopPrintingSheet);
+    }
+  }
+
+  async function copySwapSteps() {
+    if (!plateSwapSheetText) return;
+    copyStatus = (await copyTextToClipboard(plateSwapSheetText)) ? "copied" : "failed";
+    clearTimeout(copyTimer);
+    if (copyStatus === "copied") {
+      copyTimer = setTimeout(() => {
+        copyStatus = null;
+      }, 4000);
+    }
+  }
+
+  async function printSwapSteps() {
+    if (!plateSwapSheet || typeof window === "undefined" || typeof document === "undefined") return;
+    printingSheet = true;
+    document.documentElement.classList.add("printing-swap-sheet");
+    window.addEventListener("afterprint", stopPrintingSheet, { once: true });
+    await tick();
+    window.print();
+  }
+
+  // Clear copy status and any active print sheet when switching plates or loading another file.
+  $effect(() => {
+    void inspection;
+    void selectedPlate;
+    copyStatus = null;
+    clearTimeout(copyTimer);
+    stopPrintingSheet();
+    return () => {
+      clearTimeout(copyTimer);
+      stopPrintingSheet();
+    };
+  });
 
   function isPlateEmpty(plateNum: number): boolean {
     if (inspection.objects && inspection.objects.length > 0) {
@@ -271,6 +328,51 @@
           {/each}
         {/if}
       </div>
+      {#if plateSwapSheet && plateSwapSheetText}
+        <div class="swap-sheet-actions">
+          <button
+            type="button"
+            class="swap-sheet-btn"
+            data-testid="swap-sheet-copy"
+            onclick={copySwapSteps}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy steps</span>
+          </button>
+          <button
+            type="button"
+            class="swap-sheet-btn"
+            data-testid="swap-sheet-print"
+            onclick={printSwapSteps}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Print steps</span>
+          </button>
+          <span class="swap-sheet-copy-status" role="status" data-testid="swap-sheet-copy-status">
+            {#if copyStatus === "copied"}Copied.{:else if copyStatus === "failed"}Couldn't copy. Select the text below instead.{/if}
+          </span>
+          {#if copyStatus === "failed"}
+            <textarea
+              class="swap-sheet-copy-text"
+              readonly
+              rows="8"
+              aria-label="Filament change steps"
+              data-testid="swap-sheet-copy-text"
+              value={plateSwapSheetText}
+            ></textarea>
+          {/if}
+        </div>
+        {#if printingSheet}
+          <SwapSheetPrint sheet={plateSwapSheet} filaments={inspection.filaments} {fileName} />
+        {/if}
+      {/if}
     {/if}
   {/if}
 
@@ -676,6 +778,58 @@
   .swap-plan-status {
     color: var(--warning);
     font-weight: 600;
+  }
+
+  .swap-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    margin-top: 0.45rem;
+  }
+
+  .swap-sheet-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.65rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--btn-secondary-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .swap-sheet-btn:hover {
+    background: var(--btn-secondary-hover-bg);
+    border-color: var(--btn-secondary-hover-border);
+  }
+
+  .swap-sheet-btn:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+
+  .swap-sheet-copy-status {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .swap-sheet-copy-text {
+    flex-basis: 100%;
+    width: 100%;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem;
+    resize: vertical;
   }
 
   .empty-plate-line {
