@@ -4,6 +4,8 @@
 // converted fixture use the same filaments on every plate that slices, and the same number at one height.
 import { strFromU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import type { PartPlacement } from "./archive/objectWorldBboxXY.js";
+import { readPlateFilaments } from "./archive/plateFilaments.js";
 import { convert, FILAMENT_USES, inspect, type PlateFilaments } from "./index.js";
 import type { ProfileSource } from "./profiles.js";
 import { readFixture, testProfileSource, testReleaseOptions } from "./test-helpers.js";
@@ -203,14 +205,94 @@ describe("tool changes at a layer", () => {
     const bytes = edited({ [CUSTOM_GCODE]: toolChanges(2, [[5, 1], [10, 2], [15, 3], [20, 5]]) });
     const second = plate(inspect(bytes).plateFilaments, 2);
     expect(second.filaments).toEqual([
-      { slot: 1, uses: ["layer-change"], from: 4.8, to: 10, firstLayer: 25, lastLayer: 50 },
-      { slot: 2, uses: ["layer-change"], from: 9.8, to: 15, firstLayer: 50, lastLayer: 75 },
-      { slot: 3, uses: ["layer-change"], from: 14.8, to: 20, firstLayer: 75, lastLayer: 100 },
-      { slot: 4, uses: ["object"], from: 0, to: 5, firstLayer: 1, lastLayer: 25 },
+      { slot: 1, uses: ["layer-change"], from: 4.8, to: 9.8, firstLayer: 25, lastLayer: 49 },
+      { slot: 2, uses: ["layer-change"], from: 9.8, to: 14.8, firstLayer: 50, lastLayer: 74 },
+      { slot: 3, uses: ["layer-change"], from: 14.8, to: 19.8, firstLayer: 75, lastLayer: 99 },
+      { slot: 4, uses: ["object"], from: 0, to: 4.8, firstLayer: 1, lastLayer: 24 },
       { slot: 5, uses: ["layer-change"], from: 19.8, to: 25.6, firstLayer: 100, lastLayer: 128 },
     ]);
-    // Five filaments on the plate, two in the layer where one hands over to the next.
-    expect(second.mostAtOnce).toBe(2);
+    // Five filaments on the plate, one on each layer: Snapmaker Orca 2.4.2's G-code prints them on these layers.
+    expect(second.mostAtOnce).toBe(1);
+    expect(second.markedLayers).toEqual([25, 50, 75, 100]);
+  });
+
+  it("take effect on the upper layer when the height is between two", () => {
+    // 0.2 mm layers: 5.1 mm is halfway between layers 25 and 26.
+    const second = plate(inspect(edited({ [CUSTOM_GCODE]: toolChanges(2, [[5.1, 1]]) })).plateFilaments, 2);
+    expect(second.filaments.map((f) => [f.slot, f.firstLayer, f.lastLayer])).toEqual([
+      [1, 26, 128],
+      [4, 1, 25],
+    ]);
+    expect(second.markedLayers).toEqual([26]);
+  });
+
+  it("on the first layer leave out the plate's own filament, unless a later change brings it back", () => {
+    const layers = (changes: Array<[number, number]>) => plate(inspect(edited({ [CUSTOM_GCODE]: toolChanges(2, changes) })).plateFilaments, 2).filaments.map((f) => [f.slot, f.uses, f.firstLayer, f.lastLayer]);
+    expect(layers([[0.2, 1], [5, 2]])).toEqual([
+      [1, ["layer-change"], 1, 24],
+      [2, ["layer-change"], 25, 128],
+    ]);
+    expect(layers([[0.2, 1], [5, 4], [10, 1]])).toEqual([
+      [1, ["layer-change"], 1, 128],
+      [4, ["layer-change"], 25, 49],
+    ]);
+  });
+
+  it("count only the last of several on one layer, and none above the last layer", () => {
+    const second = plate(inspect(edited({ [CUSTOM_GCODE]: toolChanges(2, [[5, 1], [5, 2], [10, 3], [30, 5]]) })).plateFilaments, 2);
+    expect(second.filaments.map((f) => [f.slot, f.firstLayer, f.lastLayer])).toEqual([
+      [2, 25, 49],
+      [3, 50, 128],
+      [4, 1, 24],
+    ]);
+    expect(second.markedLayers).toEqual([25, 50]);
+    // Nothing but a change above the print: the plate prints with its own filament.
+    expect(summary(inspect(edited({ [CUSTOM_GCODE]: toolChanges(2, [[30, 5]]) })).plateFilaments)[2]).toEqual(["4:object"]);
+  });
+
+  it("end the layer under the next one where layers aren't all the same height, and share none", () => {
+    // A 0.2 mm first layer under 0.08 mm layers: heights that aren't whole numbers of layers.
+    const thin = (text: string) => JSON.stringify({ ...(JSON.parse(text) as Record<string, unknown>), layer_height: "0.08", initial_layer_print_height: "0.2" });
+    const changes = toolChanges(2, [[0.28, 1], [0.36, 2], [0.44, 3], [0.6, 5], [0.76, 4], [0.84, 1], [0.92, 2]]);
+    const second = plate(inspect(edited({ [CUSTOM_GCODE]: changes, [PROJECT_SETTINGS]: thin })).plateFilaments, 2);
+    const last = second.filaments.find((f) => f.slot === 2)!.lastLayer;
+    expect(second.filaments.map((f) => [f.slot, f.firstLayer, f.lastLayer])).toEqual([
+      [1, 2, 9],
+      [2, 3, last],
+      [3, 4, 5],
+      [4, 1, 8],
+      [5, 6, 7],
+    ]);
+    // Filament 3 is done when 5 starts, so four at once, not five.
+    expect(second.mostAtOnce).toBe(4);
+  });
+
+  it("end a layer height under the next one where the plate's layers aren't known (a raft)", () => {
+    const bytes = edited({ [CUSTOM_GCODE]: toolChanges(2, [[5, 1], [10, 2]]), [PROJECT_SETTINGS]: setting("raft_layers", "2") });
+    const second = plate(inspect(bytes).plateFilaments, 2);
+    expect(second.filaments.filter((f) => !f.uses.includes("support")).map((f) => [f.slot, f.from, f.to, f.firstLayer])).toEqual([
+      [1, 4.8, 9.8, undefined],
+      [2, 9.8, 25.6, undefined],
+      [4, 0, 4.8, undefined],
+    ]);
+    expect(second.markedLayers).toBeUndefined();
+  });
+
+  it("replace the plate's own filament on every part above the first one", () => {
+    // Two parts of one object, one on top of the other, both with filament 1; filament 2 comes in under the upper one.
+    const part = (id: string, zMin: number, zMax: number) => ({ id, path: null, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], T: [0, 0, 0], zMin, zMax }) as PartPlacement;
+    const [only] = readPlateFilaments({
+      zipEntries: { [CUSTOM_GCODE]: enc.encode(toolChanges(1, [[4, 2]])()) },
+      projectSettings: { layer_height: "0.2", initial_layer_print_height: "0.2", filament_colour: ["#000000", "#FFFFFF"] },
+      objects: [{ id: "1", plate: 1 }],
+      partPlacements: new Map([["1", [part("1", 0, 6), part("2", 6, 10)]]]),
+      plateCount: 1,
+      paint: new Map(),
+    });
+    expect(only!.filaments.map((f) => [f.slot, f.from, f.to])).toEqual([
+      [1, 0, 3.8],
+      [2, 3.8, 10],
+    ]);
   });
 
   it("are read at a height written with every digit a float has, as the slicer writes it", () => {
@@ -218,7 +300,7 @@ describe("tool changes at a layer", () => {
     const bytes = edited({ [CUSTOM_GCODE]: () => toolChanges(2, [[5, 2]])().replace('top_z="5"', 'top_z="20.399999618530273"') });
     expect(plate(inspect(bytes).plateFilaments, 2).filaments).toEqual([
       { slot: 2, uses: ["layer-change"], from: 20.2, to: 25.6, firstLayer: 102, lastLayer: 128 },
-      { slot: 4, uses: ["object"], from: 0, to: 20.4, firstLayer: 1, lastLayer: 102 },
+      { slot: 4, uses: ["object"], from: 0, to: 20.2, firstLayer: 1, lastLayer: 101 },
     ]);
   });
 
@@ -259,6 +341,8 @@ describe("pauses", () => {
       { height: 12, layer: 60, stopsBefore: 60, kind: "pause" },
       { height: 13.1, layer: 66, stopsBefore: 66, kind: "pause" },
     ]);
+    // Every kind of entry takes its layer's place on the slider.
+    expect(plate(inspect(bytes).plateFilaments, 4).markedLayers).toEqual([1, 25, 30, 35, 60, 66]);
     expect(plate(inspect(bytes).plateFilaments, 2).pauses).toBeUndefined();
   });
 
@@ -267,7 +351,7 @@ describe("pauses", () => {
     const withPause = changes.replace('<mode value="MultiAsSingle"/>', '<layer top_z="12" type="1" extruder="1" color="" extra="" gcode="M601"/>\n<mode value="MultiAsSingle"/>');
     const { report } = await convert(edited({ [CUSTOM_GCODE]: () => withPause }), { profiles: testProfileSource() });
     const note = report.notes.find((n) => n.text.startsWith("Plate 2"))!;
-    expect(note.text).toContain("Filament 4 prints up to layer 25 and filament 5 from layer 100, and the project already has a pause at layer 60, between the two.");
+    expect(note.text).toContain("Filament 4 prints up to layer 24 and filament 5 from layer 100, and the project already has a pause at layer 60, between the two.");
     expect(report.swapPlans![0]!.shared[0]!.swaps[0]!.pauses).toEqual([{ height: 12, layer: 60, stopsBefore: 60, kind: "pause" }]);
   });
 
@@ -334,8 +418,8 @@ describe("the notes a conversion gives about its plates", () => {
       topic: "plate-filaments",
       slots: [1, 2, 3, 4, 5],
       text:
-        "Plate 2 uses 5 filaments but no more than 2 at the same height, so two of them share a toolhead, with a pause between. " +
-        "Filament 4 prints up to layer 25 and filament 5 from layer 100. In Snapmaker Orca, add a pause on a layer from 26 to 100. " +
+        "Plate 2 uses 5 filaments but no more than 1 at the same height, so two of them share a toolhead, with a pause between. " +
+        "Filament 4 prints up to layer 24 and filament 5 from layer 100. In Snapmaker Orca, add a pause on layer 99. " +
         "These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: filament 4 should end below the pause and filament 5 start above it. If you change the layer height, the numbers change too. " +
         "Load filaments 1, 2, 3 and 4 to start. When you send the print, filament 5 isn't loaded yet, so it can't be matched by its color: put it on the same toolhead as filament 4 yourself. " +
         "At the pause, unload filament 4, load filament 5 and resume.",
@@ -345,7 +429,7 @@ describe("the notes a conversion gives about its plates", () => {
       {
         plate: 2,
         load: [1, 2, 3, 4],
-        shared: [{ filaments: [4, 5], swaps: [{ outgoing: 4, incoming: 5, after: 5, before: 19.8, pauseLayers: { first: 26, last: 100 }, pauses: [] }] }],
+        shared: [{ filaments: [4, 5], swaps: [{ outgoing: 4, incoming: 5, after: 4.8, before: 19.8, pauseLayers: { first: 25, last: 100 }, pauses: [], suggestedLayer: 99 }] }],
         otherPauses: [],
       },
     ]);
@@ -356,9 +440,10 @@ describe("the notes a conversion gives about its plates", () => {
     const { report } = await convert(bytes, { profiles: testProfileSource() });
     const note = report.notes.find((n) => n.text.startsWith("Plate 2"));
     expect(note?.text).toBe(
-      "Plate 2 uses 5 filaments (filaments 1, 2, 3, 4 and 5), no more than 2 at the same height. The U1 prints with 4 at a time, so this plate needs filament changes at pauses. It prints object by object, and Snapmaker Orca sets no pauses then: to use them, set the print sequence to by layer in Snapmaker Orca.",
+      "Plate 2 uses 5 filaments (filaments 1, 2, 3, 4 and 5), no more than 1 at the same height. The U1 prints with 4 at a time, so this plate needs filament changes at pauses. It prints object by object, and Snapmaker Orca sets no pauses then: to use them, set the print sequence to by layer in Snapmaker Orca.",
     );
     expect(report.swapPlans).toBeUndefined();
+    expect(plate(report.plateFilaments, 2).markedLayers).toBeUndefined();
   });
 
   it("say nothing about plates for a project with no more filaments than toolheads", async () => {

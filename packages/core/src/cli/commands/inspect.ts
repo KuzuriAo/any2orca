@@ -39,8 +39,11 @@ function pauseText(p: PlatePause): string {
 }
 
 function swapText(s: FilamentSwap): string {
-  const where = s.pauseLayers ? (s.pauseLayers.first === s.pauseLayers.last ? `on layer ${s.pauseLayers.first}` : `on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}`) : `between ${s.after} and ${s.before} mm`;
-  return `${s.outgoing} to ${s.incoming}, a pause ${where}${s.pauses.length > 0 ? `: in place at ${s.pauses.map(pauseText).join(", ")}` : ": none there yet"}`;
+  const range = s.pauseLayers ? (s.pauseLayers.first === s.pauseLayers.last ? `on layer ${s.pauseLayers.first}` : `on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}`) : `between ${s.after} and ${s.before} mm`;
+  const change = `${s.outgoing} to ${s.incoming}, a pause`;
+  if (s.pauses.length > 0) return `${change} ${range}: in place at ${s.pauses.map(pauseText).join(", ")}`;
+  if (s.suggestedLayer === null) return `${change} ${range}: no free layer there, each has a color change or other custom G-code`;
+  return `${change} ${s.suggestedLayer ? `on layer ${s.suggestedLayer}` : range}: none there yet`;
 }
 
 /**

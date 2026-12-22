@@ -74,6 +74,9 @@ describe("the per-plate filament reading on a crafted file", () => {
     const pauses = info.plateFilaments!.find((p) => p.plate === 4)!.pauses!;
     expect(pauses.length).toBeLessThanOrEqual(1_000);
     expect(pauses.every((p) => p.height >= 0 && p.height <= 100_000)).toBe(true);
+    const marked = info.plateFilaments!.find((p) => p.plate === 4)!.markedLayers!;
+    expect(marked.length).toBeLessThanOrEqual(128);
+    expect(marked.every((n) => Number.isInteger(n) && n >= 1 && n <= 128)).toBe(true);
     expect(ms).toBeLessThan(5000);
   });
 

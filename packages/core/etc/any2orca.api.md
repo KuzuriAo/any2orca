@@ -411,6 +411,7 @@ export interface FilamentSwap {
         last: number;
     };
     pauses: PlatePause[];
+    suggestedLayer?: number | null;
 }
 
 // @public
@@ -661,6 +662,7 @@ export interface PlateFilaments {
             thickest: number;
         }>;
     };
+    markedLayers?: number[];
     mostAtOnce: number;
     pauses?: PlatePause[];
     plate: number;

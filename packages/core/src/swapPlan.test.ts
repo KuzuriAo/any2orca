@@ -53,7 +53,7 @@ describe("the swap plan", () => {
     const plan = planFilamentSwaps(plate, 4)!;
     expect(plan.shared[0]!.swaps[0]!.pauses).toEqual([]);
     expect(plan.otherPauses).toEqual(plate.pauses);
-    expect(noteFor(plate)).toContain("Filament 5 prints up to layer 134 and filament 3 from layer 156. In Snapmaker Orca, add a pause on a layer from 135 to 156. The project also has a pause at layer 40. These layer numbers are worked out from the file");
+    expect(noteFor(plate)).toContain("Filament 5 prints up to layer 134 and filament 3 from layer 156. In Snapmaker Orca, add a pause on layer 156. The project also has a pause at layer 40. These layer numbers are worked out from the file");
   });
 
   it("counts a pause by the layer the print stops before, not the one the slider shows it on", () => {
@@ -82,13 +82,77 @@ describe("the swap plan", () => {
         "Filaments 1, 5 and 7 share one: filament 1 prints up to layer 40, filament 5 from layer 46 to layer 100 and filament 7 from layer 106. " +
         "Filaments 2 and 6 share another: filament 2 prints up to layer 60 and filament 6 from layer 66. " +
         "The project already has a pause at layer 43, between filaments 1 and 5. " +
-        "In Snapmaker Orca, add a pause on a layer from 61 to 66, between filaments 2 and 6, and one on a layer from 101 to 106, between filaments 5 and 7. " +
+        "In Snapmaker Orca, add a pause on layer 66, between filaments 2 and 6, and one on layer 106, between filaments 5 and 7. " +
         "These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: at each pause, the filament that is done should end below it and the next one start above it. " +
         "If you change the layer height, the numbers change too. " +
         "Load filaments 1, 2, 3 and 4 to start. " +
         "When you send the print, filaments 5, 6 and 7 aren't loaded yet, so they can't be matched by their color: put 5 and 7 on the same toolhead as filament 1, and 6 on the same toolhead as filament 2, yourself. " +
         "At each pause, unload the filament that is done, load the next one on that toolhead and resume.",
     );
+  });
+
+  /** Six filaments by color change, 5 after 3 and 6 after 4, on 0.2 mm layers; `changes` are the layers with one. */
+  const byChange = (over: Partial<PlateFilaments>): PlateFilaments => ({
+    plate: 1,
+    filaments: [[1, 1, 100], [2, 11, 100], [3, 21, 30], [4, 31, 40], [5, 41, 50], [6, 51, 100]].map(([slot, first, last]) => ({ ...use(slot!, (first! - 1) / 5, last! / 5, first, last), uses: ["layer-change"] })),
+    mostAtOnce: 4,
+    markedLayers: [11, 21, 31, 41, 51],
+    ...over,
+  });
+  const swapsOf = (plate: PlateFilaments) => planFilamentSwaps(plate, 4)!.shared.flatMap((h) => h.swaps).map((s) => [s.outgoing, s.incoming, s.pauseLayers, s.pauses.length, s.suggestedLayer]);
+
+  it("suggests one free layer for changes that one stop can serve, never one with a color change", () => {
+    // 3 to 5 can pause from 31 to 41 and 4 to 6 from 41 to 51: only 41 serves both, and it has a color change.
+    expect(swapsOf(byChange({}))).toEqual([
+      [3, 5, { first: 31, last: 41 }, 0, 40],
+      [4, 6, { first: 41, last: 51 }, 0, 50],
+    ]);
+    // Filament 4 ends sooner, so the ranges share layers: the later change stops where the earlier one has to.
+    const sooner = byChange({});
+    sooner.filaments[3] = { ...sooner.filaments[3]!, to: 7, lastLayer: 35 };
+    expect(swapsOf(sooner)).toEqual([
+      [3, 5, { first: 31, last: 41 }, 0, 40],
+      [4, 6, { first: 36, last: 51 }, 0, 40],
+    ]);
+    expect(noteFor(sooner)).toContain("In Snapmaker Orca, add a pause on layer 40, between filaments 3 and 5 and between filaments 4 and 6. These layer numbers");
+    // One pause in the file that serves both is said once.
+    const pause = { height: 7.6, layer: 38, stopsBefore: 38, kind: "pause" as const };
+    expect(swapsOf({ ...sooner, pauses: [pause] }).map((s) => s.slice(3))).toEqual([[1, undefined], [1, undefined]]);
+    expect(noteFor({ ...sooner, pauses: [pause] })).toContain("The project already has a pause at layer 38, between filaments 3 and 5 and between filaments 4 and 6. These layer numbers");
+  });
+
+  it("says a filament that prints on one layer between two others is on that layer", () => {
+    const one: PlateFilaments = {
+      plate: 1,
+      filaments: [use(1, 0, 20, 1, 100), use(2, 0, 20, 1, 100), use(3, 0, 20, 1, 100), use(4, 0, 2, 1, 10), use(5, 4, 4.2, 21, 21), use(6, 6, 20, 31, 100)],
+      mostAtOnce: 4,
+    };
+    expect(noteFor(one)).toContain("Filaments 4, 5 and 6 share one: filament 4 prints up to layer 10, filament 5 on layer 21 and filament 6 from layer 31. ");
+  });
+
+  it("says when no layer is free for the pause, without saying the plate can't print", () => {
+    const full = byChange({ markedLayers: [11, 21, 31, ...Array.from({ length: 11 }, (_, i) => 41 + i)] });
+    expect(swapsOf(full)).toEqual([
+      [3, 5, { first: 31, last: 41 }, 0, 40],
+      [4, 6, { first: 41, last: 51 }, 0, null],
+    ]);
+    const text = noteFor(full);
+    expect(text).toContain("In Snapmaker Orca, add a pause on layer 40, between filaments 3 and 5. Between filaments 4 and 6, no layer is free for a pause: each already has a color change or other custom G-code. These layer numbers");
+    expect(text).not.toContain("can't print");
+  });
+
+  it("gives the heights between two color changes when the layers aren't known, and says so when there is no room", () => {
+    const heights = (plate: PlateFilaments) => ({ ...plate, markedLayers: undefined, filaments: plate.filaments.map(({ firstLayer: _first, lastLayer: _last, ...f }) => f) }) as PlateFilaments;
+    const room = noteFor(heights(byChange({})));
+    expect(room).toContain("add a pause on a layer between 6 mm and 8 mm that has no color change, between filaments 3 and 5, and one on a layer between 8 mm and 10 mm that has no color change, between filaments 4 and 6.");
+    // Filament 5 comes in right where 4 ends: the only layer between them has 5's own color change.
+    const tight: PlateFilaments = {
+      plate: 1,
+      filaments: [[1, 0, 20], [2, 0, 20], [3, 0, 20], [4, 0, 8], [5, 8, 20]].map(([slot, from, to]) => ({ slot: slot!, uses: [slot === 5 ? "layer-change" : "object"], from: from!, to: to! })),
+      mostAtOnce: 4,
+    };
+    expect(planFilamentSwaps(tight, 4)!.shared).toEqual([{ filaments: [4, 5], swaps: [{ outgoing: 4, incoming: 5, after: 8, before: 8, pauses: [], suggestedLayer: null }] }]);
+    expect(noteFor(tight)).toContain("Between the two, no layer is free for a pause: each already has a color change or other custom G-code.");
   });
 
   it("uses a toolhead nothing has printed on yet before sharing one", () => {

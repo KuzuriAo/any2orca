@@ -10,6 +10,9 @@
  * U1 the pause is written as `M600` and the U1 purges and primes the new filament on the prime tower by itself.
  *
  * The plan says which of the plate's pauses fall where a change belongs, and lists the others; it doesn't judge them.
+ * Where one is missing it suggests a layer: one that is free, since Snapmaker Orca's layer slider holds one mark per
+ * layer and can't add a pause to a color change's own, and the same one for several changes where they allow it, so
+ * the print stops as few times as it can.
  * It never changes the file: every filament keeps its number, color and order.
  */
 import type { PlateFilaments, PlatePause } from "./archive/plateFilaments.js";
@@ -32,6 +35,13 @@ export interface FilamentSwap {
   pauseLayers?: { first: number; last: number };
   /** The plate's pauses that fall between the two, lowest first: the change can happen at any of them. */
   pauses: PlatePause[];
+  /**
+   * The layer to add a pause on, for a change that has none yet: one of `pauseLayers` with nothing on it, shared with
+   * other changes when one stop can serve them. Null when every layer it could go on already has a color change or
+   * other mark: no pause can be added there in Snapmaker Orca, which doesn't mean the plate can't print. Absent when
+   * the change has a pause, and when the plate's layers can't be worked out from the file.
+   */
+  suggestedLayer?: number | null;
 }
 
 /** A toolhead that prints more than one filament. */
@@ -61,6 +71,31 @@ interface Span {
   end: number;
   from: number;
   to: number;
+  /** Whether it comes in with a color change at a layer. */
+  byChange: boolean;
+}
+
+/**
+ * Suggests a layer for each change that has no pause: taking the changes by the latest free layer they allow, each
+ * uses the stop already chosen when it falls in its range, or else its own latest free layer. That gives the fewest
+ * stops.
+ */
+function suggestLayers(swaps: readonly FilamentSwap[], markedLayers: readonly number[]): void {
+  const marked = new Set(markedLayers);
+  const open: Array<{ swap: FilamentSwap; first: number; latest: number }> = [];
+  for (const swap of swaps) {
+    if (swap.pauses.length > 0 || !swap.pauseLayers) continue;
+    const { first, last } = swap.pauseLayers;
+    let latest = last;
+    while (latest >= first && marked.has(latest)) latest--;
+    if (latest < first) swap.suggestedLayer = null;
+    else open.push({ swap, first, latest });
+  }
+  let stop = 0;
+  for (const { swap, first, latest } of open.sort((a, b) => a.latest - b.latest)) {
+    if (stop < first) stop = latest;
+    swap.suggestedLayer = stop;
+  }
 }
 
 /**
@@ -80,9 +115,10 @@ export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, laye
   const step = layerHeight > 0 ? layerHeight : 0.2;
   // The same spans the plate's "most at once" counts: a filament reaches every layer its range reaches into.
   const spans: Span[] = filaments.map((f) => {
-    if (layers) return { slot: f.slot, start: f.firstLayer!, end: f.lastLayer!, from: f.from, to: f.to };
+    const span = { slot: f.slot, from: f.from, to: f.to, byChange: f.uses.includes("layer-change") };
+    if (layers) return { ...span, start: f.firstLayer!, end: f.lastLayer! };
     const start = Math.floor(f.from / step + 1e-6);
-    return { slot: f.slot, start, end: Math.max(start, Math.ceil(f.to / step - 1e-6) - 1), from: f.from, to: f.to };
+    return { ...span, start, end: Math.max(start, Math.ceil(f.to / step - 1e-6) - 1) };
   });
   spans.sort((a, b) => a.start - b.start || a.slot - b.slot);
 
@@ -125,9 +161,12 @@ export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, laye
           before: next.from,
           ...(layers ? { pauseLayers: { first: prev.end + 1, last: next.start } } : {}),
           pauses: between,
+          // Without layers: when the next filament starts right on the last one, only its own change's layer is left.
+          ...(!layers && between.length === 0 && next.byChange && next.from - prev.to < step - 1e-6 ? { suggestedLayer: null } : {}),
         };
       }),
     }));
+  suggestLayers(shared.flatMap((head) => head.swaps), plate.markedLayers ?? []);
   return {
     plate: plate.plate,
     load: heads.map((head) => head[0]!.slot).sort((a, b) => a - b),

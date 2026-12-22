@@ -84,6 +84,13 @@ export interface PlateFilaments {
   /** The plate's pauses, lowest first; absent when it has none, and when it prints object by object. */
   pauses?: PlatePause[];
   /**
+   * The layers the file already sets something on (a color change, a pause, custom G-code), counting from 1, lowest
+   * first. Snapmaker Orca's layer slider holds one mark per layer, so a pause can't be added on these. Absent when
+   * there are none, when the plate's layers can't be worked out (see {@link PlateFilamentUse.firstLayer}), and when it
+   * prints object by object.
+   */
+  markedLayers?: number[];
+  /**
    * The thinnest and thickest layer the plate's objects print, in mm, the first layer aside: from the layers
    * themselves where they can be worked out from the file (variable layer heights included), otherwise from the layer
    * heights the file sets (the process's, an object's, a height range's). Absent for a plate with no objects.
@@ -127,6 +134,8 @@ function hasPauseCommand(stored: string): boolean {
   const lines = stored.replace(/&#(?:10|13|x0?[aAdD]);|\r/g, "\n").split("\n", 200);
   return lines.some((line) => PAUSE_LINE.test(line.split(";", 1)[0]!.trim()));
 }
+/** Two heights closer than this are the same one, as in the slicer (libslic3r `EPSILON`). */
+const SAME_HEIGHT = 1e-4;
 /** A height in mm that a printer could have; anything else in the file isn't a height. */
 const MAX_HEIGHT = 100_000;
 
@@ -260,25 +269,36 @@ function readHeightRanges(xml: string, ownLayerHeights: Map<number, Array<{ from
  * and each plate's pauses, which the slicer applies in every mode: a pause (type 1), and custom G-code (type 4)
  * whose text holds a pause command. A color change (type 0) writes nothing in Snapmaker Orca, so it is neither.
  */
-function readCustomGcodes(xml: string): { toolChanges: Map<number, Array<{ filament: number; z: number }>>; pauses: Map<number, Array<{ z: number; kind: PlatePause["kind"] }>> } {
+function readCustomGcodes(xml: string): {
+  toolChanges: Map<number, Array<{ filament: number; z: number }>>;
+  pauses: Map<number, Array<{ z: number; kind: PlatePause["kind"] }>>;
+  /** The height of every entry, whatever its kind. */
+  marks: Map<number, number[]>;
+} {
   const byPlate = new Map<number, Array<{ filament: number; z: number }>>();
   const pausesByPlate = new Map<number, Array<{ z: number; kind: PlatePause["kind"] }>>();
+  const marksByPlate = new Map<number, number[]>();
   let pauseCount = 0;
+  let markCount = 0;
   for (const plate of xmlBlocks(xml, "plate")) {
     const id = Number(/<plate_info\s[^>]*?id="(\d{1,6})"/.exec(plate.body)?.[1] ?? NaN);
     if (!Number.isInteger(id) || id < 1) continue;
+    const marks = marksByPlate.get(id) ?? [];
+    marksByPlate.set(id, marks);
     for (const { attrs } of xmlTags(plate.body, "layer")) {
+      if (++markCount > MAX_TOOL_CHANGES) break;
+      const z = height(/(?:^|\s)top_z="([^"]{1,40})"/.exec(attrs)?.[1]);
+      if (z === null || z < 0) continue;
+      marks.push(z);
       const type = /(?:^|\s)type="([^"]{1,10})"/.exec(attrs)?.[1];
       if (type !== "1" && type !== "4") continue;
       if (type === "4" && !hasPauseCommand(/(?:^|\s)extra="([^"]{0,4000})"/.exec(attrs)?.[1] ?? "")) continue;
-      const z = height(/(?:^|\s)top_z="([^"]{1,40})"/.exec(attrs)?.[1]);
-      if (z === null || z < 0) continue;
       if (++pauseCount > MAX_PAUSES) break;
       pausesByPlate.set(id, [...(pausesByPlate.get(id) ?? []), { z, kind: type === "1" ? "pause" : "custom" }]);
     }
   }
   for (const list of pausesByPlate.values()) list.sort((a, b) => a.z - b.z);
-  return { toolChanges: readToolChanges(xml, byPlate), pauses: pausesByPlate };
+  return { toolChanges: readToolChanges(xml, byPlate), pauses: pausesByPlate, marks: marksByPlate };
 }
 
 /** Each plate's tool changes at a layer, lowest first, where the plate's changes are in the mode that applies them. */
@@ -550,20 +570,32 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     }
   }
 
+  const layersByPlate = new Map([...layerInputsByPlate].map(([plate, inputs]) => [plate, plateLayerTops(inputs, firstLayer, minLayer)]));
+
   // Tool changes at a layer, on a plate whose objects print with one filament of a project that has several.
-  for (const [plate, changes] of toolChanges) {
+  for (const [plate, stored] of toolChanges) {
     const uses = usesByPlate.get(plate);
     const objectFilaments = objectFilamentsByPlate.get(plate);
     if (!uses || !objectFilaments || objectFilaments.size !== 1 || filamentCount < 2) continue;
     const top = topByPlate.get(plate) ?? 0;
-    const first = changes[0]!.z;
-    // The plate's own filament prints up to the first change.
-    for (const use of uses) if (use.use !== "support" && use.to > first) use.to = Math.max(use.from, first);
-    changes.forEach((change, i) => {
-      const next = changes[i + 1]?.z ?? Math.max(top, change.z);
-      // The change takes effect with the layer that ends at its height.
-      uses.push({ slot: existing(change.filament), use: "layer-change", from: Math.max(0, change.z - layerHeight), to: Math.max(change.z, next) });
+    const tops = layersByPlate.get(plate)?.tops;
+    /** Where a change at `z` takes effect: under the layer that ends at `z` or, for a height between two layers, the next one up. */
+    const startOf = (z: number) => (tops ? (tops[layerEndingAt(tops, z) - 2] ?? 0) : z <= firstLayer ? 0 : Math.max(0, z - layerHeight));
+    const changes = stored
+      // A change above the last layer never happens.
+      .filter(({ z }) => !tops || z <= tops[tops.length - 1]! + SAME_HEIGHT)
+      .map(({ filament, z }) => ({ filament, z, from: startOf(z) }))
+      // Of several on one layer, the slicer prints the last.
+      .filter(({ from }, i, all) => !all[i + 1] || all[i + 1]!.from > from + SAME_HEIGHT);
+    if (changes.length === 0) continue;
+    // The plate's own filament prints up to the first change; none of it when that is on the first layer.
+    const end = changes[0]!.from;
+    const printed = uses.filter((use) => use.use === "support" || use.from < end - SAME_HEIGHT);
+    for (const use of printed) if (use.use !== "support") use.to = Math.min(use.to, end);
+    changes.forEach(({ filament, z, from }, i) => {
+      printed.push({ slot: existing(filament), use: "layer-change", from, to: changes[i + 1]?.from ?? Math.max(top, z) });
     });
+    usesByPlate.set(plate, printed);
   }
 
   const plateCount = Math.min(MAX_BLOCKS, Math.max(1, input.plateCount, ...usesByPlate.keys()));
@@ -580,7 +612,7 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
         bySlot.set(use.slot, { uses: new Set([use.use]), from: use.from, to: use.to });
       }
     }
-    const built = plateLayerTops(layerInputsByPlate.get(plate), firstLayer, minLayer);
+    const built = layersByPlate.get(plate) ?? null;
     const tops = built?.tops ?? null;
     const filaments = [...bySlot.entries()]
       .sort((a, b) => a[0] - b[0])
@@ -594,7 +626,8 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
         }
         return use;
       });
-    const entry: PlateFilaments = { plate, filaments, mostAtOnce: mostAtOnce(filaments, layerHeight) };
+    const most = tops ? mostAtOnce(filaments.map((f) => ({ from: f.firstLayer! - 1, to: f.lastLayer! })), 1) : mostAtOnce(filaments, layerHeight);
+    const entry: PlateFilaments = { plate, filaments, mostAtOnce: most };
     const declared = declaredByPlate.get(plate) ?? [];
     const span = built ?? (declared.length > 0 ? { thinnest: Math.min(...declared), thickest: Math.max(...declared) } : null);
     if (span && filaments.length > 0) {
@@ -613,6 +646,9 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     // A pause the slicer drops (below the first layer's middle) isn't one.
     const kept = tops ? pauses.filter((p) => p.stopsBefore !== undefined) : pauses;
     if (kept.length > 0) entry.pauses = kept;
+    // The slider's layer for a mark is the one it ends in; it drops a mark above the last layer.
+    const marked = tops ? (customGcodes?.marks.get(plate) ?? []).filter((z) => z <= tops[tops.length - 1]! + SAME_HEIGHT).map((z) => layerEndingAt(tops, z)) : [];
+    if (marked.length > 0) entry.markedLayers = [...new Set(marked)].sort((a, b) => a - b);
     plates.push(entry);
   }
   return plates;

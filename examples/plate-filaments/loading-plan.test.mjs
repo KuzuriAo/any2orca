@@ -74,10 +74,15 @@ test("says how a plate with more filaments than toolheads prints on them, and wh
   const result = await plan(project);
   assert.match(
     result.stdout,
-    / {2}Plate 2: 5 filaments, 2 at the same height: prints with filament changes at pauses\n {4}Load 1, 2, 3, 4 to start\n {4}Filaments 4, then 5 share a toolhead; 4 to 5: a pause on a layer from 26 to 100 \(already at layer 60\)\n/,
+    / {2}Plate 2: 5 filaments, 1 at the same height: prints with filament changes at pauses\n {4}Load 1, 2, 3, 4 to start\n {4}Filaments 4, then 5 share a toolhead; 4 to 5: a pause on a layer from 25 to 100 \(already at layer 60\)\n/,
   );
   const [data] = JSON.parse((await plan(project, "--json")).stdout);
   assert.deepEqual(data.plates[1].swapPlan.shared[0].filaments, [4, 5]);
+
+  // Without the pause, it names the layer to add one on: 99, since layer 100 has filament 5's color change.
+  entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(strFromU8(entries["Metadata/custom_gcode_per_layer.xml"]).replace(/<layer top_z="12"[^>]*>/, ""));
+  await writeFile(project, zipSync(entries));
+  assert.match((await plan(project)).stdout, /; 4 to 5: a pause on layer 99 \(none there yet\)\n/);
 });
 
 test("says what is wrong with a file it can't read, and exits 2", async () => {

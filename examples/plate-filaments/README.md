@@ -2,7 +2,7 @@
 
 A project can have more filaments than the Snapmaker U1 has toolheads. The U1 prints with four at a time, so what matters is which filaments each plate uses, and whether a plate needs more than four at the same height. This example reads that from a project and prints it as a loading plan. It converts nothing and writes nothing.
 
-[`loading-plan.mjs`](loading-plan.mjs) is about 110 lines, with no build step.
+[`loading-plan.mjs`](loading-plan.mjs) is about 140 lines, with no build step.
 
 ## Run it
 
@@ -33,13 +33,15 @@ my-project.3mf: 7 plates with objects, 6 filaments
   Plate 6: needs 5 filaments at the same height; the U1 prints with 4
 ```
 
-Each line is one filament the plate uses: its slot, color, material and name, then how the plate uses it and between which heights. A plate with more than four filaments that never needs more than four at once is marked "prints with filament changes at pauses": a filament that is finished gives its toolhead to the next one at a pause. The lines under it say how: the filaments to load at the start, which share a toolhead one after the other, the layers the pause for each change can go on (numbered as Snapmaker Orca's layer slider numbers them), and whether the project already has a pause there:
+Each line is one filament the plate uses: its slot, color, material and name, then how the plate uses it and between which heights. A plate with more than four filaments that never needs more than four at once is marked "prints with filament changes at pauses": a filament that is finished gives its toolhead to the next one at a pause. The lines under it say how: the filaments to load at the start, which share a toolhead one after the other, and for each change the pause the project already has, or the layer to add one on (numbered as Snapmaker Orca's layer slider numbers them):
 
 ```
-  Plate 2: 5 filaments, 2 at the same height: prints with filament changes at pauses
+  Plate 2: 5 filaments, 1 at the same height: prints with filament changes at pauses
     Load 1, 2, 3, 4 to start
-    Filaments 4, then 5 share a toolhead; 4 to 5: a pause on a layer from 26 to 100 (already at layer 60)
+    Filaments 4, then 5 share a toolhead; 4 to 5: a pause on a layer from 25 to 100 (already at layer 60)
 ```
+
+Without that pause, the last line would end "a pause on layer 99 (none there yet)". That layer is one with no color change or other custom G-code on it, because Snapmaker Orca's layer slider holds one mark per layer, and changes that can share a stop get the same layer.
 
 At the pause, unload the filament that is done and load the next one; the U1 purges the old color and primes the new one on the prime tower. When you send the print, put the filament that comes in at the pause on the same toolhead as the one it replaces: it isn't loaded yet, so the send screen can't match it by its color. The layer numbers are worked out from the file, not from a slice, and a new layer height moves them, so check the sliced preview before you print: the filament that is done should end below the pause and the next one start above it.
 

@@ -71,7 +71,7 @@ describe("any2orca inspect", () => {
       '<custom_gcodes_per_layer><plate><plate_info id="2"/><layer top_z="10" type="2" extruder="1" color="" extra="" gcode="tool_change"/><layer top_z="20" type="2" extruder="2" color="" extra="" gcode="tool_change"/><mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>',
     );
     expect(await runCli(["inspect", file("model.3mf", zipSync(entries))], io())).toBe(0);
-    expect(out.join("\n")).toContain("    Plate 2: 2 objects, filaments 1, 2, 4, 2 at the same height\n      1: a tool change at a layer, 9.8 to 20 mm (layers 50 to 100)\n");
+    expect(out.join("\n")).toContain("    Plate 2: 2 objects, filaments 1, 2, 4, 1 at the same height\n      1: a tool change at a layer, 9.8 to 19.8 mm (layers 50 to 99)\n");
   });
 
   it("says how a plate with more filaments than the U1 has toolheads prints on them, with its pauses", async () => {
@@ -83,8 +83,12 @@ describe("any2orca inspect", () => {
     );
     expect(await runCli(["inspect", file("model.3mf", zipSync(entries))], io())).toBe(0);
     expect(out.join("\n")).toContain(
-      "      Layers: 0.2 mm\n      Pause: layer 60 (12 mm)\n      On the U1's 4 toolheads: load 1, 2, 3, 4 to start\n        filaments 4, then 5 share a toolhead: 4 to 5, a pause on a layer from 26 to 100: in place at layer 60 (12 mm)",
+      "      Layers: 0.2 mm\n      Pause: layer 60 (12 mm)\n      On the U1's 4 toolheads: load 1, 2, 3, 4 to start\n        filaments 4, then 5 share a toolhead: 4 to 5, a pause on a layer from 25 to 100: in place at layer 60 (12 mm)",
     );
+    const without = { ...entries, "Metadata/custom_gcode_per_layer.xml": strToU8(strFromU8(entries["Metadata/custom_gcode_per_layer.xml"]!).replace(/<layer top_z="12"[^>]*>/, "")) };
+    expect(await runCli(["inspect", file("none.3mf", zipSync(without))], io())).toBe(0);
+    // Layer 100 has filament 5's own color change, so it can't take the pause.
+    expect(out.join("\n")).toContain("filaments 4, then 5 share a toolhead: 4 to 5, a pause on layer 99: none there yet");
     out.length = 0;
     expect(await runCli(["inspect", file("model.3mf", zipSync(entries)), "--json"], io())).toBe(0);
     const printed = JSON.parse(out.join("\n")) as { toolheads: number; swapPlans: Array<{ plate: number; load: number[] }> };

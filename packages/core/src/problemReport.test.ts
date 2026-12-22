@@ -187,14 +187,19 @@ describe("the notes a problem report shows in full", () => {
     const entries = unzipSync(readFixture(SEVEN_PLATES));
     const changes = [[5, 1], [10, 2], [15, 3], [20, 5]].map(([z, f]) => `<layer top_z="${z}" type="2" extruder="${f}" color="" extra="" gcode="tool_change"/>`).join("");
     const withPause = `<custom_gcodes_per_layer><plate><plate_info id="2"/>${changes}<layer top_z="12" type="1" extruder="1" color="" extra="" gcode="M601"/><mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
-    for (const xml of [withPause, withPause.replace(/<layer top_z="12"[^>]*>/, "")]) {
+    const none = withPause.replace(/<layer top_z="12"[^>]*>/, "");
+    // Filament 5 follows 4 while 1, 2 and 3 all come back later: the only layer between the two has 5's color change.
+    const back = [[0.4, 1], [0.6, 2], [0.8, 3], [1, 4], [1.2, 5], [1.4, 1], [1.6, 2], [1.8, 3]].map(([z, f]) => `<layer top_z="${z}" type="2" extruder="${f}" color="" extra="" gcode="tool_change"/>`).join("");
+    const noRoom = `<custom_gcodes_per_layer><plate><plate_info id="2"/>${back}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
+    for (const xml of [withPause, none, noRoom]) {
       entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
       const project = openProject(zipSync(entries));
       const { report } = await project.convert({ profiles: testProfileSource() });
       const note = report.notes.find((n) => n.text.startsWith("Plate 2 uses 5 filaments but"))!;
       const text = problemReport({ environment: "x", inspection: project.inspect(), report, catalog });
       expect(text).toContain(`  [plate-filaments] ${note.text}`);
-      if (xml === withPause) expect(text).toMatch(/^Plate 2: .*; most at the same height 2; layers 0.2 mm; pauses at layer 60$/m);
+      expect(note.text).toContain(xml === withPause ? "already has a pause at layer 60" : xml === none ? "add a pause on layer 99" : "no layer is free for a pause");
+      if (xml === withPause) expect(text).toMatch(/^Plate 2: .*; most at the same height 1; layers 0.2 mm; pauses at layer 60$/m);
     }
   });
 

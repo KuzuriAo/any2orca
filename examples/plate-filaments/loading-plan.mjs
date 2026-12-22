@@ -114,9 +114,11 @@ for (const arg of args.positionals) {
       console.log(`    Load ${plate.swapPlan.load.join(", ")} to start`);
       for (const head of plate.swapPlan.shared) {
         const changes = head.swaps.map((s) => {
-          const where = s.pauseLayers ? `a pause on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}` : `a pause between ${s.after} and ${s.before} mm`;
-          const there = s.pauses.length > 0 ? `already at ${s.pauses.map((p) => (p.layer !== undefined ? `layer ${p.layer}` : `${p.height} mm`)).join(", ")}` : "none there yet";
-          return `${s.outgoing} to ${s.incoming}: ${where} (${there})`;
+          const range = s.pauseLayers ? `a pause on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}` : `a pause between ${s.after} and ${s.before} mm`;
+          if (s.pauses.length > 0) return `${s.outgoing} to ${s.incoming}: ${range} (already at ${s.pauses.map((p) => (p.layer !== undefined ? `layer ${p.layer}` : `${p.height} mm`)).join(", ")})`;
+          // Null when every layer there already has a color change or other mark, where Snapmaker Orca can't add a pause.
+          if (s.suggestedLayer === null) return `${s.outgoing} to ${s.incoming}: ${range} (no free layer there)`;
+          return `${s.outgoing} to ${s.incoming}: ${s.suggestedLayer ? `a pause on layer ${s.suggestedLayer}` : range} (none there yet)`;
         });
         console.log(`    Filaments ${head.filaments.join(", then ")} share a toolhead; ${changes.join("; ")}`);
       }
