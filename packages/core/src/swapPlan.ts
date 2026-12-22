@@ -122,9 +122,7 @@ export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, laye
   if (plan && complete(plan)) return plan;
   const saved = planFromPauses(plate, toolheads);
   if (saved) return saved;
-  // Adding a pause deletes the ones the slider hides, so a plan that adds one can't count on them. Nor on a pause that
-  // hides a color change: putting the change back means deleting the pause, since a layer holds one mark.
-  const lost = new Set((plate.hiddenMarks ?? []).filter(({ shown, hidden }) => hidden.kind === "pause" || (hidden.kind === "color-change" && shown.kind !== "color-change")).map((h) => h.layer));
+  const lost = lostPauseLayers(plate);
   const kept = lost.size === 0 ? plate : { ...plate, pauses: plate.pauses?.filter((p) => p.layer === undefined || !lost.has(p.layer)) };
   const adding = lost.size === 0 ? plan : planWith(kept, toolheads, layerHeight);
   if (adding && !adding.shared.some((h) => h.swaps.some((s) => s.suggestedLayer === null))) return adding;
@@ -132,6 +130,44 @@ export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, laye
   // Undefined is "can't tell": nothing is claimed then.
   if (found === undefined) return null;
   return found ?? adding ?? planWith(kept, toolheads, layerHeight, true);
+}
+
+/**
+ * The layers whose pause is gone once a pause is added. Adding one deletes the pauses the slider hides, so a plan that
+ * adds one can't count on them. Nor on a pause that hides a color change: putting the change back means deleting the
+ * pause, since a layer holds one mark.
+ */
+export function lostPauseLayers(plate: PlateFilaments): Set<number> {
+  return new Set((plate.hiddenMarks ?? []).filter(({ shown, hidden }) => hidden.kind === "pause" || (hidden.kind === "color-change" && shown.kind !== "color-change")).map((h) => h.layer));
+}
+
+/** A stop at which filaments are changed: the project's pause, or the layer to add one on. */
+export interface SwapStop {
+  pause?: PlatePause;
+  layer?: number;
+  /** The changes made there; `back` when the filament that goes in was on that toolhead before. */
+  swaps: Array<{ outgoing: number; incoming: number; back: boolean }>;
+}
+
+/**
+ * The stops a plan changes filaments at, in print order: where a change has several pauses to choose from, one another
+ * change uses too. Only for a plan whose every change has a pause or a layer to add one on.
+ */
+export function swapStops(plan: SwapPlan): SwapStop[] {
+  const changes = plan.shared.flatMap((h) =>
+    h.swaps.map((swap, i) => {
+      const options = swap.pauses.length > 0 ? swap.pauses.map((pause) => ({ pause, at: pause.layer ?? pause.height })) : [{ pause: undefined, at: swap.suggestedLayer! }];
+      return { options, last: options[options.length - 1]!, swap: { outgoing: swap.outgoing, incoming: swap.incoming, back: h.filaments.indexOf(swap.incoming) <= i } };
+    }),
+  );
+  // By the last stop each can use, reusing the one chosen before: that gives the fewest.
+  const stops: Array<SwapStop & { at: number }> = [];
+  for (const { options, last, swap } of changes.sort((a, b) => a.last.at - b.last.at)) {
+    const stop = stops[stops.length - 1];
+    if (stop && options.some((o) => o.at === stop.at)) stop.swaps.push(swap);
+    else stops.push({ at: last.at, ...(last.pause ? { pause: last.pause, ...(last.pause.layer !== undefined ? { layer: last.pause.layer } : {}) } : { layer: last.at }), swaps: [swap] });
+  }
+  return stops.map(({ at: _, ...stop }) => stop);
 }
 
 /** Whether every change has a pause already. */

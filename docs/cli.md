@@ -122,9 +122,40 @@ A plate that shares a toolhead, from a project with five filaments on one plate 
         filaments 4, then 5 share a toolhead: 4 to 5, a pause on a layer from 26 to 100: in place at layer 60 (12 mm)
 ```
 
-The layers are worked out the way Snapmaker Orca 2.4.1 builds them, variable layer heights and a layer height set for a range of heights included. They aren't numbered for a plate with a raft, supports with their own layer heights, Snapmaker's mixed-filament layer modes or precise Z height; its heights are given in mm instead. `Layers` is the thinnest and thickest layer the plate prints, the first layer aside, for comparing with the range Snapmaker's profiles use for your nozzle (0.04 to 0.14 mm for the 0.2 mm nozzle, 0.08 to 0.32 for 0.4, 0.12 to 0.42 for 0.6, 0.16 to 0.56 for 0.8); where a plate's layers can't be numbered it comes from the layer heights the file sets. Snapmaker Orca slices layers outside a nozzle's range as they are, with no warning, so `convert` has a note for them. A plate printed object by object gets no pauses and no plan: the slicer applies no pauses then. The layer numbers are worked out from the file, not from a slice, and a new layer height in Snapmaker Orca moves them, so check the sliced preview before printing.
+The layers are worked out the way Snapmaker Orca 2.4.1 builds them, variable layer heights and a layer height set for a range of heights included. They aren't numbered for a plate with a raft, supports with their own layer heights, Snapmaker's mixed-filament layer modes or precise Z height; its heights are given in mm instead. `Layers` is the thinnest and thickest layer the plate prints, the first layer aside, for comparing with the range Snapmaker's profiles use for your nozzle (0.04 to 0.14 mm for the 0.2 mm nozzle, 0.08 to 0.32 for 0.4, 0.12 to 0.42 for 0.6, 0.16 to 0.56 for 0.8); where a plate's layers can't be numbered it comes from the layer heights the file sets. Snapmaker Orca slices layers outside a nozzle's range as they are, with no warning, so `convert` has a note for them. A plate printed object by object gets no pauses and no plan: the slicer applies no pauses then. The layer numbers are worked out from the file, not from a slice, so check the sliced preview before printing.
 
-Options: `--json` prints the whole reading as JSON (`"format": "any2orca-inspect"`, `"version": 1`, the file's name, and `inspection`, which is what the library's `inspect()` returns, every object with its plate and footprint included; with `toolheads` and `swapPlans`, the library's `planFilamentSwaps()` for each plate that needs one, when one does); `--max-unpacked <size>` as on `convert`. Exit codes: `0` read, `2` a file that can't be read or a usage error.
+**Steps to copy or print.** `--swap-sheet` prints what to do for each plate that changes filaments at pauses, in order, with a box to tick before each step: what to set in Snapmaker Orca, what to load, what to set when you send the print, and what to take out and load at each pause. To keep it, send it to a file or a printer: `any2orca inspect model.3mf --swap-sheet > steps.txt`.
+
+```
+Filament changes for plate 2
+The number after a filament's name is its number in Snapmaker Orca.
+
+In Snapmaker Orca
+[ ] Add a pause on layer 3 (0.6 mm).
+[ ] Add a pause on layer 7 (1.4 mm).
+[ ] Slice the plate and look through the preview: between one pause and the next, only the filaments loaded then should print.
+
+Load before you start
+[ ] PolyTerra PLA #000000 (1)
+[ ] PolyLite PLA #FFFFFF (2)
+[ ] Basic Red (4): Bambu PLA Basic
+[ ] PolyLite ABS #5B6579 (5)
+
+When you send the print
+[ ] Put PolyLite PETG #0056B8 (3) on the same toolhead as PolyTerra PLA #000000 (1).
+
+Pause 1: layer 3 (0.6 mm)
+[ ] Take out PolyTerra PLA #000000 (1) and load PolyLite PETG #0056B8 (3) in its place. Keep PolyTerra PLA #000000 (1): it comes back at pause 2.
+[ ] Resume the print.
+
+Pause 2: layer 7 (1.4 mm)
+[ ] Take out PolyLite PETG #0056B8 (3) and put PolyTerra PLA #000000 (1) back in its place.
+[ ] Resume the print.
+```
+
+A filament goes by its product color name where the preset and color match a known one, and otherwise by its preset and color. Every pause is listed, also one with nothing to change. The heights in mm are there where the file gives them. A plate that has more than four filaments and no sheet gets a line that says why.
+
+Options: `--json` prints the whole reading as JSON (`"format": "any2orca-inspect"`, `"version": 1`, the file's name, and `inspection`, which is what the library's `inspect()` returns, every object with its plate and footprint included; with `toolheads` and `swapPlans`, the library's `planFilamentSwaps()` for each plate that needs one, when one does); `--swap-sheet` prints only the steps for each plate that changes filaments at pauses (below), and with `--json` adds them as `swapSheets`, the library's `swapSheet()`; `--max-unpacked <size>` as on `convert`. Exit codes: `0` read, `2` a file that can't be read or a usage error.
 
 ## `any2orca presets`
 

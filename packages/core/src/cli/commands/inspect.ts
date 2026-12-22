@@ -6,7 +6,8 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { formatSize } from "../../archive/safeUnzip.js";
-import type { LayerMark, PlatePause } from "../../archive/plateFilaments.js";
+import type { LayerMark, PlateFilaments, PlatePause } from "../../archive/plateFilaments.js";
+import { swapSheet, swapSheetText } from "../../explain/swapSheet.js";
 import type { Inspection } from "../../inspect.js";
 import { catalogEngine, type ProfileCatalog } from "../../profiles.js";
 import { cleanWarnings, inspect } from "../../project.js";
@@ -17,6 +18,8 @@ export interface InspectCommandOptions {
   file: string;
   /** --json: the whole reading as JSON instead of text. */
   json: boolean;
+  /** --swap-sheet: only the steps for the plates that change filaments at pauses; with --json, added to the rest. */
+  swapSheet?: boolean;
   /** --max-unpacked: the most the project may unpack to, in bytes (default 2 GB). */
   maxUnpackedBytes?: number;
 }
@@ -128,6 +131,29 @@ export function inspectionLines(name: string, inspection: Inspection, plans: rea
   return lines;
 }
 
+/** Why a plate with more filaments than toolheads has no swap sheet. */
+function noSheetText(plate: PlateFilaments, plan: SwapPlan | undefined, toolheads: number): string {
+  if (plate.mostAtOnce > toolheads) return `it needs ${plate.mostAtOnce} filaments at the same height, and the U1 prints with ${toolheads} at a time`;
+  if (plate.byObject) return "it prints object by object, and Snapmaker Orca sets no pauses then";
+  if (plan?.shared.some((h) => h.swaps.some((s) => s.suggestedLayer === null))) return "any2orca found no way to print it on the U1";
+  return "the file doesn't say which layers its pauses can go on";
+}
+
+/** The swap sheets as the lines `inspect --swap-sheet` prints, then the plates that need one and have none, and why. */
+function swapSheetLines(name: string, inspection: Inspection, plans: readonly SwapPlan[], toolheads: number): string[] {
+  const lines = [name, ""];
+  const without: string[] = [];
+  for (const plate of inspection.plateFilaments ?? []) {
+    if (plate.filaments.length <= toolheads) continue;
+    const plan = plans.find((p) => p.plate === plate.plate);
+    const sheet = plan && swapSheet(plan, plate, inspection.filaments);
+    if (sheet) lines.push(...swapSheetText(sheet).split("\n"));
+    else without.push(`No sheet for plate ${plate.plate}: ${noSheetText(plate, plan, toolheads)}.`);
+  }
+  if (lines.length === 2 && without.length === 0) return [name, "", `No plate uses more than ${toolheads} filaments, so none needs a change at a pause.`];
+  return without.length > 0 ? [...lines, ...without] : lines.slice(0, -1);
+}
+
 /**
  * Reads the project and prints what it holds, with how each plate that has more filaments than the U1 has toolheads
  * prints on them (the U1's count, from the catalog's default profile). Throws for a file that can't be read; the
@@ -141,7 +167,10 @@ export async function runInspect(options: InspectCommandOptions, out: (line: str
   const nozzles = (await catalogEngine(catalog).load(catalog.index.defaultProfileId)).convertProfile.printer.machineSettingsConfig.nozzle_diameter;
   const toolheads = Array.isArray(nozzles) && nozzles.length > 0 ? nozzles.length : 4;
   const swapPlans = swapPlansFor(inspection, toolheads);
-  if (options.json) out(JSON.stringify({ ...INSPECT_JSON_FORMAT, file: name, inspection, ...(swapPlans.length > 0 ? { toolheads, swapPlans } : {}) }, null, 2));
+  if (options.json) {
+    const swapSheets = options.swapSheet ? swapPlans.flatMap((plan) => swapSheet(plan, inspection.plateFilaments!.find((p) => p.plate === plan.plate)!, inspection.filaments) ?? []) : undefined;
+    out(JSON.stringify({ ...INSPECT_JSON_FORMAT, file: name, inspection, ...(swapPlans.length > 0 ? { toolheads, swapPlans } : {}), ...(swapSheets ? { swapSheets } : {}) }, null, 2));
+  } else if (options.swapSheet) for (const line of swapSheetLines(name, inspection, swapPlans, toolheads)) out(line);
   else for (const line of inspectionLines(name, inspection, swapPlans, toolheads)) out(line);
   return 0;
 }

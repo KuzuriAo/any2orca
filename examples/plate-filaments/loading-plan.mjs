@@ -4,13 +4,17 @@
 // plates need more filaments at the same height than the U1 prints with.
 // It reads the project as it is; nothing is converted or written.
 //
-//   node loading-plan.mjs <project.3mf> [more.3mf ...] [--json] [--snapmaker-orca-version <x.y.z>]
+//   node loading-plan.mjs <project.3mf> [more.3mf ...] [--json | --swap-sheet] [--snapmaker-orca-version <x.y.z>]
 //
 // For a plate with more filaments than the U1 has toolheads, but no more at
 // the same height, it says how it prints on them: which filaments to load,
 // which share a toolhead one after the other, the layers the pause for each
 // change can go on (as Snapmaker Orca's layer slider numbers them), and
 // whether the project already has a pause there.
+//
+// --swap-sheet prints those plates' steps instead, to copy or print and follow
+// at the printer: the pauses to add, what to load, and what to take out and
+// load at each pause.
 //
 // It also says when a plate uses a filament above the number the Snapmaker
 // Orca release you slice with prints in every layer (2.4.0 to 2.4.3 can
@@ -24,7 +28,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { Any2orcaError, inspect, loadCatalog, planFilamentSwaps } from "any2orca";
+import { Any2orcaError, inspect, loadCatalog, planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
 import { bundledProfileSource } from "any2orca/node";
 
 /** The U1 prints with four filaments at a time, one per toolhead. */
@@ -35,13 +39,13 @@ const fromHere = (path) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
 
 let args;
 try {
-  args = parseArgs({ allowPositionals: true, options: { json: { type: "boolean", default: false }, "snapmaker-orca-version": { type: "string" } } });
+  args = parseArgs({ allowPositionals: true, options: { json: { type: "boolean", default: false }, "swap-sheet": { type: "boolean", default: false }, "snapmaker-orca-version": { type: "string" } } });
 } catch (error) {
   console.error(error.message);
   process.exit(2);
 }
 if (args.positionals.length === 0) {
-  console.error("Usage: node loading-plan.mjs <project.3mf> [more.3mf ...] [--json] [--snapmaker-orca-version <x.y.z>]");
+  console.error("Usage: node loading-plan.mjs <project.3mf> [more.3mf ...] [--json | --swap-sheet] [--snapmaker-orca-version <x.y.z>]");
   process.exit(2);
 }
 
@@ -99,6 +103,12 @@ for (const arg of args.positionals) {
   if (plates.some((plate) => plate.verdict === "too-many-at-once" || plate.verdict === "no-free-layer") && exitCode === 0) exitCode = 1;
   results.push({ file: name, filaments: inspection.filaments, plates });
   if (args.values.json) continue;
+  if (args.values["swap-sheet"]) {
+    // Null for a plate with a plan and no steps to follow; the plan without this option says why.
+    const sheets = plates.flatMap((plate) => (plate.swapPlan && swapSheet(plate.swapPlan, plate, inspection.filaments)) ?? []);
+    console.log(`${name}\n\n${sheets.length > 0 ? sheets.map(swapSheetText).join("\n") : "No plate has filament changes to follow.\n"}`);
+    continue;
+  }
 
   console.log(`${name}: ${plates.length} plate${plates.length === 1 ? "" : "s"} with objects, ${inspection.filaments.length} filament${inspection.filaments.length === 1 ? "" : "s"}`);
   for (const plate of plates) {

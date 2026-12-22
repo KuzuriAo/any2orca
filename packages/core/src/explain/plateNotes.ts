@@ -5,7 +5,7 @@
  * filaments than toolheads, which ones each plate uses (what to load for it).
  */
 import type { HiddenMark, PlateFilaments, PlatePause } from "../archive/plateFilaments.js";
-import type { FilamentSwap, SwapPlan } from "../swapPlan.js";
+import { swapStops, type FilamentSwap, type SwapPlan } from "../swapPlan.js";
 
 /** "filament 4", "filaments 1 and 3", "filaments 1, 3, 5 and 6". */
 export function filamentList(slots: readonly number[]): string {
@@ -163,7 +163,7 @@ function lostText(marks: readonly HiddenMark[]): string {
 }
 
 /** For a plate that needs no new pause: any edit on the slider deletes what it doesn't show. Nothing when it shows all. */
-function unseenText(marks: readonly HiddenMark[]): string[] {
+export function unseenText(marks: readonly HiddenMark[]): string[] {
   const lost = lostText(marks);
   if (!lost) return [];
   // "the pause at layer 7" is one mark; a list of layers or of marks is several.
@@ -177,7 +177,7 @@ function hiddenPauses(marks: readonly HiddenMark[]): number[] {
 }
 
 /** After the pauses to add: what adding them deletes, because the slider doesn't show it, and what to do about it. */
-function hiddenText(marks: readonly HiddenMark[], several: boolean): string[] {
+export function hiddenText(marks: readonly HiddenMark[], several: boolean): string[] {
   const out: string[] = [];
   const pauses = hiddenPauses(marks);
   const [which, those, them] = pauses.length === 1 ? ["a pause at layer", "that one", "it"] : ["pauses at layers", "those", "them"];
@@ -213,25 +213,13 @@ function returns(plan: SwapPlan): boolean {
  */
 function stepsText(plan: SwapPlan, filamentCount: number, mostAtOnce: number, hiddenMarks: readonly HiddenMark[]): string {
   const parts = [`Plate ${plan.plate} uses ${filamentCount} filaments but no more than ${mostAtOnce} at the same height, ${plan.savedPauses ? "and the project's pauses already work as saved" : "so some of them take turns on a toolhead"}.`];
-  const changes = plan.shared.flatMap((h) =>
-    h.swaps.map((swap, i) => {
-      // The layers it can stop on: the project's pauses there, or the one to add.
-      const layers = swap.pauses.length > 0 ? swap.pauses.map((p) => p.layer!) : [swap.suggestedLayer!];
-      const back = h.filaments.indexOf(swap.incoming) <= i;
-      return { layers, last: layers[layers.length - 1]!, does: `take out filament ${swap.outgoing} and ${back ? `put filament ${swap.incoming} back` : `load filament ${swap.incoming}`}` };
-    }),
-  );
-  // Several changes at one pause where they allow it: by the last pause each can use, reusing the one chosen before.
-  const stops: Array<{ layer: number; does: string[] }> = [];
-  for (const change of changes.sort((a, b) => a.last - b.last)) {
-    const stop = stops[stops.length - 1];
-    if (stop && change.layers.includes(stop.layer)) stop.does.push(change.does);
-    else stops.push({ layer: change.last, does: [change.does] });
-  }
   const add = [...new Set(plan.shared.flatMap((h) => h.swaps.flatMap((s) => (s.pauses.length > 0 ? [] : [s.suggestedLayer!]))))].sort((a, b) => a - b);
   if (add.length > 0) parts.push(`In Snapmaker Orca, add ${add.length === 1 ? "a pause on layer" : "pauses on layers"} ${numberList(add)}.`, ...hiddenText(hiddenMarks, add.length > 1));
   parts.push(`Load ${filamentList(plan.load)} to start.`);
-  for (const { layer, does } of stops) parts.push(`At the pause on layer ${layer}, ${does.join("; ")}.`);
+  for (const { layer, swaps } of swapStops(plan)) {
+    const does = swaps.map((s) => `take out filament ${s.outgoing} and ${s.back ? `put filament ${s.incoming} back` : `load filament ${s.incoming}`}`);
+    parts.push(`At the pause on layer ${layer}, ${does.join("; ")}.`);
+  }
   parts.push("Load each one on the toolhead you just emptied.");
   if (!plan.savedPauses && plan.otherPauses.length > 0) parts.push(`The project also has ${pausesAt(plan.otherPauses)}.`);
   if (add.length === 0) parts.push(...unseenText(hiddenMarks));

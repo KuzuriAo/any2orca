@@ -36,6 +36,7 @@ test("exits 0 for a project every plate of which the U1 can print", async () => 
   const result = await plan(demo);
   assert.equal(result.code, 0);
   assert.match(result.stdout, /Plate 1: load \d filaments?\n/);
+  assert.match((await plan(demo, "--swap-sheet")).stdout, /No plate has filament changes to follow\./);
 });
 
 test("--json prints the same as data", async () => {
@@ -78,6 +79,11 @@ test("says how a plate with more filaments than toolheads prints on them, and wh
   );
   const [data] = JSON.parse((await plan(project, "--json")).stdout);
   assert.deepEqual(data.plates[1].swapPlan.shared[0].filaments, [4, 5]);
+
+  // The same as steps to follow at the printer.
+  const steps = await plan(project, "--swap-sheet");
+  assert.match(steps.stdout, /^changes\.3mf\n\nFilament changes for plate 2\n/);
+  assert.match(steps.stdout, /\nPause 1: layer 60 \(12 mm\)\n\[ \] Take out Basic Red \(4\) and load PolyLite ABS #5B6579 \(5\) in its place\.\n\[ \] Resume the print\.\n/);
 
   // Without the pause, it names the layer to add one on: 99, since layer 100 has filament 5's color change.
   entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(strFromU8(entries["Metadata/custom_gcode_per_layer.xml"]).replace(/<layer top_z="12"[^>]*>/, ""));

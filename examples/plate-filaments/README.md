@@ -2,7 +2,7 @@
 
 A project can have more filaments than the Snapmaker U1 has toolheads. The U1 prints with four at a time, so what matters is which filaments each plate uses, and whether a plate needs more than four at the same height. This example reads that from a project and prints it as a loading plan. It converts nothing and writes nothing.
 
-[`loading-plan.mjs`](loading-plan.mjs) is about 140 lines, with no build step.
+[`loading-plan.mjs`](loading-plan.mjs) is about 160 lines, with no build step.
 
 ## Run it
 
@@ -43,7 +43,21 @@ Each line is one filament the plate uses: its slot, color, material and name, th
 
 Without that pause, the last line would end "a pause on layer 99 (none there yet)". That layer is one with no color change or other custom G-code on it, because Snapmaker Orca's layer slider holds one mark per layer, and changes that can share a stop get the same layer: the second one then says "the same pause on layer 99".
 
-At the pause, unload the filament that is done and load the next one; the U1 purges the old color and primes the new one on the prime tower. When you send the print, put the filament that comes in at the pause on the same toolhead as the one it replaces: it isn't loaded yet, so the send screen can't match it by its color. The layer numbers are worked out from the file, not from a slice, and a new layer height moves them, so check the sliced preview before you print: the filament that is done should end below the pause and the next one start above it.
+At the pause, unload the filament that is done and load the next one; the U1 purges the old color and primes the new one on the prime tower. When you send the print, put the filament that comes in at the pause on the same toolhead as the one it replaces: it isn't loaded yet, so the send screen can't match it by its color. The layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: the filament that is done should end below the pause and the next one start above it.
+
+**Steps to print.** With `--swap-sheet` it prints those plates' steps instead, to copy or print and tick off at the printer: the pauses to add, what to load, what to set when you send the print, and what to take out and load at each pause.
+
+```sh
+npm run start -w @any2orca/example-plate-filaments -- ./my-project.3mf --swap-sheet
+```
+
+```
+Pause 1: layer 60 (12 mm)
+[ ] Take out Basic Red (4) and load PolyLite ABS #5B6579 (5) in its place.
+[ ] Resume the print.
+```
+
+`swapSheet(plan, plate, inspection.filaments)` gives the steps as data, each with the filaments it is about, so a page can show a color swatch beside it; `swapSheetText()` turns that into this text.
 
 Each plate also gives its `layerHeights`: the thinnest and thickest layer it prints, in mm, the first layer aside, worked out from the file's layers where they can be (variable layer heights included) and from the layer heights it sets otherwise. Compare them with the range Snapmaker's profiles use for your nozzle (0.04 to 0.14 mm for the 0.2 mm nozzle, 0.08 to 0.32 for 0.4, 0.12 to 0.42 for 0.6, 0.16 to 0.56 for 0.8): Snapmaker Orca slices layers outside that range as they are, with no warning, and `convert()` has a note for them.
 

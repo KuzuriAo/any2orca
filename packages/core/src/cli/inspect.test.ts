@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // any2orca inspect: what a project holds, as text and as JSON, and what it says about a file it can't read.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { inspect } from "../project.js";
@@ -107,6 +108,29 @@ describe("any2orca inspect", () => {
     const printed = JSON.parse(out.join("\n")) as { toolheads: number; swapPlans: Array<{ plate: number; load: number[] }> };
     expect(printed.toolheads).toBe(4);
     expect(printed.swapPlans.map((p) => [p.plate, p.load])).toEqual([[2, [1, 2, 3, 4]]]);
+  });
+
+  it("--swap-sheet prints only the steps for the plates that change filaments, and why another has none", async () => {
+    const entries = unzipSync(readFixture(SEVEN_PLATES));
+    const changes = [[5, 1], [10, 2], [15, 3], [20, 5]].map(([z, f]) => `<layer top_z="${z}" type="2" extruder="${f}" color="" extra="" gcode="tool_change"/>`).join("");
+    entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(
+      `<custom_gcodes_per_layer><plate><plate_info id="2"/>${changes}<layer top_z="12" type="1" extruder="1" color="" extra="" gcode="M601"/><mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`,
+    );
+    const path = file("model.3mf", zipSync(entries));
+    expect(await runCli(["inspect", path, "--swap-sheet"], io())).toBe(0);
+    const text = out.join("\n");
+    expect(text).toMatch(/^model\.3mf\n\nFilament changes for plate 2\n/);
+    expect(text).toContain("\n\nPause 1: layer 60 (12 mm)\n[ ] Take out Basic Red (4) and load PolyLite ABS #5B6579 (5) in its place.\n[ ] Resume the print.\n");
+    expect(text).toMatch(/\n\nNo sheet for plate 6: it needs 5 filaments at the same height, and the U1 prints with 4 at a time\.$/);
+    expect(text).not.toContain("Printer");
+    out.length = 0;
+    expect(await runCli(["inspect", path, "--swap-sheet", "--json"], io())).toBe(0);
+    const printed = JSON.parse(out.join("\n")) as { inspection: unknown; swapSheets: Array<{ plate: number; sections: unknown[] }> };
+    expect(printed.inspection).toBeDefined();
+    expect(printed.swapSheets.map((s) => [s.plate, s.sections.length])).toEqual([[2, 4]]);
+    out.length = 0;
+    expect(await runCli(["inspect", file("demo.3mf", readFileSync(fileURLToPath(new URL("../../../../apps/web/public/demo-model.3mf", import.meta.url)))), "--swap-sheet"], io())).toBe(0);
+    expect(out).toEqual(["demo.3mf", "", "No plate uses more than 4 filaments, so none needs a change at a pause."]);
   });
 
   it("--json prints the whole reading, the same as the library gives", async () => {

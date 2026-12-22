@@ -1218,6 +1218,32 @@ export interface SwapPlan {
 }
 
 // @public
+export interface SwapSheet {
+    plate: number;
+    sections: SwapSheetSection[];
+    title: string;
+}
+
+// @public
+export function swapSheet(plan: SwapPlan, plate: PlateFilaments, filaments: readonly FilamentSlotInfo[]): SwapSheet | null;
+
+// @public
+export interface SwapSheetSection {
+    steps: SwapSheetStep[];
+    title: string;
+}
+
+// @public
+export interface SwapSheetStep {
+    filaments: number[];
+    text: string;
+    todo: boolean;
+}
+
+// @public
+export function swapSheetText(sheet: SwapSheet): string;
+
+// @public
 export function unwrapBundle(bytes: Uint8Array, options?: OpenOptions): BundleEntry[] | null;
 
 // @public
