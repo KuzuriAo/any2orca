@@ -121,7 +121,11 @@ export interface PlateFilaments {
    * prints object by object.
    */
   markedLayers?: number[];
-  /** The marks the layer slider hides, lowest first; any edit on the slider deletes them. Absent when there are none. */
+  /**
+   * The marks the layer slider hides, lowest first; any edit on the slider deletes them. One that deleting doesn't
+   * matter for isn't listed: a second pause on a layer, or a color change a later one on the layer replaces. Absent
+   * when there are none.
+   */
   hiddenMarks?: HiddenMark[];
   /**
    * The thinnest and thickest layer the plate's objects print, in mm, the first layer aside: from the layers
@@ -706,12 +710,16 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     // The slider's layer for a mark is the one it ends in; it drops a mark above the last layer.
     const marked = tops ? (customGcodes?.marks.get(plate) ?? []).filter(({ z }) => z <= tops[tops.length - 1]! + SAME_HEIGHT).map(({ z, mark }) => ({ layer: layerEndingAt(tops, z), mark })) : [];
     const shown = new Map<number, LayerMark>();
-    const hiddenMarks: HiddenMark[] = [];
+    const hidden = new Map<string, HiddenMark>();
     for (const { layer, mark } of marked) {
       const first = shown.get(layer);
+      // One of each kind per layer: the print makes a layer's last color change, and stops once for its pauses.
+      const key = `${layer} ${mark.kind}`;
       if (!first) shown.set(layer, mark);
-      else if (JSON.stringify(first) !== JSON.stringify(mark)) hiddenMarks.push({ layer, shown: first, hidden: mark });
+      else if (JSON.stringify(first) !== JSON.stringify(mark)) hidden.set(key, { layer, shown: first, hidden: mark });
+      else hidden.delete(key);
     }
+    const hiddenMarks = [...hidden.values()];
     if (shown.size > 0) entry.markedLayers = [...shown.keys()].sort((a, b) => a - b);
     if (hiddenMarks.length > 0) entry.hiddenMarks = hiddenMarks.sort((a, b) => a.layer - b.layer);
     plates.push(entry);

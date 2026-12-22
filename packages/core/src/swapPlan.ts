@@ -120,8 +120,9 @@ export function planFilamentSwaps(plate: PlateFilaments, toolheads: number, laye
     const saved = planFromPauses(plate, toolheads);
     if (saved) return saved;
   }
-  const lost = new Set((plate.hiddenMarks ?? []).filter((h) => h.hidden.kind === "pause").map((h) => h.layer));
-  // Adding a pause deletes the ones the slider hides, so a plan that adds one can't count on them.
+  // Adding a pause deletes the ones the slider hides, so a plan that adds one can't count on them. Nor on a pause that
+  // hides a color change: putting the change back means deleting the pause, since a layer holds one mark.
+  const lost = new Set((plate.hiddenMarks ?? []).filter(({ shown, hidden }) => hidden.kind === "pause" || (hidden.kind === "color-change" && shown.kind !== "color-change")).map((h) => h.layer));
   if (!plan || lost.size === 0 || !plan.shared.some((h) => h.swaps.some((s) => s.suggestedLayer))) return plan;
   return planWith({ ...plate, pauses: plate.pauses?.filter((p) => p.layer === undefined || !lost.has(p.layer)) }, toolheads, layerHeight);
 }

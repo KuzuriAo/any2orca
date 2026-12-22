@@ -150,13 +150,34 @@ function replace(swaps: readonly FilamentSwap[]): string {
   return `replace ${pairs.length === 1 ? pairs[0]! : `${pairs.slice(0, -1).join(", ")} and ${pairs[pairs.length - 1]}`}`;
 }
 
-/** What adding a pause deletes: the marks the slider doesn't show. */
-function hiddenText(marks: readonly HiddenMark[]): string[] {
+/** What adding a pause deletes: "the pauses at layers 6 and 18 and the change to filament 5 at layer 12". */
+function lostText(marks: readonly HiddenMark[]): string {
+  const pauses = hiddenPauses(marks);
+  const lost = marks.flatMap(({ layer, hidden }) => (hidden.kind === "color-change" ? [`the change to filament ${hidden.filament} at layer ${layer}`] : []));
+  if (pauses.length > 0) lost.unshift(`the ${pauses.length === 1 ? "pause at layer" : "pauses at layers"} ${numberList(pauses)}`);
+  return lost.length < 2 ? lost.join("") : `${lost.slice(0, -1).join(", ")} and ${lost[lost.length - 1]}`;
+}
+
+/** The layers with a pause the slider doesn't show. */
+function hiddenPauses(marks: readonly HiddenMark[]): number[] {
+  return marks.filter((m) => m.hidden.kind === "pause").map((m) => m.layer);
+}
+
+/** After the pauses to add: what adding them deletes, because the slider doesn't show it, and what to do about it. */
+function hiddenText(marks: readonly HiddenMark[], several: boolean): string[] {
   const out: string[] = [];
-  const pauses = marks.filter((m) => m.hidden.kind === "pause").map((m) => m.layer);
-  if (pauses.length === 1) out.push(`The project has a pause at layer ${pauses[0]} that Snapmaker Orca's layer slider doesn't show, because that layer has a color change too. Adding any pause deletes it, so the pauses suggested here don't rely on it.`);
-  else if (pauses.length > 1) out.push(`The project has pauses at layers ${numberList(pauses)} that Snapmaker Orca's layer slider doesn't show, because those layers have a color change too. Adding any pause deletes them, so the pauses suggested here don't rely on them.`);
-  for (const { layer, hidden } of marks) if (hidden.kind === "color-change") out.push(`Layer ${layer} has a change to filament ${hidden.filament} that Snapmaker Orca's layer slider doesn't show, because that layer has a pause too. Adding any pause deletes that color change, so the print goes on in the color before it.`);
+  const pauses = hiddenPauses(marks);
+  const [which, those, them] = pauses.length === 1 ? ["a pause at layer", "that one", "it"] : ["pauses at layers", "those", "them"];
+  if (pauses.length > 0) out.push(`Add ${several ? "all of these" : "it"} even though the project already has ${which} ${numberList(pauses)}: the layer slider doesn't show ${those}, and adding a pause deletes ${them}.`);
+  for (const { layer, shown, hidden } of marks) {
+    if (hidden.kind !== "color-change") continue;
+    // A layer holds one mark, so a pause or custom G-code there has to go first; a color change can be switched.
+    const steps =
+      shown.kind === "color-change"
+        ? `on layer ${layer}, choose Change Filament, to filament ${hidden.filament}`
+        : `delete the ${shown.kind === "pause" ? "pause" : "custom G-code"} on layer ${layer} and choose Change Filament there, to filament ${hidden.filament}`;
+    out.push(`Then ${steps}: the project has that color change, but the layer slider doesn't show it, and adding a pause deletes it.`);
+  }
   return out;
 }
 
@@ -172,8 +193,8 @@ function savedPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number
     else stops.push({ pause: lastPause(swap), swaps: [swap] });
   }
   for (const { pause, swaps } of stops) parts.push(`At the pause on ${pauseAt(pause)}, ${replace(swaps)}.`);
-  const hidden = hiddenMarks.flatMap(({ layer, hidden: mark }) => (mark.kind === "pause" ? [`the pause at layer ${layer}`] : mark.kind === "color-change" ? [`the change to filament ${mark.filament} at layer ${layer}`] : []));
-  if (hidden.length > 0) parts.push(`Don't add another pause in Snapmaker Orca: that deletes ${hidden.join(", ").replace(/, ([^,]*)$/, " and $1")}, which its layer slider doesn't show.`);
+  const lost = lostText(hiddenMarks);
+  if (lost) parts.push(`Don't add another pause in Snapmaker Orca: that deletes ${lost}, which its layer slider doesn't show.`);
   parts.push("These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: each filament you replace should end below its pause and its replacement start above it. If you change the layer height, the numbers change too.");
   const first = new Map(plan.shared.map((h) => [h.filaments[0]!, [...new Set(h.filaments)].filter((slot) => !plan.load.includes(slot))]));
   const later = [...first.values()].flat().sort((a, b) => a - b);
@@ -251,14 +272,21 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
     else if (noneFree.length > 0) parts[parts.length - 1] += ". Between the two, no layer is free for a pause: each already has a color change or other custom G-code.";
     else {
       parts[parts.length - 1] += ".";
-      parts.push(...hiddenText(hiddenMarks), `In Snapmaker Orca, add a pause ${changePlace(swap, byChange)}.`);
+      parts.push(`In Snapmaker Orca, add a pause ${changePlace(swap, byChange)}.`, ...hiddenText(hiddenMarks, false));
     }
   } else {
     for (const same of byStop(inPlace, (s) => pausesAt(s.pauses))) parts.push(`The project already has ${pausesAt(same[0]!.pauses)}: use ${same[0]!.pauses.length === 1 ? "it" : "one of them"} to ${replace(same)}.`);
+    const lost = noneFree.length > 0 && missing.length > 0 ? lostText(hiddenMarks) : "";
+    if (lost) {
+      // Following part of the plan would cost the project marks it can't get back.
+      parts.push(
+        `There aren't enough free layers for the pauses this plate needs: a layer can hold a color change or a pause, not both. Don't add pauses to it as it is: in Snapmaker Orca, adding one deletes ${lost}, which the layer slider doesn't show. To print this plate, use fewer filaments, or leave more layers between its color changes.`,
+      );
+      return parts.join(" ");
+    }
     if (missing.length > 0) {
-      parts.push(...hiddenText(hiddenMarks));
       const stops = byStop(missing, (s) => changePlace(s, byChange)).sort((a, b) => (a[0]!.suggestedLayer ?? 0) - (b[0]!.suggestedLayer ?? 0));
-      parts.push(`In Snapmaker Orca, add ${stops.map((same, i) => `${i > 0 ? "one" : same.length > 1 ? "one pause" : "a pause"} ${changePlace(same[0]!, byChange)} to ${replace(same)}`).join(", and ")}.`);
+      parts.push(`In Snapmaker Orca, add ${stops.map((same, i) => `${i > 0 ? "one" : same.length > 1 ? "one pause" : "a pause"} ${changePlace(same[0]!, byChange)} to ${replace(same)}`).join(", and ")}.`, ...hiddenText(hiddenMarks, stops.length > 1));
     }
     if (noneFree.length > 0) parts.push(...noneFree.map((s) => `No layer is free for a pause to ${replace([s])}: each one between the two already has a color change or other custom G-code.`));
   }

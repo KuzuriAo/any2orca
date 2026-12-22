@@ -168,10 +168,36 @@ describe("the swap plan", () => {
     earlier.filaments[4] = { ...earlier.filaments[4]!, firstLayer: 41 };
     const plan = planFilamentSwaps(earlier, 4)!;
     expect(plan.shared.flatMap((h) => h.swaps).every((s) => s.pauses.length === 0)).toBe(true);
-    expect(noteFor(earlier)).toContain("The project has a pause at layer 41 that Snapmaker Orca's layer slider doesn't show, because that layer has a color change too. Adding any pause deletes it, so the pauses suggested here don't rely on it. In Snapmaker Orca, add");
+    expect(noteFor(earlier)).toMatch(/In Snapmaker Orca, add [^.]*\. Add (it|all of these) even though the project already has a pause at layer 41: the layer slider doesn't show that one, and adding a pause deletes it\. /);
     // With the pause shown, the plan keeps it.
     const shown = { ...earlier, hiddenMarks: undefined } as PlateFilaments;
     expect(planFilamentSwaps(shown, 4)!.shared.flatMap((h) => h.swaps).some((s) => s.pauses.length === 1)).toBe(true);
+  });
+
+  it("says how to put back a color change the slider hides, and doesn't count on the pause that hides it", () => {
+    const change = (filament: number) => ({ kind: "color-change" as const, filament });
+    const hidden = { layer: 41, shown: { kind: "pause" as const }, hidden: change(5) };
+    // The pause on 41 serves 3 to 5; 4 to 6 needs another.
+    const plate = byChange({ pauses: [pauseOn(41)], hiddenMarks: [hidden] });
+    plate.filaments[3] = { ...plate.filaments[3]!, lastLayer: 41, to: 8.2 };
+    const swaps = (p: PlateFilaments) => planFilamentSwaps(p, 4)!.shared.flatMap((h) => h.swaps);
+    expect(swaps({ ...plate, hiddenMarks: undefined } as PlateFilaments).some((s) => s.pauses.length === 1)).toBe(true);
+    expect(swaps(plate).every((s) => s.pauses.length === 0 && s.suggestedLayer !== 41)).toBe(true);
+    expect(noteFor(plate)).toContain(" Then delete the pause on layer 41 and choose Change Filament there, to filament 5: the project has that color change, but the layer slider doesn't show it, and adding a pause deletes it. These layer numbers");
+    // Two color changes on the layer: the print makes the last one, so the shown one is switched to it.
+    expect(noteFor(byChange({ hiddenMarks: [{ layer: 41, shown: change(6), hidden: change(5) }] }))).toContain(" Then on layer 41, choose Change Filament, to filament 5: the project has");
+    expect(noteFor(byChange({ hiddenMarks: [{ layer: 41, shown: { kind: "custom" }, hidden: change(5) }] }))).toContain(" Then delete the custom G-code on layer 41 and choose");
+  });
+
+  it("says not to add pauses when that deletes hidden marks and some change has no free layer", () => {
+    // Every layer from 31 to 41 is taken, so 3 to 5 has nowhere to pause; 4 to 6 has.
+    const markedLayers = Array.from({ length: 11 }, (_, i) => 31 + i);
+    const hiddenMarks = [6, 18, 25].map((layer) => ({ layer, shown: { kind: "color-change" as const, filament: 3 }, hidden: { kind: "pause" as const } }));
+    const text = noteFor(byChange({ markedLayers, hiddenMarks: [...hiddenMarks, { layer: 41, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 5 } }] }));
+    expect(text).toMatch(/There aren't enough free layers for the pauses this plate needs: .* adding one deletes the pauses at layers 6, 18 and 25 and the change to filament 5 at layer 41, which the layer slider doesn't show\. To print this plate, use fewer filaments, or leave more layers between its color changes\.$/);
+    expect(text).not.toContain("add a pause");
+    // With nothing hidden, adding the one that fits costs nothing.
+    expect(noteFor(byChange({ markedLayers }))).toContain("add a pause on layer");
   });
 
   it("bounds the search for a plate with many filaments and pauses", () => {

@@ -286,6 +286,10 @@ describe("tool changes at a layer", () => {
     expect(hidden(pause, custom)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "custom" } }]);
     // The same mark twice loses nothing.
     expect(hidden(pause, pause)).toBeUndefined();
+    // Nor does a color change that a later one on the layer replaces.
+    const other = change.replace('extruder="3"', 'extruder="2"');
+    expect(hidden(change, other + change)).toBeUndefined();
+    expect(hidden(pause, change + other)).toEqual([{ layer: 25, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 2 } }]);
   });
 
   it("end a layer height under the next one where the plate's layers aren't known (a raft)", () => {
