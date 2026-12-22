@@ -1124,6 +1124,7 @@
                   <PlateVisualizer
                     inspection={item.inspection}
                     response={item.response}
+                    fileName={item.metadata?.name ?? item.file?.name ?? null}
                     onSelectFilamentSlot={(slot) => handleSelectBatchFilamentSlot(item, slot)}
                   />
                 </div>
