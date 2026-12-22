@@ -144,10 +144,10 @@ function changePlace(swap: FilamentSwap, byChange: boolean): string {
   return `on a layer between ${mm(swap.after)} and ${mm(swap.before)}${byChange ? " that has no color change" : ""}`;
 }
 
-/** "between filaments 3 and 5", "between filaments 3 and 5 and between filaments 4 and 6". */
-function between(swaps: readonly FilamentSwap[]): string {
-  const pairs = swaps.map((s) => `between filaments ${s.outgoing} and ${s.incoming}`);
-  return pairs.length === 1 ? pairs[0]! : `${pairs.slice(0, -1).join(", ")} and ${pairs[pairs.length - 1]}`;
+/** What to do at a pause: "replace filament 3 with 5", "replace filament 3 with 5 and filament 4 with 6". */
+function replace(swaps: readonly FilamentSwap[]): string {
+  const pairs = swaps.map((s) => `filament ${s.outgoing} with ${s.incoming}`);
+  return `replace ${pairs.length === 1 ? pairs[0]! : `${pairs.slice(0, -1).join(", ")} and ${pairs[pairs.length - 1]}`}`;
 }
 
 /** The changes that one stop serves, together, in the order given. */
@@ -156,9 +156,6 @@ function byStop(swaps: readonly FilamentSwap[], stop: (swap: FilamentSwap) => st
   for (const swap of swaps) groups.set(stop(swap), [...(groups.get(stop(swap)) ?? []), swap]);
   return [...groups.values()];
 }
-
-/** Why no pause is suggested. It isn't "can't print": the plate's other pauses may be enough. */
-const NO_FREE_LAYER = "no layer is free for a pause: each already has a color change or other custom G-code";
 
 /**
  * The note for a plate that prints with a shared toolhead (a {@link SwapPlan}): which filaments share one, where each
@@ -171,7 +168,7 @@ const NO_FREE_LAYER = "no layer is free for a pause: each already has a color ch
 function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number, byChange: boolean): string {
   const layers = plan.shared.every((h) => h.swaps.every((s) => s.pauseLayers !== undefined));
   const one = plan.shared.length === 1 && plan.shared[0]!.filaments.length === 2;
-  const sharing = one ? "two of them share a toolhead, with a pause between" : "some of them share a toolhead, with a pause between each change";
+  const sharing = one ? "two of them share a toolhead, with a pause between" : "some of them share a toolhead: at a pause, you replace the one that is done with the next";
   const parts: string[] = [`Plate ${plan.plate} uses ${filamentCount} filaments but no more than ${mostAtOnce} at the same height, so ${sharing}.`];
 
   // Where each shared toolhead's filaments print.
@@ -212,18 +209,19 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
   const missing = swaps.filter((s) => s.pauses.length === 0 && s.suggestedLayer !== null);
   const noneFree = swaps.filter((s) => s.suggestedLayer === null);
   const inPlace = swaps.filter((s) => s.pauses.length > 0);
+  // Where no layer is free, that is all it says, not that the plate can't print: its other pauses may be enough.
   if (one) {
     const swap = swaps[0]!;
     if (swap.pauses.length > 0) parts[parts.length - 1] += `, and the project already has ${pausesAt(swap.pauses)}, between the two.`;
-    else if (noneFree.length > 0) parts[parts.length - 1] += `. Between the two, ${NO_FREE_LAYER}.`;
+    else if (noneFree.length > 0) parts[parts.length - 1] += ". Between the two, no layer is free for a pause: each already has a color change or other custom G-code.";
     else parts[parts.length - 1] += `. In Snapmaker Orca, add a pause ${changePlace(swap, byChange)}.`;
   } else {
-    for (const same of byStop(inPlace, (s) => pausesAt(s.pauses))) parts.push(`The project already has ${pausesAt(same[0]!.pauses)}, ${between(same)}.`);
+    for (const same of byStop(inPlace, (s) => pausesAt(s.pauses))) parts.push(`The project already has ${pausesAt(same[0]!.pauses)}: use ${same[0]!.pauses.length === 1 ? "it" : "one of them"} to ${replace(same)}.`);
     if (missing.length > 0) {
       const stops = byStop(missing, (s) => changePlace(s, byChange)).sort((a, b) => (a[0]!.suggestedLayer ?? 0) - (b[0]!.suggestedLayer ?? 0));
-      parts.push(`In Snapmaker Orca, add ${stops.map((same, i) => `${i === 0 ? "a pause" : "one"} ${changePlace(same[0]!, byChange)}, ${between(same)}`).join(", and ")}.`);
+      parts.push(`In Snapmaker Orca, add ${stops.map((same, i) => `${i > 0 ? "one" : same.length > 1 ? "one pause" : "a pause"} ${changePlace(same[0]!, byChange)} to ${replace(same)}`).join(", and ")}.`);
     }
-    if (noneFree.length > 0) parts.push(`${between(noneFree).replace(/^b/, "B")}, ${NO_FREE_LAYER}.`);
+    if (noneFree.length > 0) parts.push(...noneFree.map((s) => `No layer is free for a pause to ${replace([s])}: each one between the two already has a color change or other custom G-code.`));
   }
   if (plan.otherPauses.length > 0) parts.push(`The project also has ${pausesAt(plan.otherPauses)}.`);
 
@@ -234,7 +232,7 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
     ? ""
     : swaps.length === 1
       ? `: filament ${swaps[0]!.outgoing} should end below the pause and filament ${swaps[0]!.incoming} start above it`
-      : ": at each pause, the filament that is done should end below it and the next one start above it";
+      : ": each filament you replace should end below its pause and its replacement start above it";
   parts.push(
     layers
       ? `These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print${look}. If you change the layer height, the numbers change too.`
@@ -252,6 +250,6 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
   }
   if (!pausing) return parts.join(" ");
   if (swaps.length === 1) parts.push(`At the pause, unload filament ${swaps[0]!.outgoing}, load filament ${swaps[0]!.incoming} and resume.`);
-  else parts.push("At each pause, unload the filament that is done, load the next one on that toolhead and resume.");
+  else parts.push("At each pause, unload each filament you replace, load its replacement on the same toolhead and resume.");
   return parts.join(" ");
 }

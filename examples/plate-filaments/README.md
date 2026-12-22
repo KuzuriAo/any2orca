@@ -41,7 +41,7 @@ Each line is one filament the plate uses: its slot, color, material and name, th
     Filaments 4, then 5 share a toolhead; 4 to 5: a pause on a layer from 25 to 100 (already at layer 60)
 ```
 
-Without that pause, the last line would end "a pause on layer 99 (none there yet)". That layer is one with no color change or other custom G-code on it, because Snapmaker Orca's layer slider holds one mark per layer, and changes that can share a stop get the same layer.
+Without that pause, the last line would end "a pause on layer 99 (none there yet)". That layer is one with no color change or other custom G-code on it, because Snapmaker Orca's layer slider holds one mark per layer, and changes that can share a stop get the same layer: the second one then says "the same pause on layer 99".
 
 At the pause, unload the filament that is done and load the next one; the U1 purges the old color and primes the new one on the prime tower. When you send the print, put the filament that comes in at the pause on the same toolhead as the one it replaces: it isn't loaded yet, so the send screen can't match it by its color. The layer numbers are worked out from the file, not from a slice, and a new layer height moves them, so check the sliced preview before you print: the filament that is done should end below the pause and the next one start above it.
 

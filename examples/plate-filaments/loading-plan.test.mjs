@@ -83,6 +83,12 @@ test("says how a plate with more filaments than toolheads prints on them, and wh
   entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(strFromU8(entries["Metadata/custom_gcode_per_layer.xml"]).replace(/<layer top_z="12"[^>]*>/, ""));
   await writeFile(project, zipSync(entries));
   assert.match((await plan(project)).stdout, /; 4 to 5: a pause on layer 99 \(none there yet\)\n/);
+
+  // Six colors, where one pause serves both changes: it asks for it once.
+  const six = [[1.2, 1], [1.6, 2], [2, 3], [2.4, 5], [2.8, 6]].map(([z, f]) => `<layer top_z="${z}" type="2" extruder="${f}" color="" extra="" gcode="tool_change"/>`).join("");
+  entries["Metadata/custom_gcode_per_layer.xml"] = strToU8(`<custom_gcodes_per_layer><plate><plate_info id="2"/>${six}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`);
+  await writeFile(project, zipSync(entries));
+  assert.match((await plan(project)).stdout, /; 4 to 5: a pause on layer 11 \(none there yet\)\n.*; 1 to 6: the same pause on layer 11\n/);
 });
 
 test("says what is wrong with a file it can't read, and exits 2", async () => {

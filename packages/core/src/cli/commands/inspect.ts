@@ -38,11 +38,14 @@ function pauseText(p: PlatePause): string {
   return `${p.layer !== undefined ? `layer ${p.layer} (${p.height} mm)` : `${p.height} mm`}${p.kind === "custom" ? ", custom G-code" : ""}`;
 }
 
-function swapText(s: FilamentSwap): string {
+/** `asked` holds the layers a pause was already asked for on this plate: a change that shares one says so. */
+function swapText(s: FilamentSwap, asked: Set<number>): string {
   const range = s.pauseLayers ? (s.pauseLayers.first === s.pauseLayers.last ? `on layer ${s.pauseLayers.first}` : `on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}`) : `between ${s.after} and ${s.before} mm`;
   const change = `${s.outgoing} to ${s.incoming}, a pause`;
   if (s.pauses.length > 0) return `${change} ${range}: in place at ${s.pauses.map(pauseText).join(", ")}`;
   if (s.suggestedLayer === null) return `${change} ${range}: no free layer there, each has a color change or other custom G-code`;
+  if (s.suggestedLayer && asked.has(s.suggestedLayer)) return `${s.outgoing} to ${s.incoming}, the same pause on layer ${s.suggestedLayer}`;
+  if (s.suggestedLayer) asked.add(s.suggestedLayer);
   return `${change} ${s.suggestedLayer ? `on layer ${s.suggestedLayer}` : range}: none there yet`;
 }
 
@@ -102,7 +105,8 @@ export function inspectionLines(name: string, inspection: Inspection, plans: rea
       const plan = plans.find((p) => p.plate === plate.plate);
       if (plan) {
         lines.push(`      On the U1's ${toolheads} toolheads: load ${plan.load.join(", ")} to start`);
-        for (const head of plan.shared) lines.push(`        filaments ${head.filaments.join(", then ")} share a toolhead: ${head.swaps.map(swapText).join("; ")}`);
+        const asked = new Set<number>();
+        for (const head of plan.shared) lines.push(`        filaments ${head.filaments.join(", then ")} share a toolhead: ${head.swaps.map((s) => swapText(s, asked)).join("; ")}`);
       }
     }
   }

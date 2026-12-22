@@ -89,6 +89,11 @@ describe("any2orca inspect", () => {
     expect(await runCli(["inspect", file("none.3mf", zipSync(without))], io())).toBe(0);
     // Layer 100 has filament 5's own color change, so it can't take the pause.
     expect(out.join("\n")).toContain("filaments 4, then 5 share a toolhead: 4 to 5, a pause on layer 99: none there yet");
+    // Six colors on layers 1, 6, 8, 10, 12 and 14: one pause on layer 11 serves both changes, so it's asked for once.
+    const six = [[1.2, 1], [1.6, 2], [2, 3], [2.4, 5], [2.8, 6]].map(([z, f]) => `<layer top_z="${z}" type="2" extruder="${f}" color="" extra="" gcode="tool_change"/>`).join("");
+    const shared = { ...entries, "Metadata/custom_gcode_per_layer.xml": strToU8(`<custom_gcodes_per_layer><plate><plate_info id="2"/>${six}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`) };
+    expect(await runCli(["inspect", file("six.3mf", zipSync(shared))], io())).toBe(0);
+    expect(out.join("\n")).toContain("filaments 4, then 5 share a toolhead: 4 to 5, a pause on layer 11: none there yet\n        filaments 1, then 6 share a toolhead: 1 to 6, the same pause on layer 11");
     out.length = 0;
     expect(await runCli(["inspect", file("model.3mf", zipSync(entries)), "--json"], io())).toBe(0);
     const printed = JSON.parse(out.join("\n")) as { toolheads: number; swapPlans: Array<{ plate: number; load: number[] }> };

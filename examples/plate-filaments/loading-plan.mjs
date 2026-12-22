@@ -112,12 +112,16 @@ for (const arg of args.positionals) {
     console.log(`  Plate ${plate.plate}: ${summary}`);
     if (plate.swapPlan) {
       console.log(`    Load ${plate.swapPlan.load.join(", ")} to start`);
+      const asked = new Set();
       for (const head of plate.swapPlan.shared) {
         const changes = head.swaps.map((s) => {
           const range = s.pauseLayers ? `a pause on a layer from ${s.pauseLayers.first} to ${s.pauseLayers.last}` : `a pause between ${s.after} and ${s.before} mm`;
           if (s.pauses.length > 0) return `${s.outgoing} to ${s.incoming}: ${range} (already at ${s.pauses.map((p) => (p.layer !== undefined ? `layer ${p.layer}` : `${p.height} mm`)).join(", ")})`;
           // Null when every layer there already has a color change or other mark, where Snapmaker Orca can't add a pause.
           if (s.suggestedLayer === null) return `${s.outgoing} to ${s.incoming}: ${range} (no free layer there)`;
+          // Several changes can share one pause: ask for it once.
+          if (asked.has(s.suggestedLayer)) return `${s.outgoing} to ${s.incoming}: the same pause on layer ${s.suggestedLayer}`;
+          if (s.suggestedLayer) asked.add(s.suggestedLayer);
           return `${s.outgoing} to ${s.incoming}: ${s.suggestedLayer ? `a pause on layer ${s.suggestedLayer}` : range} (none there yet)`;
         });
         console.log(`    Filaments ${head.filaments.join(", then ")} share a toolhead; ${changes.join("; ")}`);
