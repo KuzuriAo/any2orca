@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
   NEUTRAL_SWATCH,
   U1_TOOLHEADS,
+  formatSwapPlanHiddenMarks,
+  formatSwapPlanNoWay,
   formatSwapPlanSteps,
   formatSwapPauseRange,
   formatSwapPauseStatus,
@@ -155,30 +157,6 @@ describe("swap plan formatting", () => {
       ["add a pause on layer 11 in Snapmaker Orca", "same pause, on layer 11"],
     );
 
-    const noFreeLayer = formatSwapPlanSteps({
-      shared: [
-        {
-          filaments: [4, 5],
-          swaps: [
-            {
-              outgoing: 4,
-              incoming: 5,
-              after: 5,
-              before: 5.2,
-              pauses: [],
-              suggestedLayer: null,
-            },
-          ],
-        },
-      ],
-    });
-    assert.equal(
-      noFreeLayer[0].text,
-      "no layer is free for a pause: each already has a color change or other custom G-code",
-    );
-    assert.equal(noFreeLayer[0].status, undefined);
-    assert.ok(noFreeLayer[0].note);
-
     const noLayers = formatSwapPlanSteps({
       shared: [
         {
@@ -196,6 +174,149 @@ describe("swap plan formatting", () => {
       ],
     });
     assert.equal(noLayers[0].text, "pause between 5 mm and 20 mm; add a pause in Snapmaker Orca");
+  });
+
+  it("formats the no-way message when any swap has suggestedLayer: null", () => {
+    const okPlan = {
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [{ outgoing: 4, incoming: 5, after: 5, before: 20, pauses: [], suggestedLayer: 99 }],
+        },
+      ],
+    };
+    assert.equal(formatSwapPlanNoWay(okPlan), null);
+
+    const blockedPlan = {
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [{ outgoing: 4, incoming: 5, after: 5, before: 5.2, pauses: [], suggestedLayer: null }],
+        },
+      ],
+    };
+    assert.equal(
+      formatSwapPlanNoWay(blockedPlan),
+      "any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is. To print it, use a version with fewer colors.",
+    );
+
+    // Ignores hidden custom G-code marks
+    assert.equal(
+      formatSwapPlanNoWay(blockedPlan, [
+        { layer: 8, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "custom" } },
+      ]),
+      "any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is. To print it, use a version with fewer colors.",
+    );
+
+    assert.equal(
+      formatSwapPlanNoWay(blockedPlan, [
+        { layer: 6, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "pause" } },
+        { layer: 18, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "pause" } },
+        { layer: 25, shown: { kind: "color-change", filament: 5 }, hidden: { kind: "pause" } },
+      ]),
+      "any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is: in Snapmaker Orca, adding one deletes the pauses at layers 6, 18 and 25, which the layer slider doesn't show. To print it, use a version with fewer colors.",
+    );
+
+    assert.equal(
+      formatSwapPlanNoWay(blockedPlan, [
+        { layer: 19, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "pause" } },
+        { layer: 12, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 5 } },
+      ]),
+      "any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is: in Snapmaker Orca, adding one deletes the pause at layer 19 and the change to filament 5 at layer 12, which the layer slider doesn't show. To print it, use a version with fewer colors.",
+    );
+  });
+
+  it("formats hidden-mark guidance for Case A (no added pauses) and Case B (added pauses)", () => {
+    const savedPlan = {
+      savedPauses: true as const,
+      shared: [
+        {
+          filaments: [4, 5, 4],
+          swaps: [
+            { outgoing: 4, incoming: 5, after: 8, before: 8.2, pauses: [{ height: 8.2, layer: 41, stopsBefore: 41, kind: "pause" as const }] },
+            { outgoing: 5, incoming: 4, after: 12, before: 12.2, pauses: [{ height: 12.2, layer: 61, stopsBefore: 61, kind: "pause" as const }] },
+          ],
+        },
+      ],
+    };
+
+    // Hidden custom G-code is ignored
+    assert.deepEqual(
+      formatSwapPlanHiddenMarks(savedPlan, [
+        { layer: 7, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "custom" } },
+      ]),
+      [],
+    );
+
+    // Case A: single hidden pause
+    assert.deepEqual(
+      formatSwapPlanHiddenMarks(savedPlan, [
+        { layer: 7, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "pause" } },
+      ]),
+      [
+        "Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pause at layer 7, which is still in the project, and any change there deletes it.",
+      ],
+    );
+
+    // Case A: several hidden pauses
+    assert.deepEqual(
+      formatSwapPlanHiddenMarks(savedPlan, [
+        { layer: 18, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "pause" } },
+        { layer: 19, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "pause" } },
+        { layer: 20, shown: { kind: "color-change", filament: 5 }, hidden: { kind: "pause" } },
+      ]),
+      [
+        "Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pauses at layers 18, 19 and 20, which are still in the project, and any change there deletes them.",
+      ],
+    );
+
+    // Case B: one added pause + one hidden pause
+    const oneAdded = {
+      shared: [
+        {
+          filaments: [4, 5],
+          swaps: [{ outgoing: 4, incoming: 5, after: 5, before: 20, pauses: [], suggestedLayer: 99 }],
+        },
+      ],
+    };
+    assert.deepEqual(
+      formatSwapPlanHiddenMarks(oneAdded, [
+        { layer: 9, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "pause" } },
+      ]),
+      [
+        "Add it even though the project already has a pause at layer 9: the layer slider doesn't show that one, and adding a pause deletes it.",
+      ],
+    );
+
+    // Case B: several added pauses + several hidden pauses + all three hidden color-change shown kinds
+    const twoAdded = {
+      shared: [
+        {
+          filaments: [3, 5],
+          swaps: [{ outgoing: 3, incoming: 5, after: 5, before: 10, pauses: [], suggestedLayer: 30 }],
+        },
+        {
+          filaments: [4, 6],
+          swaps: [{ outgoing: 4, incoming: 6, after: 12, before: 20, pauses: [], suggestedLayer: 70 }],
+        },
+      ],
+    };
+    assert.deepEqual(
+      formatSwapPlanHiddenMarks(twoAdded, [
+        { layer: 9, shown: { kind: "color-change", filament: 2 }, hidden: { kind: "pause" } },
+        { layer: 20, shown: { kind: "color-change", filament: 3 }, hidden: { kind: "pause" } },
+        { layer: 6, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 2 } },
+        { layer: 14, shown: { kind: "custom" }, hidden: { kind: "color-change", filament: 2 } },
+        { layer: 22, shown: { kind: "color-change", filament: 1 }, hidden: { kind: "color-change", filament: 2 } },
+        { layer: 30, shown: { kind: "color-change", filament: 1 }, hidden: { kind: "custom" } },
+      ]),
+      [
+        "Add all of these even though the project already has pauses at layers 9 and 20: the layer slider doesn't show those, and adding a pause deletes them.",
+        "Then delete the pause on layer 6 and choose Change Filament there, to filament 2: the project has that color change, but the layer slider doesn't show it, and adding a pause deletes it.",
+        "Then delete the custom G-code on layer 14 and choose Change Filament there, to filament 2: the project has that color change, but the layer slider doesn't show it, and adding a pause deletes it.",
+        "Then on layer 22, choose Change Filament, to filament 2: the project has that color change, but the layer slider doesn't show it, and adding a pause deletes it.",
+      ],
+    );
   });
 });
 

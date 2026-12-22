@@ -4,7 +4,7 @@
  * than the U1 prints with, or more in all than it has toolheads, a compact swap plan when one exists, and a safe
  * color for each swatch.
  */
-import type { FilamentSwap, PlateFilaments, SwapPlan } from "any2orca";
+import type { FilamentSwap, HiddenMark, PlateFilaments, SwapPlan } from "any2orca";
 
 /** The U1 prints with four filaments at a time, one per toolhead. */
 export const U1_TOOLHEADS = 4;
@@ -72,8 +72,7 @@ export function formatSwapPauseStatus(swap: Pick<FilamentSwap, "pauses">): strin
 export interface FormattedSwapStep {
   swap: FilamentSwap;
   range?: string;
-  status?: string;
-  note?: string;
+  status: string;
   text: string;
 }
 
@@ -94,9 +93,6 @@ export function formatSwapPlanSteps(plan: Pick<SwapPlan, "shared">): FormattedSw
           ? `same pause, on layer ${swap.suggestedLayer}`
           : `add a pause on layer ${swap.suggestedLayer} in Snapmaker Orca`;
         steps.push({ swap, status, text: status });
-      } else if (swap.suggestedLayer === null) {
-        const note = "no layer is free for a pause: each already has a color change or other custom G-code";
-        steps.push({ swap, note, text: note });
       } else {
         const range = formatSwapPauseRange(swap);
         const status = formatSwapPauseStatus(swap);
@@ -105,4 +101,87 @@ export function formatSwapPlanSteps(plan: Pick<SwapPlan, "shared">): FormattedSw
     }
   }
   return steps;
+}
+
+function formatLostMarks(marks: readonly HiddenMark[]): string {
+  const pauses = marks.filter((m) => m.hidden.kind === "pause").map((m) => m.layer);
+  const lost = marks.flatMap(({ layer, hidden }) =>
+    hidden.kind === "color-change" ? [`the change to filament ${hidden.filament} at layer ${layer}`] : [],
+  );
+  if (pauses.length > 0) {
+    lost.unshift(`the ${pauses.length === 1 ? "pause at layer" : "pauses at layers"} ${formatList(pauses.map(String))}`);
+  }
+  return formatList(lost);
+}
+
+/**
+ * Message shown in place of a swap plan when any change has no free layer for a pause.
+ * Returns null when every change either has a pause or can receive one.
+ */
+export function formatSwapPlanNoWay(
+  plan: Pick<SwapPlan, "shared">,
+  hiddenMarks: readonly HiddenMark[] = [],
+): string | null {
+  const hasNoFreeLayer = plan.shared.some((head) =>
+    head.swaps.some((swap) => swap.suggestedLayer === null),
+  );
+  if (!hasNoFreeLayer) return null;
+  const lost = formatLostMarks(hiddenMarks);
+  const deletes = lost
+    ? `: in Snapmaker Orca, adding one deletes ${lost}, which the layer slider doesn't show`
+    : "";
+  return `any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is${deletes}. To print it, use a version with fewer colors.`;
+}
+
+/**
+ * Guidance shown below a swap plan when Snapmaker Orca's layer slider hides a pause or color change.
+ * Ignores hidden custom G-code marks.
+ */
+export function formatSwapPlanHiddenMarks(
+  plan: Pick<SwapPlan, "shared" | "savedPauses">,
+  hiddenMarks: readonly HiddenMark[] = [],
+): string[] {
+  const relevant = hiddenMarks.filter(
+    (m) => m.hidden.kind === "pause" || m.hidden.kind === "color-change",
+  );
+  if (relevant.length === 0) return [];
+
+  const suggestedLayers = new Set<number>();
+  for (const head of plan.shared) {
+    for (const swap of head.swaps) {
+      if (swap.pauses.length === 0 && typeof swap.suggestedLayer === "number") {
+        suggestedLayers.add(swap.suggestedLayer);
+      }
+    }
+  }
+
+  if (suggestedLayers.size === 0) {
+    const lost = formatLostMarks(relevant);
+    const [are, them] = relevant.length === 1 ? ["is", "it"] : ["are", "them"];
+    return [
+      `Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show ${lost}, which ${are} still in the project, and any change there deletes ${them}.`,
+    ];
+  }
+
+  const out: string[] = [];
+  const pauses = relevant.filter((m) => m.hidden.kind === "pause").map((m) => m.layer);
+  if (pauses.length > 0) {
+    const several = suggestedLayers.size > 1;
+    const [which, those, them] =
+      pauses.length === 1 ? ["a pause at layer", "that one", "it"] : ["pauses at layers", "those", "them"];
+    out.push(
+      `Add ${several ? "all of these" : "it"} even though the project already has ${which} ${formatList(pauses.map(String))}: the layer slider doesn't show ${those}, and adding a pause deletes ${them}.`,
+    );
+  }
+  for (const { layer, shown, hidden } of relevant) {
+    if (hidden.kind !== "color-change") continue;
+    const steps =
+      shown.kind === "color-change"
+        ? `on layer ${layer}, choose Change Filament, to filament ${hidden.filament}`
+        : `delete the ${shown.kind === "pause" ? "pause" : "custom G-code"} on layer ${layer} and choose Change Filament there, to filament ${hidden.filament}`;
+    out.push(
+      `Then ${steps}: the project has that color change, but the layer slider doesn't show it, and adding a pause deletes it.`,
+    );
+  }
+  return out;
 }
