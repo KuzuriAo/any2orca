@@ -1476,7 +1476,7 @@
     ],
     "z_offset": "0",
     "from": "project",
-    "version": "2.4.2"
+    "version": "2.4.3"
   },
   "filamentShape": {
     "name": "Snapmaker PLA SnapSpeed @U1 0.4 nozzle",

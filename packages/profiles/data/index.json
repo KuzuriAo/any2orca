@@ -3,8 +3,8 @@
   "dataVersion": "0.7.0",
   "slicer": {
     "name": "Snapmaker Orca",
-    "version": "2.4.2",
-    "application": "Snapmaker_Orca-2.4.2",
+    "version": "2.4.3",
+    "application": "Snapmaker_Orca-2.4.3",
     "sharedLayerFilamentLimit": 16
   },
   "defaultProfileId": "snapmaker-u1-0.4-standard",
@@ -292,14 +292,14 @@
   ],
   "source": {
     "repository": "Snapmaker/OrcaSlicer",
-    "tag": "v2.4.2",
-    "commit": "e8f1aa06d6881c87083fcb79c674479dae22b6a7"
+    "tag": "v2.4.3",
+    "commit": "4e2cec3ab81a332c18b27d05e69ddbc63438189a"
   },
   "filamentNames": {
     "profileSet": {
       "repository": "Snapmaker/OrcaSlicer",
       "version": "02.03.09.00",
-      "commit": "e8f1aa06d6881c87083fcb79c674479dae22b6a7"
+      "commit": "4e2cec3ab81a332c18b27d05e69ddbc63438189a"
     },
     "materialAliases": {
       "PETG-HF": "PETG",
@@ -1535,9 +1535,14 @@
   "filamentPresets": "filament-presets.json",
   "releases": [
     {
+      "version": "2.4.3",
+      "application": "Snapmaker_Orca-2.4.3",
+      "path": "."
+    },
+    {
       "version": "2.4.2",
       "application": "Snapmaker_Orca-2.4.2",
-      "path": "."
+      "path": "releases/2.4.2"
     },
     {
       "version": "2.4.1",
