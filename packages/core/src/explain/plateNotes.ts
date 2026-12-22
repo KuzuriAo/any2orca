@@ -33,14 +33,16 @@ export function plateFilamentNotes(plates: readonly PlateFilaments[], filamentCo
   const tooMany: PlateNote[] = [];
   const withChanges: PlateNote[] = [];
   const plain: PlateNote[] = [];
-  for (const { plate, filaments, mostAtOnce, byObject, hiddenMarks } of plates) {
+  for (const { plate, filaments, mostAtOnce, mostAtOnceInOneObject, byObject, hiddenMarks } of plates) {
     if (filaments.length === 0) continue;
     const slots = filaments.map((f) => f.slot);
     if (mostAtOnce > toolheads) {
+      // Moving objects only helps when each one fits by itself: not one object, or copies of one.
+      const move = mostAtOnceInOneObject !== undefined && mostAtOnceInOneObject <= toolheads;
       tooMany.push({
         slots,
         warning: true,
-        text: `Plate ${plate} needs ${mostAtOnce} filaments at the same height (it uses ${filamentList(slots)}), and the U1 prints with ${toolheads} at a time, so it can't print as it is. In Snapmaker Orca, move some of its objects to another plate or use fewer filaments on it.`,
+        text: `Plate ${plate} needs ${mostAtOnce} filaments at the same height (it uses ${filamentList(slots)}), and the U1 prints with ${toolheads} at a time, so it can't print as it is. In Snapmaker Orca, ${move ? "move some of its objects to another plate or use" : "use"} fewer filaments on it.`,
       });
     } else if (slots.length > toolheads && plans.has(plate)) {
       withChanges.push({ slots, warning: true, text: swapPlanText(plans.get(plate)!, slots.length, mostAtOnce, filaments.some((f) => f.uses.includes("layer-change")), hiddenMarks) });
@@ -158,6 +160,15 @@ function lostText(marks: readonly HiddenMark[]): string {
   return lost.length < 2 ? lost.join("") : `${lost.slice(0, -1).join(", ")} and ${lost[lost.length - 1]}`;
 }
 
+/** For a plate that needs no new pause: any edit on the slider deletes what it doesn't show. Nothing when it shows all. */
+function unseenText(marks: readonly HiddenMark[]): string[] {
+  const lost = lostText(marks);
+  if (!lost) return [];
+  // "the pause at layer 7" is one mark; a list of layers or of marks is several.
+  const [are, them] = marks.filter((m) => m.hidden.kind !== "custom").length === 1 ? ["is", "it"] : ["are", "them"];
+  return [`Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show ${lost}, which ${are} still in the project, and any change there deletes ${them}.`];
+}
+
 /** The layers with a pause the slider doesn't show. */
 function hiddenPauses(marks: readonly HiddenMark[]): number[] {
   return marks.filter((m) => m.hidden.kind === "pause").map((m) => m.layer);
@@ -193,8 +204,7 @@ function savedPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number
     else stops.push({ pause: lastPause(swap), swaps: [swap] });
   }
   for (const { pause, swaps } of stops) parts.push(`At the pause on ${pauseAt(pause)}, ${replace(swaps)}.`);
-  const lost = lostText(hiddenMarks);
-  if (lost) parts.push(`Don't add another pause in Snapmaker Orca: that deletes ${lost}, which its layer slider doesn't show.`);
+  parts.push(...unseenText(hiddenMarks));
   parts.push("These layer numbers are worked out from the file, not from a slice, so check the sliced preview before you print: each filament you replace should end below its pause and its replacement start above it. If you change the layer height, the numbers change too.");
   const first = new Map(plan.shared.map((h) => [h.filaments[0]!, [...new Set(h.filaments)].filter((slot) => !plan.load.includes(slot))]));
   const later = [...first.values()].flat().sort((a, b) => a - b);
@@ -222,6 +232,12 @@ function byStop(swaps: readonly FilamentSwap[], stop: (swap: FilamentSwap) => st
  */
 function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number, byChange: boolean, hiddenMarks: readonly HiddenMark[] = []): string {
   if (plan.savedPauses) return savedPlanText(plan, filamentCount, mostAtOnce, hiddenMarks);
+  // Part of a plan is no use: with no layer for one pause, say only that, and not to add the others.
+  if (plan.shared.some((h) => h.swaps.some((s) => s.suggestedLayer === null))) {
+    const lost = lostText(hiddenMarks);
+    const deletes = lost ? `: in Snapmaker Orca, adding one deletes ${lost}, which the layer slider doesn't show` : "";
+    return `Plate ${plan.plate} uses ${filamentCount} filaments but no more than ${mostAtOnce} at the same height. any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is${deletes}. To print it, use a version with fewer colors.`;
+  }
   const layers = plan.shared.every((h) => h.swaps.every((s) => s.pauseLayers !== undefined));
   const one = plan.shared.length === 1 && plan.shared[0]!.filaments.length === 2;
   const sharing = one ? "two of them share a toolhead, with a pause between" : "some of them share a toolhead: at a pause, you replace the one that is done with the next";
@@ -262,42 +278,30 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
   // The pauses: in place, or where to add one.
   // In the order they happen, lowest first.
   const swaps = plan.shared.flatMap((h) => h.swaps).sort((a, b) => (a.pauseLayers?.first ?? a.after) - (b.pauseLayers?.first ?? b.after));
-  const missing = swaps.filter((s) => s.pauses.length === 0 && s.suggestedLayer !== null);
-  const noneFree = swaps.filter((s) => s.suggestedLayer === null);
+  const missing = swaps.filter((s) => s.pauses.length === 0);
   const inPlace = swaps.filter((s) => s.pauses.length > 0);
-  // Where no layer is free, that is all it says, not that the plate can't print: its other pauses may be enough.
   if (one) {
     const swap = swaps[0]!;
     if (swap.pauses.length > 0) parts[parts.length - 1] += `, and the project already has ${pausesAt(swap.pauses)}, between the two.`;
-    else if (noneFree.length > 0) parts[parts.length - 1] += ". Between the two, no layer is free for a pause: each already has a color change or other custom G-code.";
     else {
       parts[parts.length - 1] += ".";
       parts.push(`In Snapmaker Orca, add a pause ${changePlace(swap, byChange)}.`, ...hiddenText(hiddenMarks, false));
     }
   } else {
     for (const same of byStop(inPlace, (s) => pausesAt(s.pauses))) parts.push(`The project already has ${pausesAt(same[0]!.pauses)}: use ${same[0]!.pauses.length === 1 ? "it" : "one of them"} to ${replace(same)}.`);
-    const lost = noneFree.length > 0 && missing.length > 0 ? lostText(hiddenMarks) : "";
-    if (lost) {
-      // Following part of the plan would cost the project marks it can't get back.
-      parts.push(
-        `There aren't enough free layers for the pauses this plate needs: a layer can hold a color change or a pause, not both. Don't add pauses to it as it is: in Snapmaker Orca, adding one deletes ${lost}, which the layer slider doesn't show. To print this plate, use fewer filaments, or leave more layers between its color changes.`,
-      );
-      return parts.join(" ");
-    }
     if (missing.length > 0) {
       const stops = byStop(missing, (s) => changePlace(s, byChange)).sort((a, b) => (a[0]!.suggestedLayer ?? 0) - (b[0]!.suggestedLayer ?? 0));
       parts.push(`In Snapmaker Orca, add ${stops.map((same, i) => `${i > 0 ? "one" : same.length > 1 ? "one pause" : "a pause"} ${changePlace(same[0]!, byChange)} to ${replace(same)}`).join(", and ")}.`, ...hiddenText(hiddenMarks, stops.length > 1));
     }
-    if (noneFree.length > 0) parts.push(...noneFree.map((s) => `No layer is free for a pause to ${replace([s])}: each one between the two already has a color change or other custom G-code.`));
   }
   if (plan.otherPauses.length > 0) parts.push(`The project also has ${pausesAt(plan.otherPauses)}.`);
+  // With a pause to add, the lines above already say what that deletes and what to do.
+  if (missing.length === 0) parts.push(...unseenText(hiddenMarks));
 
   // A look at the slice before printing, and why: the numbers come from the file, not a slice, and a new layer height
   // moves the layers (not the heights in mm).
-  const pausing = noneFree.length < swaps.length;
-  const look = !pausing
-    ? ""
-    : swaps.length === 1
+  const look =
+    swaps.length === 1
       ? `: filament ${swaps[0]!.outgoing} should end below the pause and filament ${swaps[0]!.incoming} start above it`
       : ": each filament you replace should end below its pause and its replacement start above it";
   parts.push(
@@ -315,7 +319,6 @@ function swapPlanText(plan: SwapPlan, filamentCount: number, mostAtOnce: number,
   } else {
     parts.push(`When you send the print, ${filamentList(later.slice().sort((a, b) => a - b))} aren't loaded yet, so they can't be matched by their color: put ${onHead.join(", and ")}, yourself.`);
   }
-  if (!pausing) return parts.join(" ");
   if (swaps.length === 1) parts.push(`At the pause, unload filament ${swaps[0]!.outgoing}, load filament ${swaps[0]!.incoming} and resume.`);
   else parts.push("At each pause, unload each filament you replace, load its replacement on the same toolhead and resume.");
   return parts.join(" ");

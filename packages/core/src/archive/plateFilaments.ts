@@ -112,6 +112,11 @@ export interface PlateFilaments {
    * separate runs where the plate's layers are known ({@link PlateFilamentUse.spans}).
    */
   mostAtOnce: number;
+  /**
+   * The most any one of the plate's objects needs at the same height, on a plate with two or more objects. Moving
+   * objects to other plates can only help a plate with too many filaments when this is within the toolheads.
+   */
+  mostAtOnceInOneObject?: number;
   /** The plate's pauses, lowest first; absent when it has none, and when it prints object by object. */
   pauses?: PlatePause[];
   /**
@@ -475,6 +480,18 @@ function mostAtOnce(ranges: ReadonlyArray<{ from: number; to: number }>, layerHe
   return most;
 }
 
+/** The most filaments these uses need at the same height, counted in layers where the plate's are known. */
+function mostAtOnceOf(uses: ReadonlyArray<{ slot: number; from: number; to: number }>, tops: readonly number[] | null, layerHeight: number): number {
+  const bySlot = new Map<number, Array<{ from: number; to: number }>>();
+  for (const { slot, from, to } of uses) {
+    const ranges = bySlot.get(slot);
+    if (ranges) ranges.push({ from, to });
+    else bySlot.set(slot, [{ from, to }]);
+  }
+  if (tops) return mostAtOnce([...bySlot.values()].flatMap((ranges) => separateSpans(tops, ranges)).map((r) => ({ from: r.firstLayer - 1, to: r.lastLayer })), 1);
+  return mostAtOnce([...bySlot.values()].map((ranges) => ranges.reduce((a, b) => ({ from: Math.min(a.from, b.from), to: Math.max(a.to, b.to) }))), layerHeight);
+}
+
 const round = (mm: number) => Math.round(mm * 1000) / 1000;
 
 /** Every plate's filaments; see the module comment for what counts and how the heights are read. */
@@ -521,6 +538,8 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
   const layerInputsByPlate = new Map<number, Array<{ key: string; id: string; height: number; layerHeight: number; profile?: LayerProfile; ranges?: ReadonlyArray<{ from: number; to: number; layerHeight: number }> }> | null>();
 
   const usesByPlate = new Map<number, Use[]>();
+  /** The same uses, one list per object. */
+  const objectUsesByPlate = new Map<number, Use[][]>();
   const topByPlate = new Map<number, number>();
   /** The filaments a plate's objects print with, supports aside: what decides whether its tool changes apply. */
   const objectFilamentsByPlate = new Map<number, Set<number>>();
@@ -529,13 +548,19 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     const plate = object.plate ?? 1;
     const uses = usesByPlate.get(plate) ?? [];
     usesByPlate.set(plate, uses);
+    const own: Use[] = [];
+    const perObject = objectUsesByPlate.get(plate) ?? [];
+    perObject.push(own);
+    objectUsesByPlate.set(plate, perObject);
     const objectFilaments = objectFilamentsByPlate.get(plate) ?? new Set<number>();
     objectFilamentsByPlate.set(plate, objectFilaments);
     const add = (slot: number, use: KnownFilamentUse, from: number, to: number) => {
       // A height that isn't known (no mesh found) counts from the plate up to where the object is known to end.
       const low = Number.isFinite(from) ? Math.max(0, from) : 0;
       const high = Number.isFinite(to) ? Math.max(low, to) : low;
-      uses.push({ slot, use, from: low, to: high });
+      const used = { slot, use, from: low, to: high };
+      uses.push(used);
+      own.push(used);
       if (use !== "support") objectFilaments.add(slot);
     };
 
@@ -689,6 +714,8 @@ export function readPlateFilaments(input: PlateFilamentsInput): PlateFilaments[]
     const runs = tops ? filaments.flatMap((f) => f.spans ?? [{ firstLayer: f.firstLayer!, lastLayer: f.lastLayer! }]) : [];
     const most = tops ? mostAtOnce(runs.map((r) => ({ from: r.firstLayer - 1, to: r.lastLayer })), 1) : mostAtOnce(filaments, layerHeight);
     const entry: PlateFilaments = { plate, filaments, mostAtOnce: most };
+    const perObject = (objectUsesByPlate.get(plate) ?? []).filter((own) => own.length > 0);
+    if (perObject.length > 1) entry.mostAtOnceInOneObject = Math.max(...perObject.map((own) => mostAtOnceOf(own, tops, layerHeight)));
     const declared = declaredByPlate.get(plate) ?? [];
     const span = built ?? (declared.length > 0 ? { thinnest: Math.min(...declared), thickest: Math.max(...declared) } : null);
     if (span && filaments.length > 0) {

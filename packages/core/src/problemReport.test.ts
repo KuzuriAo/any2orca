@@ -198,7 +198,7 @@ describe("the notes a problem report shows in full", () => {
       const note = report.notes.find((n) => n.text.startsWith("Plate 2 uses 5 filaments but"))!;
       const text = problemReport({ environment: "x", inspection: project.inspect(), report, catalog });
       expect(text).toContain(`  [plate-filaments] ${note.text}`);
-      expect(note.text).toContain(xml === withPause ? "already has a pause at layer 60" : xml === none ? "add a pause on layer 99" : "no layer is free for a pause");
+      expect(note.text).toContain(xml === withPause ? "already has a pause at layer 60" : xml === none ? "add a pause on layer 99" : "found no way to print this plate");
       if (xml === withPause) expect(text).toMatch(/^Plate 2: .*; most at the same height 1; layers 0.2 mm; pauses at layer 60$/m);
     }
   });

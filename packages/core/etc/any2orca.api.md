@@ -694,6 +694,7 @@ export interface PlateFilaments {
     };
     markedLayers?: number[];
     mostAtOnce: number;
+    mostAtOnceInOneObject?: number;
     pauses?: PlatePause[];
     plate: number;
 }

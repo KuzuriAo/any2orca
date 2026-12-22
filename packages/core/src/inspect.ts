@@ -238,6 +238,7 @@ export function inspectProject(
             plate: p.plate,
             filaments: p.filaments.map((f) => ({ ...f, uses: [...f.uses], ...(f.spans ? { spans: f.spans.map((r) => ({ ...r })) } : {}) })),
             mostAtOnce: p.mostAtOnce,
+            ...(p.mostAtOnceInOneObject !== undefined ? { mostAtOnceInOneObject: p.mostAtOnceInOneObject } : {}),
             ...(p.pauses ? { pauses: p.pauses.map((x) => ({ ...x })) } : {}),
             ...(p.markedLayers ? { markedLayers: [...p.markedLayers] } : {}),
             ...(p.hiddenMarks ? { hiddenMarks: p.hiddenMarks.map((h) => ({ ...h })) } : {}),

@@ -156,7 +156,7 @@ describe("the swap plan", () => {
 
   it("warns off adding a pause when the saved ones work but the slider hides one", () => {
     const hiddenMarks = [{ layer: 61, shown: { kind: "color-change" as const, filament: 4 }, hidden: { kind: "pause" as const } }];
-    expect(noteFor(back({ hiddenMarks }))).toContain("Don't add another pause in Snapmaker Orca: that deletes the pause at layer 61, which its layer slider doesn't show.");
+    expect(noteFor(back({ hiddenMarks }))).toContain(" Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pause at layer 61, which is still in the project, and any change there deletes it. These layer numbers");
   });
 
   it("doesn't count on a hidden pause when it asks for another one, and says so", () => {
@@ -189,15 +189,30 @@ describe("the swap plan", () => {
     expect(noteFor(byChange({ hiddenMarks: [{ layer: 41, shown: { kind: "custom" }, hidden: change(5) }] }))).toContain(" Then delete the custom G-code on layer 41 and choose");
   });
 
-  it("says not to add pauses when that deletes hidden marks and some change has no free layer", () => {
+  it("says only that it found no way to print, when a change has no free layer", () => {
     // Every layer from 31 to 41 is taken, so 3 to 5 has nowhere to pause; 4 to 6 has.
     const markedLayers = Array.from({ length: 11 }, (_, i) => 31 + i);
+    expect(noteFor(byChange({ markedLayers }))).toBe(
+      "Plate 1 uses 6 filaments but no more than 4 at the same height. any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for, since a layer can hold a color change or a pause, not both. Don't add pauses to it as it is. To print it, use a version with fewer colors.",
+    );
     const hiddenMarks = [6, 18, 25].map((layer) => ({ layer, shown: { kind: "color-change" as const, filament: 3 }, hidden: { kind: "pause" as const } }));
-    const text = noteFor(byChange({ markedLayers, hiddenMarks: [...hiddenMarks, { layer: 41, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 5 } }] }));
-    expect(text).toMatch(/There aren't enough free layers for the pauses this plate needs: .* adding one deletes the pauses at layers 6, 18 and 25 and the change to filament 5 at layer 41, which the layer slider doesn't show\. To print this plate, use fewer filaments, or leave more layers between its color changes\.$/);
-    expect(text).not.toContain("add a pause");
-    // With nothing hidden, adding the one that fits costs nothing.
-    expect(noteFor(byChange({ markedLayers }))).toContain("add a pause on layer");
+    expect(noteFor(byChange({ markedLayers, hiddenMarks: [...hiddenMarks, { layer: 41, shown: { kind: "pause" }, hidden: { kind: "color-change", filament: 5 } }] }))).toContain(
+      "Don't add pauses to it as it is: in Snapmaker Orca, adding one deletes the pauses at layers 6, 18 and 25 and the change to filament 5 at layer 41, which the layer slider doesn't show. To print it, use a version with fewer colors.",
+    );
+  });
+
+  it("says to leave the slider alone when the plan adds no pause and the slider hides something", () => {
+    const hiddenPause = (layer: number) => ({ layer, shown: { kind: "color-change" as const, filament: 6 }, hidden: { kind: "pause" as const } });
+    const pauses = [pauseOn(40), pauseOn(50)];
+    const one = noteFor(byChange({ pauses, hiddenMarks: [hiddenPause(40)] }));
+    expect(one).toContain("Don't add, change or delete anything on Snapmaker Orca's layer slider: it doesn't show the pause at layer 40, which is still in the project, and any change there deletes it.");
+    expect(one).not.toContain("add a pause");
+    expect(noteFor(byChange({ pauses, hiddenMarks: [hiddenPause(40), hiddenPause(50)] }))).toContain("it doesn't show the pauses at layers 40 and 50, which are still in the project, and any change there deletes them.");
+    const change = { layer: 40, shown: { kind: "pause" as const }, hidden: { kind: "color-change" as const, filament: 5 } };
+    expect(noteFor(byChange({ pauses, hiddenMarks: [change] }))).toContain("it doesn't show the change to filament 5 at layer 40, which is still");
+    // Hidden custom G-code isn't named, and a plate with nothing hidden gets no line.
+    expect(noteFor(byChange({ pauses, hiddenMarks: [{ layer: 40, shown: { kind: "pause" }, hidden: { kind: "custom" } }] }))).not.toContain("layer slider");
+    expect(noteFor(byChange({ pauses }))).not.toContain("layer slider");
   });
 
   it("bounds the search for a plate with many filaments and pauses", () => {
@@ -217,15 +232,16 @@ describe("the swap plan", () => {
     expect(noteFor(one)).toContain("Filaments 4, 5 and 6 share one: filament 4 prints up to layer 10, filament 5 on layer 21 and filament 6 from layer 31. ");
   });
 
-  it("says when no layer is free for the pause, without saying the plate can't print", () => {
+  it("says it found no way when only one of the changes has no free layer", () => {
     const full = byChange({ markedLayers: [11, 21, 31, ...Array.from({ length: 11 }, (_, i) => 41 + i)] });
     expect(swapsOf(full)).toEqual([
       [3, 5, { first: 31, last: 41 }, 0, 40],
       [4, 6, { first: 41, last: 51 }, 0, null],
     ]);
     const text = noteFor(full);
-    expect(text).toContain("In Snapmaker Orca, add a pause on layer 40 to replace filament 3 with 5. No layer is free for a pause to replace filament 4 with 6: each one between the two already has a color change or other custom G-code. These layer numbers");
-    expect(text).not.toContain("can't print");
+    expect(text).toContain("any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for");
+    expect(text).not.toContain("add a pause");
+    expect(text).not.toContain("These layer numbers");
   });
 
   it("gives the heights between two color changes when the layers aren't known, and says so when there is no room", () => {
@@ -239,7 +255,7 @@ describe("the swap plan", () => {
       mostAtOnce: 4,
     };
     expect(planFilamentSwaps(tight, 4)!.shared).toEqual([{ filaments: [4, 5], swaps: [{ outgoing: 4, incoming: 5, after: 8, before: 8, pauses: [], suggestedLayer: null }] }]);
-    expect(noteFor(tight)).toContain("Between the two, no layer is free for a pause: each already has a color change or other custom G-code.");
+    expect(noteFor(tight)).toContain("any2orca found no way to print this plate on the U1: it needs more pauses than it has free layers for");
   });
 
   it("uses a toolhead nothing has printed on yet before sharing one", () => {

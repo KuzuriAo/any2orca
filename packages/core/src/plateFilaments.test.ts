@@ -2,6 +2,7 @@
 // Which filaments each plate uses: read from the shared scene's seven-plate save (test-fixtures/sources/README.md,
 // "The prime tower plates") and from copies of it with one thing changed. Snapmaker Orca 2.4.1's slices of the
 // converted fixture use the same filaments on every plate that slices, and the same number at one height.
+import { plateFilamentNotes } from "./explain/plateNotes.js";
 import { strFromU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { PartPlacement } from "./archive/objectWorldBboxXY.js";
@@ -413,9 +414,25 @@ describe("a filament set for a range of an object's height", () => {
 });
 
 describe("the notes a conversion gives about its plates", () => {
+  it("suggest moving objects only when each of a plate's objects fits by itself", () => {
+    const filaments = [1, 2, 3, 4, 5].map((slot) => ({ slot, uses: ["object" as const], from: 0, to: 10 }));
+    const text = (mostAtOnceInOneObject?: number) =>
+      plateFilamentNotes([{ plate: 1, filaments, mostAtOnce: 5, ...(mostAtOnceInOneObject !== undefined ? { mostAtOnceInOneObject } : {}) }], 5, 4)[0]!.text;
+    const can = "In Snapmaker Orca, move some of its objects to another plate or use fewer filaments on it.";
+    const cannot = "so it can't print as it is. In Snapmaker Orca, use fewer filaments on it.";
+    expect(text(1)).toContain(can);
+    expect(text(4)).toContain(can);
+    // One object, or copies of one: moving them changes nothing.
+    expect(text(undefined)).toContain(cannot);
+    expect(text(5)).toContain(cannot);
+  });
+
   it("say which plate needs more filaments at once than the U1 has toolheads, first, then what each other plate uses", async () => {
     const { report } = await convert(readFixture(FIXTURE), { profiles: testProfileSource() });
     expect(summary(report.plateFilaments)).toEqual(summary(inspect(readFixture(FIXTURE)).plateFilaments));
+    // Plate 6's five objects each fit by themselves, so moving them can help; a plate with one object has no such count.
+    expect(report.plateFilaments!.find((p) => p.plate === 6)!.mostAtOnceInOneObject).toBeLessThanOrEqual(4);
+    expect(inspect(readFixture(FIXTURE)).plateFilaments!.find((p) => p.plate === 2)!.mostAtOnceInOneObject).toBeDefined();
     // What a plate's filaments mean for printing it has its own topic, ahead of the settings; what each plate uses is with the plates.
     const plates = report.notes.filter((n) => n.topic === "plate-filaments" || n.topic === "plates");
     expect(plates.map((n) => n.topic)).toEqual(["plate-filaments", "plates", "plates", "plates", "plates", "plates", "plates"]);
