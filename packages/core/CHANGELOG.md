@@ -1,5 +1,14 @@
 # any2orca
 
+## 0.26.0
+
+### Features
+
+- **More Bambu filaments get their color name.** The names now use the hex codes in the tables Bambu publishes for each product line, so ABS, ASA, PETG, TPU, Silk+ and others are matched, where most used to show a hex code. Each name says its line, such as "PETG HF Green" or "Silk+ Candy Green", where some said only "Green"; the PLA Basic and PLA Matte names stay as they were, apart from two spellings ("Basic Blue Gray" and "Matte Lilac Purple"). A color that isn't Bambu's still shows its hex code: any2orca never guesses the nearest name. The names appear on the site, in `inspect`, in the swap steps and in the color list, and in `colorName` for your own code. No converted file changes.
+- **Bambu's gradient and multicolor filaments get their name.** A project saved with one, such as PLA Silk Gilded Rose or PLA Basic Ocean to Meadow, now shows "Silk Gilded Rose" or "Basic Ocean to Meadow", where every one of its colors matches. No converted file changes.
+- **Polymaker filaments get their color name.** A filament on a Polymaker preset now shows its color's name, such as "PolyLite Blue", "PolyTerra Forest Green" or "Polymaker PETG Red", where its hex code matches one on Polymaker's product page. any2orca already had Polymaker's colors, but under the store's product names, which no slicer's preset uses. No converted file changes.
+- **Snapmaker filaments get their color name.** A filament on one of Snapmaker's own presets now shows its color's name, such as "Snapmaker Matte Ivory White" or "Snapmaker PETG HF Black", where its hex code matches one Snapmaker publishes for that product. The names appear on the site, in `inspect`, in the swap steps and in the color list, and in `colorName` for your own code. No converted file changes.
+
 ## 0.25.0
 
 ### Features
