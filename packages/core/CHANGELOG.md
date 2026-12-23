@@ -1,5 +1,16 @@
 # any2orca
 
+## 0.25.0
+
+### Features
+
+- **The colors a print uses by layer, to share with the model.** `any2orca inspect model.3mf --color-list` lists each color with the layer it starts on and the height that layer ends at, and the project's pauses, ready to paste into a post or a description. It reads the file's own layers, so the numbers are right above a base of thicker layers, where a list made earlier is off. With `--json` the same list comes as data (`colorLists`). For your own code, `colorList()` gives the steps and `colorListText()` the text. No converted file changes.
+- **The steps for a print that changes filaments at pauses, to copy or print.** `any2orca inspect model.3mf --swap-sheet` lists what to do for each such plate, in order, with a box to tick before each step: the pauses to add in Snapmaker Orca, what to load, what to set when you send the print, and what to take out and load at each pause. Filaments go by name, and a filament that is taken out and comes back later says so at both pauses. For your own code, `swapSheet()` gives the steps as data, each with the filaments it is about, and `swapSheetText()` gives the text. Each plate also has `layerRuns`, its layers as runs of equally thick ones, which give the height of any layer. No converted file changes.
+
+### Fixes
+
+- **A filament set for a range of heights replaces the object's own there.** any2orca counted the object's filament as printing to the top of the object, also where a height range gives those layers another one. So a plate that prints one color at a time could look like it needs two or three at the same height, and its note could ask for more filament changes than the print needs. Each layer now counts for the filament set at its middle, as in the slicer, and a range's filament for the same layers the slice gives it. No converted file changes.
+
 ## 0.24.0
 
 ### Fixes
