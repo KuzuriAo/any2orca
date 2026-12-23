@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: MIT
 /**
  * Real product color names for Bambu Lab, Polymaker and Snapmaker filaments,
- * as [vendor, product line, hex, name]. Compiled from Bambu Lab's published
- * documentation and the hex codes Polymaker and Snapmaker publish on their
- * websites (see NOTICE). Stored as compact tuples rather than JSON so the module loads in
- * Node ESM, browsers and bundlers without import attributes.
+ * as [vendor, product line, hex, name]. Where the hex codes come from (see
+ * NOTICE):
+ *
+ * - Bambu Lab: the "Filament Hex Code Table" PDFs it publishes for each
+ *   product line. The few colors that have no table, or that Bambu Studio
+ *   saves with another code, have the code from a project saved in Bambu
+ *   Studio.
+ * - Polymaker: the hex codes on its product pages (shop.polymaker.com).
+ * - Snapmaker: the hex codes in the color choices on its US store
+ *   (us.snapmaker.com).
+ *
+ * Stored as compact tuples rather than JSON so the module loads in Node ESM,
+ * browsers and bundlers without import attributes.
  */
 export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" | "snapmaker", string, string, string]> = [
   ["bambu", "ABS", "#000000", "ABS Black"],
@@ -31,8 +40,8 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "ASA", "#8A949E", "ASA Gray"],
   ["bambu", "ASA", "#E02928", "ASA Red"],
   ["bambu", "ASA", "#FFFAF2", "ASA White"],
-  ["bambu", "ASA Aero", "#EBE8DE", "ASA Aero White"],
-  ["bambu", "ASA-CF", "#2B2C2E", "ASA-CF Black"],
+  ["bambu", "ASA-Aero", "#F5F1DD", "ASA-Aero White"],
+  ["bambu", "ASA-CF", "#000000", "ASA-CF Black"],
   ["bambu", "PA6-GF", "#000000", "PA6-GF Black"],
   ["bambu", "PA6-GF", "#353533", "PA6-GF Gray"],
   ["bambu", "PA6-GF", "#5B492F", "PA6-GF Brown"],
@@ -41,14 +50,14 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "PA6-GF", "#EAEAE4", "PA6-GF White"],
   ["bambu", "PA6-GF", "#FF4800", "PA6-GF Orange"],
   ["bambu", "PA6-GF", "#FFCE00", "PA6-GF Yellow"],
-  ["bambu", "PAHT-CF", "#171919", "PAHT-CF Black"],
+  ["bambu", "PAHT-CF", "#000000", "PAHT-CF Black"],
   ["bambu", "PC", "#000000", "PC Black"],
   ["bambu", "PC", "#686865", "PC Clear Black"],
   ["bambu", "PC", "#FFFFFF", "PC White"],
   ["bambu", "PC FR", "#000000", "PC FR Black"],
   ["bambu", "PC FR", "#A8A8AA", "PC FR Gray"],
   ["bambu", "PC FR", "#FFFFFF", "PC FR White"],
-  ["bambu", "PET-CF", "#1E1E1E", "PET-CF Black"],
+  ["bambu", "PET-CF", "#000000", "PET-CF Black"],
   ["bambu", "PETG Basic", "#000000", "PETG Basic Black"],
   ["bambu", "PETG Basic", "#001489", "PETG Basic Reflex Blue"],
   ["bambu", "PETG Basic", "#0086D6", "PETG Basic Navy Blue"],
@@ -75,6 +84,7 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "PETG HF", "#6EE53C", "PETG HF Lime Green"],
   ["bambu", "PETG HF", "#875718", "PETG HF Peanut Brown"],
   ["bambu", "PETG HF", "#ADB1B2", "PETG HF Gray"],
+  ["bambu", "PETG HF", "#BC0900", "PETG HF Red"],
   ["bambu", "PETG HF", "#EB3A3A", "PETG HF Red"],
   ["bambu", "PETG HF", "#F75403", "PETG HF Orange"],
   ["bambu", "PETG HF", "#F9DFB9", "PETG HF Cream"],
@@ -102,9 +112,9 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "PETG-CF", "#565656", "PETG-CF Titan Gray"],
   ["bambu", "PETG-CF", "#583061", "PETG-CF Violet Purple"],
   ["bambu", "PETG-CF", "#9F332A", "PETG-CF Brick Red"],
-  ["bambu", "PLA Aero", "#1C1B19", "Aero Black"],
-  ["bambu", "PLA Aero", "#C0C6C5", "Aero Gray"],
-  ["bambu", "PLA Aero", "#DDDBD9", "Aero White"],
+  ["bambu", "PLA Aero", "#000000", "Aero Black"],
+  ["bambu", "PLA Aero", "#CDCECA", "Aero Gray"],
+  ["bambu", "PLA Aero", "#FFFFFF", "Aero White"],
   ["bambu", "PLA Basic", "#000000", "Basic Black"],
   ["bambu", "PLA Basic", "#0056B8", "Basic Cobalt Blue"],
   ["bambu", "PLA Basic", "#0086D6", "Basic Cyan"],
@@ -135,14 +145,6 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "PLA Basic", "#FF6A13", "Basic Orange"],
   ["bambu", "PLA Basic", "#FF9016", "Basic Pumpkin Orange"],
   ["bambu", "PLA Basic", "#FFFFFF", "Basic Jade White"],
-  ["bambu", "PLA Basic Gradient", "#319EC5", "Ocean to Meadow"],
-  ["bambu", "PLA Basic Gradient", "#35E97E", "Mint Lime"],
-  ["bambu", "PLA Basic Gradient", "#8F9FDB", "Blueberry Bubblegum"],
-  ["bambu", "PLA Basic Gradient", "#AFD8D6", "Arctic Whisper"],
-  ["bambu", "PLA Basic Gradient", "#C1E8F9", "Cotton Candy Cloud"],
-  ["bambu", "PLA Basic Gradient", "#F2804C", "Dusk Glare"],
-  ["bambu", "PLA Basic Gradient", "#F68562", "Solar Breeze"],
-  ["bambu", "PLA Basic Gradient", "#FF7163", "Pink Citrus"],
   ["bambu", "PLA Galaxy", "#3B665E", "Galaxy Green"],
   ["bambu", "PLA Galaxy", "#424379", "Galaxy Nebulae"],
   ["bambu", "PLA Galaxy", "#594177", "Galaxy Purple"],
@@ -189,16 +191,6 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "PLA Pure", "#F7CED7", "Pure Milky Pink"],
   ["bambu", "PLA Pure", "#FFB673", "Pure Apricot"],
   ["bambu", "PLA Pure", "#FFFFFF", "Pure White"],
-  ["bambu", "PLA Silk Multi-Color", "#2A77A5", "Phantom Blue"],
-  ["bambu", "PLA Silk Multi-Color", "#3D184C", "Aurora Purple"],
-  ["bambu", "PLA Silk Multi-Color", "#526255", "Mystic Magenta"],
-  ["bambu", "PLA Silk Multi-Color", "#5766B0", "Midnight Blaze"],
-  ["bambu", "PLA Silk Multi-Color", "#5DC9CE", "Blue Hawaii"],
-  ["bambu", "PLA Silk Multi-Color", "#721E1C", "Velvet Eclipse"],
-  ["bambu", "PLA Silk Multi-Color", "#8A87B4", "Dawn Radiance"],
-  ["bambu", "PLA Silk Multi-Color", "#C29FB5", "South Beach"],
-  ["bambu", "PLA Silk Multi-Color", "#C9A3DB", "Neon City"],
-  ["bambu", "PLA Silk Multi-Color", "#FF8286", "Gilded Rose"],
   ["bambu", "PLA Silk+", "#008BDA", "Silk+ Blue"],
   ["bambu", "PLA Silk+", "#018814", "Silk+ Candy Green"],
   ["bambu", "PLA Silk+", "#5F6367", "Silk+ Titan Gray"],
@@ -248,8 +240,8 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "PLA-CF", "#69398E", "PLA-CF Iris Purple"],
   ["bambu", "PLA-CF", "#6E88BC", "PLA-CF Jeans Blue"],
   ["bambu", "PLA-CF", "#951E23", "PLA-CF Burgundy Red"],
-  ["bambu", "PPA-CF", "#252324", "PPA-CF Black"],
-  ["bambu", "PPS-CF", "#252424", "PPS-CF Black"],
+  ["bambu", "PPA-CF", "#000000", "PPA-CF Black"],
+  ["bambu", "PPS-CF", "#000000", "PPS-CF Black"],
   ["bambu", "TPU 85A", "#000000", "TPU 85A Black"],
   ["bambu", "TPU 85A", "#C3E2D6", "TPU 85A Light Cyan"],
   ["bambu", "TPU 85A", "#CDEA80", "TPU 85A Lime Green"],
@@ -261,6 +253,7 @@ export const FILAMENT_COLOR_ROWS: ReadonlyArray<readonly ["bambu" | "polymaker" 
   ["bambu", "TPU 90A", "#9EA2A2", "TPU 90A Quicksilver"],
   ["bambu", "TPU 90A", "#D6ABFF", "TPU 90A Grape Jelly"],
   ["bambu", "TPU 90A", "#FFFFEE", "TPU 90A White"],
+  ["bambu", "TPU 90A", "#FFFFFF", "TPU 90A White"],
   ["bambu", "TPU 95A HF", "#0072CE", "TPU 95A HF Blue"],
   ["bambu", "TPU 95A HF", "#101820", "TPU 95A HF Black"],
   ["bambu", "TPU 95A HF", "#898D8D", "TPU 95A HF Gray"],

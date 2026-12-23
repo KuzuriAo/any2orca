@@ -83,6 +83,11 @@ describe("lookupFilamentColorName", () => {
     ["Bambu PLA Glow @BBL X1C", "#FF9D5B", "Glow Orange"],
     ["Bambu PLA Basic @BBL X1C", "#5B6579", "Basic Blue Gray"],
     ["Bambu TPU 90A @BBL X1C", "#7EB4E1", "TPU 90A Crystal Blue"],
+    // Bambu's published code, then the one Bambu Studio saves.
+    ["Bambu PETG HF @BBL X1C", "#EB3A3A", "PETG HF Red"],
+    ["Bambu PETG HF @BBL X1C", "#BC0900", "PETG HF Red"],
+    ["Bambu ASA-Aero @BBL X1C", "#F5F1DD", "ASA-Aero White"],
+    ["Bambu PAHT-CF @BBL X1C", "#000000", "PAHT-CF Black"],
     // Bambu Studio saves PC Transparent as see-through, so a solid white PC is White.
     ["Bambu PC @BBL X1C", "#FFFFFF", "PC White"],
   ])("names %s %s as %s, with its line", (preset, hex, name) => {
@@ -91,7 +96,7 @@ describe("lookupFilamentColorName", () => {
 
   it("has one plain name for each Bambu line and hex", () => {
     const rows = FILAMENT_COLOR_ROWS.filter(([vendor]) => vendor === "bambu");
-    expect(rows.length).toBeGreaterThan(250);
+    expect(rows.length).toBeGreaterThan(240);
     expect(rows.filter(([, line, hex, name]) => !/^#[0-9A-F]{6}$/.test(hex) || ![line, name].every((text) => /^[A-Za-z0-9][A-Za-z0-9 +-]*$/.test(text)))).toEqual([]);
     expect(new Set(rows.map(([, line, hex]) => `${line} ${hex}`)).size).toBe(rows.length);
   });
