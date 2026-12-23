@@ -35,13 +35,13 @@ their code. packages/core/NOTICE says the same for the published package.
 
 ## Filament color data
 
-Filament color names used for display (packages/core) were compiled from
-Bambu Lab's and Polymaker's own published documentation and product pages
-(filament names and hex color codes), not copied from any single vendor's
-software. "Bambu," "Polymaker," and "Panchroma" are trademarks of their
-respective owners, referenced here only to accurately name real,
-publicly-sold filament colors; any2orca is not affiliated with, endorsed by,
-or sponsored by any of them.
+Filament color names used for display (packages/core) were compiled from Bambu
+Lab's, Polymaker's and Snapmaker's own published documentation and product
+pages (filament names and hex color codes), not copied from any single
+vendor's software. "Bambu," "Polymaker," "Panchroma" and "Snapmaker" are
+trademarks of their respective owners, referenced here only to accurately name
+real, publicly-sold filament colors; any2orca is not affiliated with, endorsed
+by, or sponsored by any of them.
 
 ## Fonts (apps/web)
 

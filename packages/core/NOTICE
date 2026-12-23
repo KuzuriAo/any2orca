@@ -21,9 +21,10 @@ text, and none of Snapmaker Orca's code.
 
 ## Filament color data (src/archive/filamentColorNames.ts)
 
-Filament color names used for display were compiled from Bambu Lab's and
-Polymaker's own published documentation and product pages (filament names and
-hex color codes), not copied from any single vendor's software.
+Filament color names used for display were compiled from Bambu Lab's,
+Polymaker's and Snapmaker's own published documentation and product pages
+(filament names and hex color codes), not copied from any single vendor's
+software.
 
 ## Trademarks
 

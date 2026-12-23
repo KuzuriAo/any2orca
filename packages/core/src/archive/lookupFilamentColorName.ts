@@ -3,15 +3,15 @@ import { FILAMENT_COLOR_ROWS } from "./filamentColorNames.js";
 
 /** One (vendor, product line, hex) -> real product color name entry. */
 export interface FilamentColorEntry {
-  vendor: "bambu" | "polymaker";
-  /** The product line as the vendor names it, e.g. "PLA Matte" or "Panchroma™ Matte PLA". */
+  vendor: "bambu" | "polymaker" | "snapmaker";
+  /** The product line as the vendor names it, e.g. "PLA Matte", "Panchroma™ Matte PLA" or "Snapmaker PLA Matte". */
   type: string;
   hex: string;
   name: string;
 }
 
 /** The filament makers the color library covers today; a later any2orca release may add one. */
-export type FilamentColorVendor = "bambu" | "polymaker" | (string & {});
+export type FilamentColorVendor = "bambu" | "polymaker" | "snapmaker" | (string & {});
 /** The real product color name a slot's preset and hex match. */
 export interface FilamentColorMatch {
   vendor: FilamentColorVendor;

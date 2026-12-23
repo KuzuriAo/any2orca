@@ -96,6 +96,29 @@ describe("lookupFilamentColorName", () => {
     expect(new Set(rows.map(([, line, hex]) => `${line} ${hex}`)).size).toBe(rows.length);
   });
 
+  it.each([
+    ["Snapmaker PLA Matte @U1", "#FFFFFF", "Snapmaker Matte Ivory White"],
+    ["Snapmaker PLA SnapSpeed @U1 0.2 nozzle", "#080A0D", "Snapmaker SnapSpeed Black"],
+    ["Snapmaker PETG HF @U1", "#16171B", "Snapmaker PETG HF Black"],
+    ["Snapmaker PETG HF @U1", "#A3B2A4", "Snapmaker PETG HF Sage Green"],
+  ])("names %s %s as %s, with its brand", (preset, hex, name) => {
+    expect(lookupFilamentColorName(preset, hex)).toEqual({ vendor: "snapmaker", name });
+  });
+
+  it("keeps Bambu's and Snapmaker's lines of the same name apart", () => {
+    expect(lookupFilamentColorName("Bambu PLA Matte @BBL X1C", "#0078BF")?.name).toBe("Matte Marine Blue");
+    expect(lookupFilamentColorName("Snapmaker PLA Matte @U1", "#0078BF")?.name).toBe("Snapmaker Matte Marine Blue");
+    // Bambu's black, on a Snapmaker line that has another one.
+    expect(lookupFilamentColorName("Snapmaker PLA SnapSpeed @U1", "#000000")).toBeNull();
+  });
+
+  it("has one plain name for each Snapmaker line and hex, brand first", () => {
+    const rows = FILAMENT_COLOR_ROWS.filter(([vendor]) => vendor === "snapmaker");
+    expect(rows.length).toBeGreaterThan(150);
+    expect(rows.filter(([, line, hex, name]) => !/^#[0-9A-F]{6}$/.test(hex) || ![line, name].every((text) => /^Snapmaker [A-Za-z0-9 +-]+$/.test(text)))).toEqual([]);
+    expect(new Set(rows.map(([, line, hex]) => `${line} ${hex}`)).size).toBe(rows.length);
+  });
+
   it("matches a Polymaker color by product line and hex", () => {
     expect(lookupFilamentColorName("Panchroma™ Matte PLA", "#2F2E30")).toEqual({
       vendor: "polymaker",
