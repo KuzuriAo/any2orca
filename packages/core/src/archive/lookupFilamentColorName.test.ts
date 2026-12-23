@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
+import { FILAMENT_COLOR_ROWS } from "./filamentColorNames.js";
 import { lookupFilamentColorName, parseFilamentType } from "./lookupFilamentColorName.js";
 
 describe("parseFilamentType", () => {
@@ -70,6 +71,29 @@ describe("lookupFilamentColorName", () => {
 
   it("returns null for an empty filament_settings_id", () => {
     expect(lookupFilamentColorName("", "#000000")).toBeNull();
+  });
+
+  it.each([
+    ["Bambu ABS @BBL X1C", "#000000", "ABS Black"],
+    ["Bambu ABS-GF @BBL X1C", "#C6C6C6", "ABS-GF Gray"],
+    ["Bambu PETG Basic @BBL X1C", "#0086D6", "PETG Basic Navy Blue"],
+    ["Bambu PETG HF @BBL X1C", "#00AE42", "PETG HF Green"],
+    ["Bambu PETG Translucent @BBL X1C", "#748C45", "PETG Translucent Olive"],
+    ["Bambu PLA Silk+ @BBL X1C", "#018814", "Silk+ Candy Green"],
+    ["Bambu PLA Glow @BBL X1C", "#FF9D5B", "Glow Orange"],
+    ["Bambu PLA Basic @BBL X1C", "#5B6579", "Basic Blue Gray"],
+    ["Bambu TPU 90A @BBL X1C", "#7EB4E1", "TPU 90A Crystal Blue"],
+    // Bambu Studio saves PC Transparent as see-through, so a solid white PC is White.
+    ["Bambu PC @BBL X1C", "#FFFFFF", "PC White"],
+  ])("names %s %s as %s, with its line", (preset, hex, name) => {
+    expect(lookupFilamentColorName(preset, hex)).toEqual({ vendor: "bambu", name });
+  });
+
+  it("has one plain name for each Bambu line and hex", () => {
+    const rows = FILAMENT_COLOR_ROWS.filter(([vendor]) => vendor === "bambu");
+    expect(rows.length).toBeGreaterThan(250);
+    expect(rows.filter(([, line, hex, name]) => !/^#[0-9A-F]{6}$/.test(hex) || ![line, name].every((text) => /^[A-Za-z0-9][A-Za-z0-9 +-]*$/.test(text)))).toEqual([]);
+    expect(new Set(rows.map(([, line, hex]) => `${line} ${hex}`)).size).toBe(rows.length);
   });
 
   it("matches a Polymaker color by product line and hex", () => {
