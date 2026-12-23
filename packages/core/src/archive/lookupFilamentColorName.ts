@@ -3,7 +3,7 @@ import { FILAMENT_COLOR_ROWS } from "./filamentColorNames.js";
 import { POLYMAKER_COLORS, POLYMAKER_PRESETS } from "./polymakerColorNames.js";
 
 /** The filament makers the color library covers today; a later any2orca release may add one. */
-export type FilamentColorVendor = "bambu" | "polymaker" | "snapmaker" | (string & {});
+export type FilamentColorVendor = "snapmaker" | "polymaker" | "bambu" | (string & {});
 /** The real product color name a slot's preset and hex match. */
 export interface FilamentColorMatch {
   vendor: FilamentColorVendor;

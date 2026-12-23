@@ -38,14 +38,14 @@ their code. packages/core/NOTICE says the same for the published package.
 The filament color names used for display (packages/core) are the makers' own
 names for their colors. The hex codes come from:
 
+- Snapmaker: the hex codes in the color choices on its US store
+  (us.snapmaker.com).
+- Polymaker: the hex codes on its product pages (shop.polymaker.com).
 - Bambu Lab: the "Filament Hex Code Table" PDFs it publishes for each product
   line. The few colors that have no table, or that Bambu Studio saves with
   another code, have the code from a project saved in Bambu Studio.
-- Polymaker: the hex codes on its product pages (shop.polymaker.com).
-- Snapmaker: the hex codes in the color choices on its US store
-  (us.snapmaker.com).
 
-"Bambu," "Polymaker," "Panchroma" and "Snapmaker" are trademarks of their
+"Snapmaker," "Polymaker," "Panchroma" and "Bambu" are trademarks of their
 respective owners, referenced here only to accurately name real, publicly-sold
 filament colors; any2orca is not affiliated with, endorsed by, or sponsored by
 any of them.

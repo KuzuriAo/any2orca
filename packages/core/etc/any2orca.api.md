@@ -323,7 +323,7 @@ export interface FilamentColorMatch {
 }
 
 // @public
-export type FilamentColorVendor = "bambu" | "polymaker" | "snapmaker" | (string & {});
+export type FilamentColorVendor = "snapmaker" | "polymaker" | "bambu" | (string & {});
 
 // @public
 export type FilamentComplianceMode = "generic" | "snapmaker" | "polymaker";

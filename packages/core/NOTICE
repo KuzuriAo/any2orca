@@ -24,16 +24,16 @@ text, and none of Snapmaker Orca's code.
 The filament color names used for display are the makers' own names for their
 colors. The hex codes come from:
 
+- Snapmaker: the hex codes in the color choices on its US store
+  (us.snapmaker.com).
+- Polymaker: the hex codes on its product pages (shop.polymaker.com).
 - Bambu Lab: the "Filament Hex Code Table" PDFs it publishes for each product
   line. The few colors that have no table, or that Bambu Studio saves with
   another code, have the code from a project saved in Bambu Studio.
-- Polymaker: the hex codes on its product pages (shop.polymaker.com).
-- Snapmaker: the hex codes in the color choices on its US store
-  (us.snapmaker.com).
 
 ## Trademarks
 
-"Snapmaker," "OrcaSlicer," "Bambu," "Bambu Studio," "Polymaker," "Panchroma"
+"Snapmaker," "OrcaSlicer," "Polymaker," "Panchroma," "Bambu," "Bambu Studio"
 and other printer, slicer and filament names are the trademarks of their
 respective owners, used here only to name real products accurately. any2orca
 is an independent project and is not affiliated with, endorsed by, or
