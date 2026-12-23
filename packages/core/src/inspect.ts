@@ -130,6 +130,16 @@ function toStringArray(value: unknown): string[] {
   return value.map((v) => (typeof v === "string" ? plainText(v.slice(0, MAX_DISPLAY_STRING)) : typeof v === "number" ? String(v) : ""));
 }
 
+/**
+ * A filament's color codes: every one of a multicolor filament, or just its
+ * main one. The list counts only when it holds the main color, since a slicer
+ * that doesn't know the list can leave an old one behind.
+ */
+function allColors(main: string, list: string | undefined): string {
+  if (!list || !/^#[0-9a-f]{6}(?: #[0-9a-f]{6}){1,7}$/i.test(list)) return main;
+  return list.toUpperCase().split(" ").includes(main.toUpperCase()) ? list : main;
+}
+
 function guessMaterial(presetName: string): string {
   for (const material of ["PLA", "PETG", "TPU", "ABS"]) if (presetName.includes(material)) return material;
   return "Filament";
@@ -180,11 +190,12 @@ export function inspectProject(
   const types = toStringArray(projectSettings.filament_type);
   const names = toStringArray(projectSettings.filament_settings_id);
   const vendors = toStringArray(projectSettings.filament_vendor);
+  const multiColors = toStringArray(projectSettings.filament_multi_colour);
   const filaments = colors.map((color, i): FilamentSlotInfo => {
     const presetName = names[i] ?? "";
     const vendor = (vendors[i] ?? "").trim().slice(0, 80);
     const hex = color.startsWith("#") ? color : `#${color}`;
-    const colorName = lookupFilamentColorName(presetName, hex);
+    const colorName = lookupFilamentColorName(presetName, allColors(hex, multiColors[i]));
     return {
       slot: i + 1,
       color: hex,

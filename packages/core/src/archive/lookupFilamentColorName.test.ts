@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import { FILAMENT_COLOR_ROWS } from "./filamentColorNames.js";
+import { inspectProject } from "../inspect.js";
 import { lookupFilamentColorName, parseFilamentType } from "./lookupFilamentColorName.js";
+import { POLYMAKER_COLORS, POLYMAKER_PRESETS } from "./polymakerColorNames.js";
 
 describe("parseFilamentType", () => {
   it("strips the 'Bambu ' prefix and everything from ' @' onward", () => {
@@ -97,7 +99,7 @@ describe("lookupFilamentColorName", () => {
   it("has one plain name for each Bambu line and hex", () => {
     const rows = FILAMENT_COLOR_ROWS.filter(([vendor]) => vendor === "bambu");
     expect(rows.length).toBeGreaterThan(240);
-    expect(rows.filter(([, line, hex, name]) => !/^#[0-9A-F]{6}$/.test(hex) || ![line, name].every((text) => /^[A-Za-z0-9][A-Za-z0-9 +-]*$/.test(text)))).toEqual([]);
+    expect(rows.filter(([, line, hex, name]) => !/^#[0-9A-F]{6}( #[0-9A-F]{6}){0,7}$/.test(hex) || ![line, name].every((text) => /^[A-Za-z0-9][A-Za-z0-9 +-]*$/.test(text)))).toEqual([]);
     expect(new Set(rows.map(([, line, hex]) => `${line} ${hex}`)).size).toBe(rows.length);
   });
 
@@ -124,10 +126,50 @@ describe("lookupFilamentColorName", () => {
     expect(new Set(rows.map(([, line, hex]) => `${line} ${hex}`)).size).toBe(rows.length);
   });
 
-  it("matches a Polymaker color by product line and hex", () => {
-    expect(lookupFilamentColorName("Panchroma™ Matte PLA", "#2F2E30")).toEqual({
-      vendor: "polymaker",
-      name: "Matte Charcoal Black",
-    });
+  it.each([
+    // The code Polymaker's page shows, then the older one in its photo descriptions.
+    ["PolyLite PLA @BBL X1C", "#013178", "PolyLite Blue"],
+    ["PolyLite PLA @BBL X1C", "#003776", "PolyLite Blue"],
+    // One filament under its former and its present name.
+    ["PolyTerra PLA @BBL X1C", "#60AD70", "PolyTerra Forest Green"],
+    ["Panchroma PLA Matte @U1", "#60AD70", "Panchroma Matte Forest Green"],
+    ["Panchroma™ Matte PLA", "#60AD70", "Panchroma Matte Forest Green"],
+    ["Polymaker PETG @U1", "#C23320", "Polymaker PETG Red"],
+    ["PolyLite PLA Pro @U1", "#161619", "PolyLite PLA Pro Black"],
+    ["Panchroma PLA UV Shift @U1", "#F1DBBF", "Panchroma UV Shift Natural/Orange"],
+  ])("names %s %s as %s", (preset, hex, name) => {
+    expect(lookupFilamentColorName(preset, hex)).toEqual({ vendor: "polymaker", name });
+  });
+
+  it("has plain names and codes for Polymaker, each code once per line, and a line for each preset", () => {
+    const lines = new Set(POLYMAKER_COLORS.map(([line]) => line));
+    expect(POLYMAKER_COLORS.length).toBeGreaterThan(450);
+    expect(POLYMAKER_COLORS.filter(([line, color, codes]) => ![line, color].every((text) => /^[A-Za-z0-9][A-Za-z0-9 ()/-]*$/.test(text)) || !/^#[0-9A-F]{6}( #[0-9A-F]{6})*$/.test(codes))).toEqual([]);
+    const codes = POLYMAKER_COLORS.flatMap(([line, , all]) => all.split(" ").map((code) => `${line} ${code}`));
+    expect(new Set(codes).size).toBe(codes.length);
+    expect(POLYMAKER_PRESETS.filter(([, line]) => !lines.has(line))).toEqual([]);
+    expect(new Set(POLYMAKER_PRESETS.map(([preset]) => preset)).size).toBe(POLYMAKER_PRESETS.length);
+  });
+
+  it.each([
+    ["Bambu PLA Silk @BBL X1C", "#FF9425 #C16784", "Silk Gilded Rose"],
+    ["Bambu PLA Silk @BBL X1C", "#EC984C #6CD4BC #A66EB9 #D87694", "Silk Dawn Radiance"],
+    ["Bambu PLA Basic @BBL X1C", "#307FE2 #54FF9B", "Basic Ocean to Meadow"],
+    ["Bambu TPU 90A @BBL X1C", "#40B6E4 #FFFFFF", "TPU 90A Frozen"],
+  ])("names %s with the colors %s as %s, in either order", (preset, codes, name) => {
+    expect(lookupFilamentColorName(preset, codes)).toEqual({ vendor: "bambu", name });
+    expect(lookupFilamentColorName(preset, codes.split(" ").reverse().join(" "))).toEqual({ vendor: "bambu", name });
+  });
+
+  it("names a project's multicolor filament by all its colors, never by the first alone", () => {
+    const nameOf = (preset: string, main: string, all: unknown) =>
+      inspectProject({ filament_colour: [main], filament_settings_id: [preset], filament_multi_colour: all }, [], [], 0).filaments[0].colorName?.name;
+    expect(nameOf("Bambu PLA Basic @BBL X1C", "#307FE2", ["#307FE2 #54FF9B"])).toBe("Basic Ocean to Meadow");
+    expect(nameOf("Bambu PLA Basic @BBL X1C", "#307FE2", undefined)).toBeUndefined();
+    // Jade White and another color aren't Jade White.
+    expect(nameOf("Bambu PLA Basic @BBL X1C", "#FFFFFF", ["#FFFFFF #123456"])).toBeUndefined();
+    // A list without the filament's color is left over from another one.
+    expect(nameOf("Bambu PLA Basic @BBL X1C", "#FFFFFF", ["#307FE2 #54FF9B"])).toBe("Basic Jade White");
+    for (const odd of ["#307FE2 #54FF9B", [7], [["#FFFFFF"]], ["#FFFFFF ".repeat(5000)], ["#FFFFFF <b>"], [null], {}]) expect(nameOf("Bambu PLA Basic @BBL X1C", "#FFFFFF", odd)).toBe("Basic Jade White");
   });
 });
