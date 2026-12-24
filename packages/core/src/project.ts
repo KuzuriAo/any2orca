@@ -116,7 +116,8 @@ export interface ConvertOptions {
    * Default none: the file is for standard hotends, whatever the creator
    * printed with, and a speed they set for a high-flow nozzle is used only
    * where it's slower than Snapmaker's stock one. A note says when that
-   * leaves out faster ones.
+   * leaves out faster ones. From a project that prints with both kinds of
+   * nozzle, each toolhead gets the speeds set for its own kind.
    * Ignored, with a warning, where the nozzle has no high-flow option.
    */
   highFlowHotends?: boolean | readonly boolean[];

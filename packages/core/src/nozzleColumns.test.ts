@@ -205,9 +205,9 @@ describe("speeds a creator changed, by the nozzle they printed with and the U1's
     expect(standard.settings.outer_wall_speed).toEqual(["50", "50"]);
     expect(standard.settings.overhang_4_4_speed).toEqual(["50", "50"]);
 
-    const both = await converted(onRack("0 1 0 1", { outer_wall_speed: ["120", "80"], overhang_4_4_speed: ["40", "60"] }), LIBER);
-    expect(both.settings.outer_wall_speed).toEqual(["80", "80"]);
-    expect(both.settings.overhang_4_4_speed).toEqual(["40", "60"]);
+    const both = await converted(onRack("0 1 0 1", { outer_wall_speed: ["120", "80"], overhang_4_4_speed: ["40", "8"] }), LIBER);
+    expect(both.settings.outer_wall_speed).toEqual(["120", "80"]);
+    expect(both.settings.overhang_4_4_speed).toEqual(["40", "8"]);
   });
 
   it("reads one object's speed from an H3C's rack by the same rule", async () => {
@@ -252,7 +252,7 @@ describe("speeds a creator changed, by the nozzle they printed with and the U1's
     expect(((await converted(printedWith("Standard", { outer_wall_speed: ["300", "350"] }), STANDARD_PROFILE)).settings.outer_wall_speed as string[])[0]).toBe("300");
   });
 
-  it("uses the lower of the two nozzles' own values when one is standard and one high flow", async () => {
+  it("gives each hotend type its own nozzle's values when one is standard and one high flow", async () => {
     const input = edited("bambu-studio-2.9.1.70-h2c.3mf", (settings) => {
       settings.nozzle_volume_type = ["Standard", "High Flow"];
       settings.outer_wall_speed = ["120", "350", "350", "30", "80"]; // Standard, High Flow, E3D; Standard, High Flow
@@ -260,8 +260,12 @@ describe("speeds a creator changed, by the nozzle they printed with and the U1's
       mark(settings, ["outer_wall_speed", "overhang_4_4_speed"]);
     });
     const { settings } = await converted(input, LIBER);
-    expect(settings.outer_wall_speed).toEqual(["80", "80"]);
+    expect(settings.outer_wall_speed).toEqual(["120", "80"]);
     expect(settings.overhang_4_4_speed).toEqual(["40", "60"]);
+    // The faster of the two stays off standard toolheads, and is still offered.
+    const standard = await converted(input, STANDARD_PROFILE);
+    expect((standard.settings.overhang_4_4_speed as string[])[0]).toBe("40");
+    expect(notes(standard.report)).toContain(`${NOTE} to use the speeds the creator set for a high-flow nozzle: 75% overhang (60).`);
   });
 
   it("writes both values on a profile with no high-flow speeds of its own, so a Liber toolhead gets the creator's", async () => {

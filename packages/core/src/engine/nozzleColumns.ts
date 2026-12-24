@@ -128,14 +128,17 @@ export interface CreatorValues {
  * is slow here too, and a speed only that nozzle can melt for stays off a
  * standard one (`tooFast`). Any other setting is the creator's value.
  *
- * With both kinds of nozzle installed, the standard column is one the
- * creator printed with as well, so it carries as from any standard nozzle.
+ * With both kinds of nozzle in use, the standard value is one the creator
+ * printed with too, so it carries as from any standard nozzle. The other
+ * value may be the source printer's own default: a project says which
+ * settings were changed, not for which nozzle type.
  */
 export function standardToolheadValue(key: string, { stock, standard, highFlow, installed, outerWallSpeed }: CreatorValues): { value: unknown; tooFast: boolean } {
   const printedBoth = installed === null && standard !== null;
   if (!isSpeed(key)) return { value: printedBoth ? standard : (highFlow ?? standard), tooFast: false };
   const speed = (value: unknown) => speedOf(key, value, outerWallSpeed);
   const tooFast = speed(highFlow) > speed(stock);
-  const choices = [...(printedBoth ? [standard] : [stock, standard]), ...(tooFast ? [] : [highFlow])].filter((value) => !Number.isNaN(speed(value)));
+  if (printedBoth && !Number.isNaN(speed(standard))) return { value: standard, tooFast };
+  const choices = [stock, standard, ...(tooFast ? [] : [highFlow])].filter((value) => !Number.isNaN(speed(value)));
   return { value: choices.length > 0 ? choices.reduce((a, b) => (speed(b) < speed(a) ? b : a)) : stock, tooFast };
 }

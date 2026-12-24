@@ -108,6 +108,8 @@ With `--high-flow`, or `--high-flow-toolheads` for only some toolheads, the file
 
 Without either option the file is for standard hotends, whatever the creator printed with. A speed they set for a high-flow nozzle is then used only where it's slower than Snapmaker's stock speed.
 
+Some projects print with both kinds of nozzle, such as one filament on a standard nozzle and another on a high-flow one. Standard toolheads then get the speeds set for the standard nozzle, and high-flow toolheads the ones set for the high-flow nozzle.
+
 ### Nozzle size
 
 The file is converted for one nozzle size on all four toolheads, as Snapmaker Orca allows. The profile, its layer heights and the filament values are the U1's for that size, and the file records it. The U1's firmware refuses a file whose nozzle size isn't the one installed.

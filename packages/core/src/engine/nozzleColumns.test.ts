@@ -30,6 +30,14 @@ describe("standardToolheadValue", () => {
     expect(value("small_perimeter_threshold", { stock: "0", standard: "5", highFlow: "8", installed: null }).value).toBe("5");
   });
 
+  it("is the standard nozzle's own value when the creator printed with both", () => {
+    const both = { stock: "10", installed: null };
+    expect(value("overhang_4_4_speed", { ...both, standard: "50", highFlow: "10" })).toEqual({ value: "50", tooFast: false });
+    expect(value("overhang_4_4_speed", { ...both, standard: "50", highFlow: "60" })).toEqual({ value: "50", tooFast: true });
+    expect(value("overhang_4_4_speed", { ...both, standard: "nil", highFlow: "8" })).toEqual({ value: "8", tooFast: false });
+    expect(value("overhang_4_4_speed", { ...both, highFlow: "8" })).toEqual({ value: "8", tooFast: false });
+  });
+
   it("never picks a value that isn't a speed", () => {
     for (const bad of ["nil", "", "-5", "fast", null, undefined, {}, ["50"], true]) expect(value("outer_wall_speed", { standard: bad, highFlow: bad })).toEqual({ value: "200", tooFast: false });
   });
