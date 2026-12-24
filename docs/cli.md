@@ -11,7 +11,10 @@ npm install -g any2orca             # or install it once
 
 ## `any2orca convert <files...> [options]`
 
-Converts one or more `.3mf` files. A `.zip` bundling several `.3mf` files (a "download all variants" archive) is expanded into a batch automatically; each entry inside it converts as its own file. Inputs are converted one at a time, never in parallel. `*` and `?` in a file name (`convert "models/*.3mf"`) are expanded by the command itself, so they work in Command Prompt and PowerShell too: file name only, not folder names or subfolders, files only, at most 5,000 matches, and a pattern that matches nothing is an error.
+Converts one or more `.3mf` files, one at a time, never in parallel.
+
+- **Zip files.** A `.zip` bundling several `.3mf` files (a "download all variants" archive) is expanded into a batch automatically. Each entry inside it converts as its own file.
+- **Wildcards.** `*` and `?` in a file name (`convert "models/*.3mf"`) are expanded by the command itself, so they work in Command Prompt and PowerShell too. They match files by file name only, not folder names or subfolders, up to 5,000 matches. A pattern that matches nothing is an error.
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -22,13 +25,13 @@ Converts one or more `.3mf` files. A `.zip` bundling several `.3mf` files (a "do
 | `--keep <setting,...>` | unset | A `--preset` file: keep only these settings above stock; the rest use stock. |
 | `--use-stock <setting,...>` | unset | Use Snapmaker's stock value for these print speeds instead of the creator's faster ones, e.g. `outer_wall_speed`. |
 | `--keep-higher <setting,...>` | unset | Keep the creator's value for these settings even when it's higher than stock: accelerations, travel speed, or `filament_max_volumetric_speed` (not capped at 22/40). The U1's machine limits still apply. `--explain` shows the flag next to each value it applies to. |
-| `--filament-compliance <mode>` | unset | `snapmaker`, `polymaker` or `generic`: set each filament to a preset Snapmaker Orca ships for the nozzle size converted to, by product line (plain PLA becomes Snapmaker PLA SnapSpeed, Matte stays Matte), with that preset's own settings, for marketplace uploads such as Snapmaker Space; colors and order stay. Where Snapmaker has no preset for a line, Generic is used; where neither has one, the filament stays as the creator had it. Under `snapmaker`, a Polymaker filament (by the maker the project names for it, or a name such as PolyTerra, PolyLite or Panchroma) gets the Polymaker preset Snapmaker Orca ships for its kind of PLA: General, Silk or Tough PLA Family, which exist for the 0.4 mm nozzle only; any other Polymaker filament follows the same order as the rest. `polymaker` reads every filament that way, whoever made it: each PLA gets Polymaker's preset for its kind (silk PLA Silk PLA Family; PolyMax, PLA Pro and tough PLA Tough PLA Family; any other PLA General PLA Family), and a filament none of them fits (PETG, ABS, filled or wood PLA, and every filament on the 0.2, 0.6 and 0.8 mm nozzles) gets what `snapmaker` gives it, with a note naming them. Snapmaker Space's written review rules name Snapmaker, Generic and Polymaker as the filament brands it accepts, and with any of the options on, the notes also say when a plate has more than four colors, which those rules list as a reason to turn a file down unless the print pauses at filament changes (a plate that already pauses at every change isn't named). The notes say which filaments changed and what they replaced. Unset keeps the creator's filaments, names and settings, with one exception: a filament the creator's printer took at another diameter (Bambu's H3C has a 2.85 mm TPU tool) is always set to Snapmaker's preset for its material (Generic's under `generic`) with that preset's settings, because its values were tuned for that filament and the U1 takes 1.75 mm; the first note says so and asks you to load 1.75 mm filament. And a filament tuned for another nozzle size than the file is for (the creator printed with 0.6 mm nozzles, you have 0.4) keeps its name, color, temperatures and other filament facts, but takes the U1 preset's calibration for its material at your size: flow ratio, max volumetric speed, pressure advance, retraction and cooling were set for the creator's nozzle. The first note names the filaments; the color is unchanged, so a preset of your own can be chosen in Snapmaker Orca. |
-| `--print-settings changed\|file` | `changed` | Which of the file's print settings to take. `changed`: only those the file marks as changed from its printer's own preset; the rest use the U1 profile's tuned values. `file`: on a project saved again in a second slicer that left the creator's choices unmarked, also those choices (walls, shells, infill, seams, supports, ironing, fuzzy skin and the like). OrcaSlicer, opening a Bambu Studio project, can name its presets after that file and mark only what is changed after that; any2orca recognizes the file by that and by OrcaSlicer's version line. On any other file, `file` changes nothing (what the file doesn't mark is its printer's own preset), and a note says so. Speeds and accelerations keep their own rules either way, line widths are kept only for the same nozzle size, and the U1's machine limits still apply. A note says what was kept; with `changed`, such a project gets a note naming the values that were replaced. See the [print-settings example](../examples/print-settings). |
-| `--high-flow` | off | All four toolheads have the Snapmaker Liber High Flow Hotend. The file records it, so Snapmaker Orca matches your printer: a filament printing on a high-flow toolhead uses its high-flow filament values (temperature, max volumetric speed, pressure advance and the rest), and Snapmaker's high-flow speeds apply on the profiles that have them (0.20mm Standard on the 0.4 nozzle today). A speed the creator changed is theirs here too: the one they set for a high-flow nozzle, or their standard one if they printed with that. Without this option the file is for standard hotends, whatever the creator printed with, and a speed they set for a high-flow nozzle is used only where it's slower than Snapmaker's stock speed. Filament N prints on toolhead N; filaments 5 and up are swapped onto a toolhead when printing, so with only some toolheads high flow they stay standard, with a note. Ignored, with a note, on a nozzle size with no high-flow option. |
+| `--filament-compliance <mode>` | unset | `snapmaker`, `polymaker` or `generic`: set each filament to a preset Snapmaker Orca ships, with that preset's own settings, for marketplace uploads such as Snapmaker Space. Colors and order stay. See [Filament presets](#filament-presets). |
+| `--print-settings changed\|file` | `changed` | Which of the file's print settings to take: only those it marks as changed, or, on a project saved again in a second slicer, also the creator's unmarked choices. See [Which print settings are taken](#which-print-settings-are-taken). |
+| `--high-flow` | off | All four toolheads have the Snapmaker Liber High Flow Hotend. Ignored, with a note, on a nozzle size with no high-flow option. See [High-flow hotends](#high-flow-hotends). |
 | `--high-flow-toolheads <list>` | unset | Only these toolheads have the Liber High Flow Hotend, numbered 1 to 4, e.g. `1` or `1,3`. Otherwise the same as `--high-flow`; use one or the other. |
 | `--hardened-nozzle` | off | Your U1 has hardened steel nozzles instead of the stock stainless steel 0.4. The file records it, so Snapmaker Orca warns about abrasive filaments (carbon or glass fiber) correctly. Only changes 0.4 nozzle conversions: Snapmaker makes the other sizes only in hardened steel. |
-| `--nozzle <size\|match>` | the saved size, else `0.4` | The nozzle size your U1 has, which the file is converted for: `0.2`, `0.4`, `0.6` or `0.8`, one size for all four toolheads, as Snapmaker Orca allows. The profile, its layer heights and the filament values are the U1's for that size; the file records it. A creator's project made for another size is converted anyway, with a note (the U1's firmware refuses a file whose nozzle size isn't the one installed). A project that mixes sizes (Bambu Studio's multi-diameter mode) gets a note naming the filaments that were on other sizes. `match` converts each file for the size its creator used, as any2orca did before 0.12. Save your size once with [`any2orca nozzle`](#any2orca-nozzle). Refused together with a `--profile` or preset of another size. |
-| `--layer-height <mm>` | the creator's layers | One layer height for the whole project, one of the heights the U1's profiles for your nozzle have (`any2orca profiles --nozzle 0.6` lists them: 0.18, 0.24 and 0.3 mm for the 0.6 mm nozzle). It replaces the creator's variable layer heights and the layer heights set for ranges of an object's height or on objects, which Snapmaker Orca otherwise slices as they are, even outside the range Snapmaker's profiles use for your nozzle (0.04 to 0.14 mm for the 0.2 mm nozzle, 0.08 to 0.32 for 0.4, 0.12 to 0.42 for 0.6, 0.16 to 0.56 for 0.8). A note says what it replaced, and the file's version note records the height. Without it the creator's layers stay, and a note says where they fall outside the range Snapmaker's profiles use for your nozzle; layers this thin can be deliberate, as in filament paintings, which print at 0.04 mm on the 0.4 mm nozzle. Refused together with `--profile` or a preset, which name their own layer height. |
+| `--nozzle <size\|match>` | the saved size, else `0.4` | The nozzle size your U1 has, which the file is converted for: `0.2`, `0.4`, `0.6` or `0.8`, or `match` for the size its creator used. Refused together with a `--profile` or preset of another size. See [Nozzle size](#nozzle-size). |
+| `--layer-height <mm>` | the creator's layers | One layer height for the whole project. Refused together with `--profile` or a preset, which name their own layer height. See [Layer height](#layer-height). |
 | `--explain` | off | After each file, print what the conversion changed, grouped by why. See [What changed](what-changed.md). |
 | `--explain-json` | off | Also write that record, with every settings difference, as `<output>.what-changed.json` next to each output. |
 | `--max-unpacked <size>` | `2GB` | The most a project may unpack to, e.g. `4GB` or `3000MB`, up to `16GB`. For a very large project; converting needs about twice that much memory. A project over the limit is refused with the reason, and one over 1 GB converts with a warning. |
@@ -46,6 +49,89 @@ Converts one or more `.3mf` files. A `.zip` bundling several `.3mf` files (a "do
 | `--profiles-dir <dir>` | the bundled catalog | Use a profile catalog folder instead. |
 | `--dry-run-telemetry` | off | Print the usage-stats event for each file instead of sending it. |
 | `--stats-endpoint <url>` | `$ANY2ORCA_STATS_ENDPOINT` | Send opted-in stats to your own collector. Must be `https://`, or `http://localhost` for testing one. `ANY2ORCA_STATS_ENDPOINT` is only read when stats are on, so a bad value can't stop a conversion while stats are off. |
+
+### Filament presets
+
+`--filament-compliance` sets each filament to a preset Snapmaker Orca ships for the nozzle size converted to, with that preset's own settings. The notes say which filaments changed and what they replaced.
+
+| Mode | What each filament gets |
+|---|---|
+| `snapmaker` | Snapmaker's preset for its product line: plain PLA becomes Snapmaker PLA SnapSpeed, Matte stays Matte. Where Snapmaker has no preset for a line, Generic is used. A Polymaker PLA gets one of Polymaker's presets |
+| `polymaker` | One of Polymaker's presets for every PLA, whoever made it. The rest get what `snapmaker` gives them, with a note naming them |
+| `generic` | The Generic preset for its product line |
+| unset | Nothing changes: the creator's filaments, names and settings stay, apart from the [two cases below](#filaments-that-change-in-every-mode) |
+
+Where no preset fits a filament, it stays as the creator had it.
+
+#### Polymaker's presets
+
+Snapmaker Orca ships three, for the 0.4 mm nozzle only:
+
+| Preset | The PLA it's for |
+|---|---|
+| Silk PLA Family | Silk PLA |
+| Tough PLA Family | PolyMax, PLA Pro and tough PLA |
+| General PLA Family | Any other PLA |
+
+- **Under `snapmaker`,** a filament counts as Polymaker's by the maker the project names for it, or by a name such as PolyTerra, PolyLite or Panchroma. A Polymaker filament that none of the three fits follows the same order as the rest.
+- **Under `polymaker`,** none of the three fits PETG, ABS, filled or wood PLA, or any filament on the 0.2, 0.6 and 0.8 mm nozzles.
+
+#### Snapmaker Space
+
+Snapmaker Space's written review rules name Snapmaker, Generic and Polymaker as the filament brands it accepts. They also list more than four colors on a plate as a reason to turn a file down, unless the print pauses at filament changes. With any of the modes on, the notes say when a plate has more than four colors. A plate that already pauses at every change isn't named.
+
+#### Filaments that change in every mode
+
+Two kinds of filament get values from a U1 preset even when the option is unset. The first note names them.
+
+- **Another diameter.** A filament the creator's printer took at another diameter (Bambu's H3C has a 2.85 mm TPU tool) is set to Snapmaker's preset for its material, or Generic's under `generic`, with that preset's settings. Its values were tuned for that filament, and the U1 takes 1.75 mm, so the note asks you to load 1.75 mm filament.
+- **Another nozzle size.** A filament tuned for another nozzle size than the file is for (the creator printed with 0.6 mm nozzles, you have 0.4) takes the U1 preset's calibration for its material at your size: flow ratio, max volumetric speed, pressure advance, retraction and cooling. It keeps its name, color, temperatures and other filament facts, so a preset of your own can be chosen in Snapmaker Orca.
+
+### Which print settings are taken
+
+- **`--print-settings changed`** (the default) takes only the settings the file marks as changed from its printer's own preset. The rest use the U1 profile's tuned values.
+- **`--print-settings file`** is for a project saved again in a second slicer that left the creator's choices unmarked. It takes those choices too: walls, shells, infill, seams, supports, ironing, fuzzy skin and the like.
+
+OrcaSlicer, opening a Bambu Studio project, can name its presets after that file and mark only what is changed after that. any2orca recognizes the file by that and by OrcaSlicer's version line. With `changed`, such a project gets a note naming the values that were replaced; with `file`, a note says what was kept.
+
+On any other file, `file` changes nothing, since what the file doesn't mark is its printer's own preset, and a note says so.
+
+Either way, speeds and accelerations keep their own rules, line widths are kept only for the same nozzle size, and the U1's machine limits still apply. See the [print-settings example](../examples/print-settings).
+
+### High-flow hotends
+
+With `--high-flow`, or `--high-flow-toolheads` for only some toolheads, the file records which ones have the Liber High Flow Hotend, so Snapmaker Orca matches your printer:
+
+- **Filaments.** A filament printing on a high-flow toolhead uses its high-flow values: temperature, max volumetric speed, pressure advance and the rest.
+- **Speeds.** Snapmaker's high-flow speeds apply on the profiles that have them (0.20mm Standard on the 0.4 nozzle today). A speed the creator changed is theirs here too: the one they set for a high-flow nozzle, or their standard one if they printed with that.
+- **Which filament is on which toolhead.** Filament N prints on toolhead N. Filaments 5 and up are swapped onto a toolhead when printing, so with only some toolheads high flow they stay standard, with a note.
+
+Without either option the file is for standard hotends, whatever the creator printed with. A speed they set for a high-flow nozzle is then used only where it's slower than Snapmaker's stock speed.
+
+### Nozzle size
+
+The file is converted for one nozzle size on all four toolheads, as Snapmaker Orca allows. The profile, its layer heights and the filament values are the U1's for that size, and the file records it. The U1's firmware refuses a file whose nozzle size isn't the one installed.
+
+- **A project made for another size** is converted anyway, with a note.
+- **A project that mixes sizes** (Bambu Studio's multi-diameter mode) gets a note naming the filaments that were on other sizes.
+- **`--nozzle match`** converts each file for the size its creator used, as any2orca did before 0.12.
+
+Save your size once with [`any2orca nozzle`](#any2orca-nozzle).
+
+### Layer height
+
+The creator's layers stay unless you pass `--layer-height`. Snapmaker Orca slices them as they are, with no warning, even outside the range Snapmaker's profiles use for your nozzle, so a note says when some fall outside it:
+
+| Nozzle | The range Snapmaker's profiles use |
+|---|---|
+| 0.2 mm | 0.04 to 0.14 mm |
+| 0.4 mm | 0.08 to 0.32 mm |
+| 0.6 mm | 0.12 to 0.42 mm |
+| 0.8 mm | 0.16 to 0.56 mm |
+
+Layers thinner than that can be deliberate, as in filament paintings, which print at 0.04 mm on the 0.4 mm nozzle.
+
+`--layer-height <mm>` uses one layer height instead. It replaces the creator's variable layer heights and the layer heights set on objects or for ranges of an object's height. A note says what it replaced, and the file's version note records the height. The height has to be one the U1's profiles for your nozzle have: `any2orca profiles --nozzle 0.6` lists them (0.18, 0.24 and 0.3 mm for the 0.6 mm nozzle).
 
 ### Exit codes
 
@@ -82,17 +168,46 @@ A one-shot batch on a schedule, e.g. cron, with `--archive-dir` so nothing needs
 A script that converts a project, slices it with Snapmaker Orca's command line (`--slice`) and sends the result to a printer has nobody looking at the plate in between. Two things to build in:
 
 - **Convert for the release the script slices with** (`--snapmaker-orca-version`). The command line stops on a value from a newer release that the app only shows a notice for; see [Snapmaker Orca releases](snapmaker-orca-releases.md).
-- **Check the slicer's exit code, and expect the prime tower to be the reason now and then.** any2orca puts the prime tower of every plate at the release's own position, 15 mm and 220 mm from the plate's corner. It doesn't carry the position the creator chose, and it doesn't check the tower against the objects. Most plates are fine with that. When the tower does meet an object, the app shows a conflict after slicing and you drag the tower away. The command line ends the slice instead: Snapmaker Orca 2.4.1 logs `gcode path conflicts found between WipeTower and <object>`, writes no G-code for the plate, and exits with 155 on macOS (its own code -101, "G-code conflicts detected after slicing"). Only a plate that prints with two or more filaments has a tower.
+- **Check the slicer's exit code, and expect the prime tower to be the reason now and then.** any2orca puts the prime tower of every plate at the release's own position, 15 mm and 220 mm from the plate's corner. It doesn't carry the position the creator chose, and it doesn't check the tower against the objects. Most plates are fine with that, and only a plate that prints with two or more filaments has a tower.
+
+When the tower does meet an object:
+
+- **In the app,** you see a conflict after slicing and drag the tower away.
+- **On the command line,** the slice ends instead. Snapmaker Orca 2.4.1 logs `gcode path conflicts found between WipeTower and <object>`, writes no G-code for the plate, and exits with 155 on macOS (its own code -101, "G-code conflicts detected after slicing").
 
 So treat any exit code other than 0 from the slicer as "a person opens this file in Snapmaker Orca", and never queue a plate that has no G-code. For a tower conflict the fix in the app is to move the tower or the object and save the project.
 
 ## `any2orca diff <a.3mf> <b.3mf> [options]`
 
-Compares the settings of two projects, or of one project with Snapmaker's stock profile (`--against-stock [<profile id>]`) or with a preset as it converts (`--against-preset <name|file>`), grouped and named the way Snapmaker Orca shows them. Options: `--group print|filament|machine|other` (repeatable), `--all` (include settings that are the same), `--sort attention|setting|status` (default `attention`: values above the U1's limits, then above stock, first), `--json`, `--snapmaker-orca-version <x.y.z>` (compare with that release's stock profiles; default the newest), `--profiles-dir <dir>`. It reads project files of up to 512 MB. Exit codes: `0` no differences, `1` differences, `2` an error. What it's for and how it decides what's a difference: [Compare 3MF settings](compare-settings.md).
+Compares project settings, grouped and named the way Snapmaker Orca shows them. It takes two projects, or one project and something to compare it with. It reads project files of up to 512 MB.
+
+| Flag | Meaning |
+|---|---|
+| `--against-stock [<profile id>]` | Compare one project with Snapmaker's stock profile. |
+| `--against-preset <name\|file>` | Compare one project with a preset as it converts. |
+| `--group print\|filament\|machine\|other` | Only this group. Repeatable. |
+| `--all` | Include settings that are the same. |
+| `--sort attention\|setting\|status` | The order. The default, `attention`, puts values above the U1's limits first, then those above stock. |
+| `--json` | Print the full result as JSON. |
+| `--snapmaker-orca-version <x.y.z>` | Compare with that release's stock profiles. Default: the newest. |
+| `--profiles-dir <dir>` | Use a profile catalog folder instead of the bundled one. |
+
+Exit codes: `0` no differences, `1` differences, `2` an error.
+
+What it's for and how it decides what's a difference: [Compare 3MF settings](compare-settings.md).
 
 ## `any2orca inspect <file.3mf> [options]`
 
-Shows what a project holds, read the way `convert` reads it, without converting or writing anything: the printer and slicer version it was saved for, its process preset, nozzle size and layer height, every filament (slot, color, material, preset name, and the product color name where the preset and color match a known filament), and each plate's objects and the filaments it uses, with how each is used (its objects, parts, paint, a filament set for a range of heights, supports, a tool change at a layer) and the heights it is used between. The U1 prints with four filaments at a time, so a plate's line also says how many it needs at the same height when that is fewer than it uses. That number is an estimate from the model, not a slice. Where the plate's layers can be worked out from the file, each filament also gets the layers it prints on, numbered from 1 as Snapmaker Orca's layer slider numbers them, and the plate's pauses are listed with their layers. A plate with more filaments than the U1 has toolheads, but no more at the same height, gets how it prints on them: the filaments to load at the start, which share a toolhead one after the other, and for each change the pause the project already has, or the layer to add one on. That layer is one without a color change or other custom G-code, since Snapmaker Orca's layer slider holds one mark per layer, and changes that can share a stop get the same one. A filament that comes back higher up can be unloaded and loaded again, and is then listed twice on its toolhead. When no plan works even with a pause on every free layer, it says that it found no way to print the plate, and not to add any pauses. It also lists the marks the slider doesn't show, because an earlier one in the file is on the same layer: any edit on the slider deletes them. It reads source projects and converted ones alike; `convert`'s notes say the same for the converted file, in words.
+Shows what a project holds, read the way `convert` reads it, without converting or writing anything. It reads source projects and converted ones alike; `convert`'s notes say the same for the converted file, in words.
+
+| Flag | Meaning |
+|---|---|
+| `--swap-sheet` | Print only the steps for each plate that changes filaments at pauses. See [Steps to copy or print](#steps-to-copy-or-print). |
+| `--color-list` | Print only the colors each plate prints in, by layer. See [Colors to share](#colors-to-share). |
+| `--json` | Print the whole reading as JSON. See [JSON output](#json-output). |
+| `--max-unpacked <size>` | As on `convert`. |
+
+Exit codes: `0` read, `2` a file that can't be read or a usage error.
 
 ```
 any2orca inspect model.3mf
@@ -111,7 +226,16 @@ model.3mf
       3: paint, 0 to 25.6 mm (layers 1 to 128)
 ```
 
-A plate that shares a toolhead, from a project with five filaments on one plate and a pause at 12 mm:
+It prints:
+
+- **The project:** the printer and slicer version it was saved for, its process preset, nozzle size and layer height.
+- **Every filament:** its slot, color, material and preset name, and the product color name where the preset and color match a known filament.
+- **Each plate:** its objects and the filaments it uses, how each is used (its objects, parts, paint, a filament set for a range of heights, supports, a tool change at a layer) and the heights it is used between.
+- **How many filaments a plate needs at the same height,** when that is fewer than it uses, since the U1 prints with four at a time. That number is an estimate from the model, not a slice.
+
+### Plates with more than four filaments
+
+A plate with more filaments than the U1 has toolheads, but no more at the same height, gets how it prints on them. This one is from a project with five filaments on one plate and a pause at 12 mm:
 
 ```
     Plate 2: 2 objects, filaments 1, 2, 3, 4, 5, 2 at the same height
@@ -119,12 +243,26 @@ A plate that shares a toolhead, from a project with five filaments on one plate 
       Layers: 0.2 mm
       Pause: layer 60 (12 mm)
       On the U1's 4 toolheads: load 1, 2, 3, 4 to start
-        filaments 4, then 5 share a toolhead: 4 to 5, a pause on a layer from 26 to 100: in place at layer 60 (12 mm)
+        filaments 4, then 5 share a toolhead: 4 to 5, a pause on a layer from 25 to 100: in place at layer 60 (12 mm)
 ```
 
-The layers are worked out the way Snapmaker Orca 2.4.1 builds them, variable layer heights and a layer height set for a range of heights included. They aren't numbered for a plate with a raft, supports with their own layer heights, Snapmaker's mixed-filament layer modes or precise Z height; its heights are given in mm instead. `Layers` is the thinnest and thickest layer the plate prints, the first layer aside, for comparing with the range Snapmaker's profiles use for your nozzle (0.04 to 0.14 mm for the 0.2 mm nozzle, 0.08 to 0.32 for 0.4, 0.12 to 0.42 for 0.6, 0.16 to 0.56 for 0.8); where a plate's layers can't be numbered it comes from the layer heights the file sets. Snapmaker Orca slices layers outside a nozzle's range as they are, with no warning, so `convert` has a note for them. A plate printed object by object gets no pauses and no plan: the slicer applies no pauses then. The layer numbers are worked out from the file, not from a slice, so check the sliced preview before printing.
+- **What to load, and what shares a toolhead.** It lists the filaments to load at the start, and those that share a toolhead one after the other. A filament that comes back higher up can be unloaded and loaded again, and is then listed twice on its toolhead.
+- **Where the pauses go.** For each change it gives the pause the project already has, or the layer to add one on. That layer is one without a color change or other custom G-code, since Snapmaker Orca's layer slider holds one mark per layer. Changes that can share a stop get the same layer.
+- **When no plan works,** even with a pause on every free layer, it says that it found no way to print the plate, and not to add any pauses.
+- **Marks the slider doesn't show.** It lists the ones hidden by an earlier mark on the same layer. Any edit on the slider deletes them.
+- **A plate printed object by object** gets no pauses and no plan: the slicer applies no pauses then.
 
-**Steps to copy or print.** `--swap-sheet` prints what to do for each plate that changes filaments at pauses, in order, with a box to tick before each step: what to set in Snapmaker Orca, what to load, what to set when you send the print, and what to take out and load at each pause. To keep it, send it to a file or a printer: `any2orca inspect model.3mf --swap-sheet > steps.txt`.
+### Layers
+
+Where a plate's layers can be worked out from the file, each filament gets the layers it prints on, numbered from 1 as Snapmaker Orca's layer slider numbers them, and the plate's pauses are listed with their layers.
+
+- **How they're worked out.** The way Snapmaker Orca 2.4.1 builds them, variable layer heights and a layer height set for a range of heights included. They come from the file, not from a slice, so check the sliced preview before printing.
+- **When they can't be numbered.** A plate with a raft, supports with their own layer heights, Snapmaker's mixed-filament layer modes or precise Z height gets its heights in mm instead.
+- **The `Layers` line** is the thinnest and thickest layer the plate prints, the first layer aside, to compare with [the range for your nozzle](#layer-height). Where a plate's layers can't be numbered, it comes from the layer heights the file sets.
+
+### Steps to copy or print
+
+`--swap-sheet` prints what to do for each plate that changes filaments at pauses, in order, with a box to tick before each step: what to set in Snapmaker Orca, what to load, what to set when you send the print, and what to take out and load at each pause. To keep it, send it to a file or a printer: `any2orca inspect model.3mf --swap-sheet > steps.txt`.
 
 ```
 Filament changes for plate 2
@@ -153,9 +291,13 @@ Pause 2: layer 7 (1.4 mm)
 [ ] Resume the print.
 ```
 
-A filament goes by its product color name where the preset and color match a known one, and otherwise by its preset and color. Every pause is listed, also one with nothing to change. Each pause has its layer and its height in mm. One of the two is left out where it can't be worked out: the layer, on a plate whose layers aren't numbered (above); the height, for a pause to add on a plate whose layer thickness changes 100 times or more, as variable layer heights can make it. A plate that has more than four filaments and no sheet gets a line that says why.
+- **Filament names.** A filament goes by its product color name where the preset and color match a known one, and otherwise by its preset and color.
+- **Pauses.** Every pause is listed, also one with nothing to change, with its layer and its height in mm. The layer is left out on a plate whose [layers aren't numbered](#layers). The height is left out for a pause to add on a plate whose layer thickness changes 100 times or more, as variable layer heights can make it.
+- **No sheet.** A plate that has more than four filaments and no sheet gets a line that says why.
 
-**Colors to share.** `--color-list` prints the colors each plate prints in, from the first layer up, to paste beside a model you share:
+### Colors to share
+
+`--color-list` prints the colors each plate prints in, from the first layer up, to paste beside a model you share:
 
 ```
 Layer 1: Basic Black
@@ -164,9 +306,22 @@ Layer 11 (1.04 mm): Pause
 Layer 12 (1.12 mm): Basic Black
 ```
 
-Each line has the layer a color starts on and the height that layer ends at, as a slicer's layer slider shows them, worked out from the file's own layers. A list made before a height range changed the thickness of the first layers has layer numbers that no longer fit the file, though its heights do; this one has both. A color that comes back is listed again, a change to the color already printing isn't, and of two changes on one layer the last one counts. The pauses are the ones the project has, also those the layer slider doesn't show. Filaments are named as above, without their numbers unless two would read the same. The list is for a plate where each layer is one color: one that colors its objects, parts, paint or supports differently gets a line that says so instead, as does one whose layers aren't numbered or that prints object by object.
+- **Layers and heights.** Each line has the layer a color starts on and the height that layer ends at, as a slicer's layer slider shows them, worked out from the file's own layers. A list made before a height range changed the thickness of the first layers has layer numbers that no longer fit the file, though its heights do; this one has both.
+- **What's listed.** A color that comes back is listed again, and a change to the color already printing isn't. Of two changes on one layer, the last one counts. The pauses are the ones the project has, also those the layer slider doesn't show.
+- **Filament names** are as on the steps, without their numbers unless two would read the same.
+- **No list.** The list is for a plate where each layer is one color. A plate that colors its objects, parts, paint or supports differently gets a line that says so instead, as does one whose layers aren't numbered or that prints object by object.
 
-Options: `--json` prints the whole reading as JSON (`"format": "any2orca-inspect"`, `"version": 1`, the file's name, and `inspection`, which is what the library's `inspect()` returns, every object with its plate and footprint included; with `toolheads` and `swapPlans`, the library's `planFilamentSwaps()` for each plate that needs one, when one does); `--swap-sheet` prints only the steps for each plate that changes filaments at pauses (above), and with `--json` adds them as `swapSheets`, the library's `swapSheet()`; `--color-list` prints only the colors by layer (above), and with `--json` adds them as `colorLists`, the library's `colorList()`: for each plate with a list, its `steps`, each a `color` (its `layer`, `height`, `filament` number, `name` and `color`) or a `pause` (its `layer` and `height`); `--max-unpacked <size>` as on `convert`. Exit codes: `0` read, `2` a file that can't be read or a usage error.
+### JSON output
+
+`--json` prints an object with:
+
+| Field | What it holds |
+|---|---|
+| `format`, `version`, `file` | `"any2orca-inspect"`, `1` and the file's name |
+| `inspection` | What the library's `inspect()` returns, every object with its plate and footprint included |
+| `toolheads`, `swapPlans` | The library's `planFilamentSwaps()` for each plate that needs a plan, when one does |
+| `swapSheets` | With `--swap-sheet`: the library's `swapSheet()` for each plate with steps |
+| `colorLists` | With `--color-list`: the library's `colorList()` for each plate with a list. Its `steps` are each a `color` (`layer`, `height`, `filament` number, `name` and `color`) or a `pause` (`layer` and `height`) |
 
 ## `any2orca presets`
 
@@ -179,7 +334,13 @@ any2orca presets export [<name>...] [--out <file>] [--force]
 any2orca presets import <file> [--above-stock keep|stock | --keep <settings>] [--force]
 ```
 
-Makes a preset from a project you tuned in Snapmaker Orca (only the print settings you changed from its U1 profile), keeps your presets, and shares them as `any2orca-presets.json` files. `add` and `import` list any speeds or accelerations above stock and need a choice for them: `--above-stock keep`, `--above-stock stock`, or `--keep <setting,...>` to keep only some. Saved presets are in `presets/` inside the [config folder](#config-file). `--snapmaker-orca-version <x.y.z>` checks a preset against that release's profiles (default: the newest). Exit codes: `0` done, `1` an error, or for `import`, any preset skipped. What a preset holds and leaves out: [Presets](presets.md).
+Makes a preset from a project you tuned in Snapmaker Orca (only the print settings you changed from its U1 profile), keeps your presets, and shares them as `any2orca-presets.json` files.
+
+- **Values above stock.** `add` and `import` list any speeds or accelerations above stock and need a choice for them: `--above-stock keep`, `--above-stock stock`, or `--keep <setting,...>` to keep only some.
+- **Where they're saved:** `presets/` inside the [config folder](#config-file).
+- **`--snapmaker-orca-version <x.y.z>`** checks a preset against that release's profiles (default: the newest).
+
+Exit codes: `0` done, `1` an error, or for `import`, any preset skipped. What a preset holds and leaves out: [Presets](presets.md).
 
 ## `any2orca profiles [options]`
 
