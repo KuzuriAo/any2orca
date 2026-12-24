@@ -86,9 +86,9 @@ describe("collapseNozzleVariants", () => {
     expect(collapseNozzleVariants(p2s)).toMatchObject({ settings: { outer_wall_speed: ["200", "80"] }, variantIndex: 1 });
   });
 
-  it("reads a mix of nozzle types on one extruder (the H3C's Hybrid) as standard", () => {
+  it("says neither value is the one when a nozzle printed with both types (a Hybrid one)", () => {
     const h3c = { nozzle_volume_type: ["Hybrid"], print_extruder_id: ["1", "1", "1"], print_extruder_variant: [STD, HF, TPU285], outer_wall_speed: ["50", "60", "60"] };
-    expect(collapseNozzleVariants(h3c).variantIndex).toBe(0);
+    expect(collapseNozzleVariants(h3c)).toMatchObject({ variantIndex: null, highFlowInstalled: true });
   });
 
   it("gives one value when no nozzle has a high-flow column", () => {

@@ -210,6 +210,26 @@ describe("the notes a problem report shows in full", () => {
     expect(text).not.toContain("secret_name_of_person");
   });
 
+  it("shows the notes of a project printed with a high-flow nozzle, however many speeds they name", async () => {
+    const speeds = { outer_wall_speed: "240", overhang_4_4_speed: "50", inner_wall_speed: "400", enable_overhang_speed: "0" };
+    for (const count of [1, 2, 3, 4]) {
+      const entries = unzipSync(readFixture("sources/bambu-studio-2.9.1.70.3mf"));
+      const settings = JSON.parse(strFromU8(entries["Metadata/project_settings.config"]!));
+      settings.nozzle_volume_type = ["High Flow"];
+      for (const [key, highFlow] of Object.entries(speeds).slice(0, count)) {
+        settings[key] = [settings[key][0], highFlow];
+        settings.different_settings_to_system[0] += `;${key}`;
+      }
+      entries["Metadata/project_settings.config"] = strToU8(JSON.stringify(settings));
+      for (const options of [{ profileId: "snapmaker-u1-0.4-standard" }, { profileId: "snapmaker-u1-0.4-0.20hq", highFlowHotends: true }]) {
+        const { report } = await openProject(zipSync(entries)).convert({ profiles: catalog, ...options });
+        const text = problemReport({ environment: "x", report, options, catalog });
+        const wanted = options.highFlowHotends ? "except those the creator set for a high-flow nozzle" : "choose its toolheads and convert again";
+        expect(text.split("\n").filter((line) => line.includes(wanted)), `${count} speeds`).toHaveLength(1);
+      }
+    }
+  });
+
   // Every committed project, converted four ways: each note is either shown, or one of the kinds listed here as
   // withheld on purpose. A note worded differently in a later change lands here as a failure, to be decided:
   // add its wording to PLAIN_NOTES when it can't quote the file, or to this list when it can.

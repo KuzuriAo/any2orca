@@ -78,7 +78,7 @@ A project that isn't set up for the U1 (a Bambu Studio project, say) can't make 
 
 ## Settings stored per hotend type
 
-Snapmaker Orca keeps many speeds twice, once for the standard hotend and once for the Liber High Flow Hotend. A preset stores your standard value. When converting with high-flow hotends, a setting your preset changed uses your value for both, as a creator's own change does; settings it didn't change keep Snapmaker's high-flow values.
+Snapmaker Orca keeps many speeds twice, once for the standard hotend and once for the Liber High Flow Hotend. A preset stores your standard value. When converting with high-flow hotends, a setting your preset changed uses your value for both, as a change by a creator who printed with a standard nozzle does; settings it didn't change keep Snapmaker's high-flow values.
 
 ## What a converted file records
 

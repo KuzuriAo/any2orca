@@ -120,6 +120,11 @@ const PIECES: Readonly<Record<string, string>> = {
     const item = String.raw`[a-z][a-z0-9 ()/'-]{1,80} \((?:-?\d{1,6}(?:\.\d{1,4})?%?|on|off|[A-Za-z0-9 ()./-]{1,40})\)`;
     return String.raw`${item}(?: and ${item})?`;
   })(),
+  // Up to three speeds a creator set for a high-flow nozzle, as highFlowSpeedsNote lists them ("75% overhang (50)").
+  speeds: (() => {
+    const item = String.raw`[a-z0-9][a-z0-9 ()/%'-]{1,80} \((?:\d{1,6}(?:\.\d{1,4})?%?|on|off)\)`;
+    return String.raw`${item}(?:, ${item})*(?:, and \d+ more| and ${item})?`;
+  })(),
   // A filament preset's changed settings, as filamentNotes words them: a setting it names, and two numbers with its unit.
   changes: (() => {
     const item = String.raw`(?:nozzle temperature|first-layer nozzle temperature|flow ratio|max volumetric speed|pressure advance|retraction length|bed temperature \((?:smooth|textured) PEI\)|max fan speed) -?[\d.]{1,12}(?: °C| mm³/s| mm|%)? → -?[\d.]{1,12}(?: °C| mm³/s| mm|%)?`;
@@ -169,6 +174,8 @@ export const PLAIN_NOTES: readonly string[] = [
   "Your file's {n} mm layer height is outside what the U1 supports for this nozzle size, so it was set to {n} mm, on the closest profile ({n} mm).",
   "High-flow hotends were requested, but Snapmaker has no high-flow option for this nozzle size (only 0.4 mm), so the project is set up for standard hotends.",
   "This profile has no separate high-flow speeds in Snapmaker's presets, so it uses its normal speeds; the selected toolheads are still set to the Liber High Flow Hotend.",
+  "This profile has no separate high-flow speeds in Snapmaker's presets, so it uses its normal speeds, except those the creator set for a high-flow nozzle; the selected toolheads are still set to the Liber High Flow Hotend.",
+  "If your U1 has the Liber High Flow Hotend, choose its toolheads and convert again to use the speeds the creator set for a high-flow nozzle: {speeds}. They're faster than Snapmaker's stock speeds for a standard hotend, so standard toolheads don't get them.",
   // Settings.
   "No changed print settings were marked in this file. If the printer profile was switched in the slicer without re-applying the settings afterward, they may not have carried over.",
   'This project was saved again in a second slicer that doesn\'t mark the creator\'s print settings as changed, so Snapmaker\'s tuned values were used for them: {unmarked}. To keep the file\'s own values, convert with "Keep this file\'s print settings" on.',

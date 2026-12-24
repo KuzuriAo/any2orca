@@ -3,16 +3,19 @@ import { FLOW_LAYOUT_KEYS } from "./applyFilamentFlowVariants.js";
 import { settingLimits } from "../diff/settingLimits.js";
 import { SETTINGS_CATALOG } from "../diff/settingsCatalog.js";
 import { coerceValue } from "./coerceValue.js";
-import { collapseNozzleVariants } from "./collapseNozzleVariants.js";
-import { detectVariantIndex } from "./detectVariantIndex.js";
+import { collapseNozzleVariants, NOZZLE_VARIANT_KEYS } from "./collapseNozzleVariants.js";
+import { activeNozzleVolumeType, detectVariantIndex } from "./detectVariantIndex.js";
 import { byNoteInterest, isChoiceSetting, quotableValue, settingName } from "./filePrintSettings.js";
 import { jsonEqual } from "./internal/jsonEqual.js";
+import { standardToolheadValue } from "./nozzleColumns.js";
 import { PRINTER_KEYS_KEPT } from "./policy.js";
 import { resolveMinIfLower } from "./resolveMinIfLower.js";
 import { stripBambuOnlyNozzleVariantKeys } from "./stripBambuOnlyNozzleVariantKeys.js";
 import type { JsonRecord } from "./types.js";
 
 export type ChangedTriple = [key: string, oldValue: unknown, newValue: unknown];
+
+const first = (value: unknown): unknown => (Array.isArray(value) ? value[0] : value);
 
 /** Bambu/Orca both store this as an array whose first element is a `;`-joined key list (remaining elements are unused padding). */
 function parseDifferentSettingsToSystem(value: unknown): Set<string> {
@@ -48,6 +51,14 @@ export interface BuildProjectSettingsResult {
   notCarried: string[];
   /** Under `fileSettings.carry`: settings taken from the file that it didn't mark as changed, with the U1's value and the file's. */
   keptFromFile: ChangedTriple[];
+  /**
+   * For each setting the creator changed that their printer stores per nozzle type, the value for a toolhead with the
+   * Liber High Flow Hotend: the one they printed with on a high-flow nozzle, or null when they printed with a standard
+   * one, whose value then counts for both (applyHighFlowHotends).
+   */
+  creatorHighFlow: Map<string, unknown>;
+  /** The creator's speeds for a high-flow nozzle that are above Snapmaker's stock, so standard toolheads don't get them, with the stock value. */
+  tooFastForStandard: ChangedTriple[];
 }
 
 /** The print settings `printSettings: "file"` may take, and whether it's on (filePrintSettings.ts). */
@@ -109,6 +120,13 @@ function keptNote(kept: readonly ChangedTriple[]): string {
   return `  WARN: ${head}${n === 1 ? ": " : ", such as "}${listed(examples, 0)}.`;
 }
 
+/** The note for a creator's high-flow speeds that no toolhead gets, because none was marked as having the hotend for them. */
+export function highFlowSpeedsNote(tooFast: readonly ChangedTriple[]): string {
+  const examples = quoted(tooFast, 3, (key, _stock, file) => `${settingName(key)} (${file})`);
+  const which = examples.length > 0 ? `: ${listed(examples, tooFast.length - examples.length)}` : "";
+  return `  WARN: If your U1 has the Liber High Flow Hotend, choose its toolheads and convert again to use the speeds the creator set for a high-flow nozzle${which}. They're faster than Snapmaker's stock speeds for a standard hotend, so standard toolheads don't get them.`;
+}
+
 /**
  * The core project_settings.config merge: transfer whatever's eligible
  * from the Bambu source onto the Orca baseline template, overlay the
@@ -146,8 +164,9 @@ export function buildProjectSettings(
 
   // The source's per-nozzle values, reduced to the [standard, high flow] pair every step below expects. Its own
   // columns say which was used; the filament columns only stand in for them when a file names no print columns.
-  const { settings: source, conflicts, variantIndex: usedVariant } = collapseNozzleVariants(bambuSettings);
+  const { settings: source, conflicts, variantIndex: usedVariant, highFlowInstalled } = collapseNozzleVariants(bambuSettings);
   const variantIndex = usedVariant ?? detectVariantIndex(bambuSettings);
+  const printedHighFlow = highFlowInstalled ?? activeNozzleVolumeType(bambuSettings)?.includes("highflow") === true;
   const sharedKeys = Object.keys(bambuSettings).filter((k) => Object.hasOwn(baselineSettings, k));
 
   // Ordinary transfer: only keys the creator explicitly customized in
@@ -168,8 +187,29 @@ export function buildProjectSettings(
   const newSettings: JsonRecord = { ...baselineSettings };
   const changedKeys: ChangedTriple[] = [];
   const notCarried: string[] = [];
+  const creatorHighFlow = new Map<string, unknown>();
+  const tooFastForStandard: ChangedTriple[] = [];
+  // A file is set up for standard toolheads whatever the creator printed with, so their values follow standardToolheadValue.
+  const creatorValue = (key: string): unknown => {
+    const pair = source[key];
+    if (!NOZZLE_VARIANT_KEYS.has(key) || !Array.isArray(pair) || pair.length !== 2) return pair;
+    if (!printedHighFlow) {
+      if (variantIndex !== null) creatorHighFlow.set(key, null);
+      return pair;
+    }
+    const [standard, highFlow] = pair as unknown[];
+    const stockValue = baselineSettings[key];
+    const stock = first(stockValue);
+    // Read after outer_wall_speed itself: the keys are sorted, and only small_perimeter_speed is a percentage of it.
+    const outerWallSpeed = Number(first(newSettings.outer_wall_speed)) || 100;
+    const { value, tooFast } = standardToolheadValue(key, { stock, standard, highFlow, installed: variantIndex === null ? null : 1, outerWallSpeed });
+    creatorHighFlow.set(key, highFlow);
+    if (tooFast) tooFastForStandard.push([key, stock, highFlow]);
+    // Where the U1 has a place for each hotend type, the creator's high-flow value stays in the high-flow one.
+    return Array.isArray(stockValue) && stockValue.length === 2 ? [value, highFlow] : value;
+  };
   for (const key of transferable) {
-    const [newVal, changed, didNotFit] = coerceValue(baselineSettings[key], source[key], key, warnings, variantIndex);
+    const [newVal, changed, didNotFit] = coerceValue(baselineSettings[key], creatorValue(key), key, warnings, variantIndex);
     const unknown = didNotFit ? null : unknownChoice(key, newVal, release);
     if (unknown !== null) {
       notCarried.push(key);
@@ -290,5 +330,7 @@ export function buildProjectSettings(
     transferableCount: transferable.length + minCompareApplicable.length + alwaysTransferApplicable.length,
     notCarried,
     keptFromFile,
+    creatorHighFlow,
+    tooFastForStandard,
   };
 }

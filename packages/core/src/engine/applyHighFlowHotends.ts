@@ -24,6 +24,7 @@ export const VARIANT_PROCESS_KEYS = [
   "travel_jerk", "travel_speed",
 ] as const;
 
+const PAIRED: ReadonlySet<string> = new Set(VARIANT_PROCESS_KEYS);
 const FLOW_VARIANTS = ["standard", "high_flow"];
 
 /**
@@ -58,9 +59,10 @@ export interface HighFlowTuning {
  *   variants: `process_flow_support`/`printer_flow_support` are
  *   `["standard", "high_flow"]` and every VARIANT_PROCESS_KEYS key becomes
  *   `[standard, high_flow]`. The tuned keys get Snapmaker's high-flow value
- *   in the second slot, unless the creator changed that value from the
- *   tier's standard one, in which case their value is used in both slots
- *   (a creator's tuning always wins, as it does for standard speeds).
+ *   in the second slot, unless the creator changed the setting: then it's
+ *   the value they printed with on a high-flow nozzle, or, when they printed
+ *   with a standard one, their value for both slots (a creator's tuning
+ *   always wins, as it does for standard speeds).
  * - `filament_volume_type` says, per filament, whether it slices with its
  *   standard or its high-flow filament values (temperature, max volumetric
  *   speed, pressure advance...); Snapmaker Orca uses this, not the toolhead's own
@@ -70,12 +72,21 @@ export interface HighFlowTuning {
  *   swapped onto a toolhead chosen when printing, so they take the type all
  *   toolheads share, or standard (with a note) when the toolheads differ.
  * - A tier without high-flow tuning keeps its normal speeds, as it does in
- *   Snapmaker Orca, and gets a note saying so.
+ *   Snapmaker Orca, and gets a note saying so. Only a creator's own
+ *   high-flow values are written next to them.
  *
  * Every key written is added to different_settings_to_system so Snapmaker Orca keeps
  * it instead of falling back to the system preset. Mutates `settings`.
+ *
+ * @param creator the settings the creator changed, as buildProjectSettings gives them (`creatorHighFlow`).
  */
-export function applyHighFlowHotends(settings: JsonRecord, selection: readonly boolean[], tuning: HighFlowTuning | null, warnings: string[]): void {
+export function applyHighFlowHotends(
+  settings: JsonRecord,
+  selection: readonly boolean[],
+  tuning: HighFlowTuning | null,
+  warnings: string[],
+  creator: ReadonlyMap<string, unknown> = new Map(),
+): void {
   const written = new Set<string>(["nozzle_volume_type"]);
   settings.nozzle_volume_type = selection.map((hasHighFlow) => (hasHighFlow ? "high_flow" : "standard"));
 
@@ -91,30 +102,37 @@ export function applyHighFlowHotends(settings: JsonRecord, selection: readonly b
     }
   }
 
-  if (tuning) {
-    for (const key of VARIANT_PROCESS_KEYS) {
-      if (!(key in settings)) continue;
+  const ownValues = [...creator].some(([, highFlow]) => highFlow !== null);
+  if (tuning || ownValues) {
+    const tuned = tuning?.highFlow ?? {};
+    for (const key of new Set([...VARIANT_PROCESS_KEYS, ...Object.keys(tuned), ...creator.keys()])) {
       const value = settings[key];
-      if (Array.isArray(value) && value.length !== 1) continue;
-      const single = Array.isArray(value) ? value[0] : value;
-      settings[key] = [single, single];
-      written.add(key);
-    }
-    for (const [key, highFlowValue] of Object.entries(tuning.highFlow)) {
-      const current = settings[key];
-      const standardValue = Array.isArray(current) ? current[0] : current;
-      if (standardValue === undefined) continue;
-      const creatorChanged = String(standardValue) !== String(tuning.standard[key]);
-      settings[key] = [standardValue, creatorChanged ? standardValue : highFlowValue];
+      // A changed setting the U1 stores as one value for both hotends has no place for a second.
+      if (value === undefined || (!Array.isArray(value) && !PAIRED.has(key))) continue;
+      const list: unknown[] = Array.isArray(value) ? value : [value];
+      const standard = list[0];
+      if (standard === undefined) continue;
+      const own = creator.get(key);
+      if (own !== undefined && own !== null) {
+        settings[key] = [standard, own];
+      } else if (Object.hasOwn(tuned, key)) {
+        const creatorChanged = String(standard) !== String(tuning?.standard[key]);
+        settings[key] = [standard, creatorChanged ? standard : tuned[key]];
+      } else if (own === null || list.length === 1) {
+        settings[key] = [standard, standard];
+      } else {
+        continue;
+      }
       written.add(key);
     }
     settings.process_flow_support = [...FLOW_VARIANTS];
     settings.printer_flow_support = [...FLOW_VARIANTS];
     written.add("process_flow_support");
     written.add("printer_flow_support");
-  } else {
+  }
+  if (!tuning) {
     warnings.push(
-      "  WARN: this profile has no separate high-flow speeds in Snapmaker's presets, so it uses its normal speeds; the selected toolheads are still set to the Liber High Flow Hotend.",
+      `  WARN: this profile has no separate high-flow speeds in Snapmaker's presets, so it uses its normal speeds${ownValues ? ", except those the creator set for a high-flow nozzle" : ""}; the selected toolheads are still set to the Liber High Flow Hotend.`,
     );
   }
 

@@ -89,16 +89,16 @@ describe("extractFilamentSlots", () => {
     expect(result.filamentKeyArrays).not.toHaveProperty("filament_type");
   });
 
-  it("uses the High Flow column of a per-nozzle-variant array when nozzle_volume_type says HighFlow", () => {
+  it("uses the standard column of a per-nozzle-variant array, by its name, even when nozzle_volume_type says HighFlow", () => {
     const bambuSettings = {
       nozzle_diameter: ["0.4"],
       filament_colour: ["#FF0000"],
       nozzle_volume_type: ["HighFlow"],
-      filament_extruder_variant: ["Direct Drive Standard", "Direct Drive High Flow"],
-      filament_type: ["PETG-Standard", "PETG-HighFlow"], // 2 values for 1 filament slot -> reshaped by variant
+      filament_extruder_variant: ["Direct Drive High Flow", "Direct Drive Standard"],
+      filament_type: ["PETG-HighFlow", "PETG-Standard"], // 2 values for 1 filament slot -> reshaped by variant
     };
     const result = extractFilamentSlots(bambuSettings, templateKeys, extraKeys, filamentKeyBlocklist, []);
-    expect(result.filamentKeyArrays?.filament_type).toEqual(["PETG-HighFlow"]);
+    expect(result.filamentKeyArrays?.filament_type).toEqual(["PETG-Standard"]);
   });
 
   it("takes each filament's standard value from a Snapmaker Orca save, even when filaments carry different numbers of values", () => {

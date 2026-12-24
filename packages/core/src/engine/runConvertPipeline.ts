@@ -24,7 +24,8 @@ import { applyFilamentFlowVariants, MAX_VOLUMETRIC_SPEED } from "./applyFilament
 import { applyHighFlowHotends, resolveHighFlowSelection, type HighFlowTuning } from "./applyHighFlowHotends.js";
 import { applyPresetChanges } from "./applyPresetChanges.js";
 import { ABOVE_STOCK_DEFAULTS, firstNumber, largestNumber, type ResolvedAboveStockChoice } from "./aboveStock.js";
-import { buildProjectSettings } from "./buildProjectSettings.js";
+import { buildProjectSettings, highFlowSpeedsNote } from "./buildProjectSettings.js";
+import { NOZZLE_VARIANT_KEYS } from "./collapseNozzleVariants.js";
 import { filePrintSettingKeys, type PrintSettingsMode } from "./filePrintSettings.js";
 import { carrySourceLayerHeight } from "./carrySourceLayerHeight.js";
 import { computeShifts } from "./computeShifts.js";
@@ -366,7 +367,7 @@ export function runConvertPipeline(
   const useStock = options.aboveStock?.stock ?? new Set<string>();
   // Keeping the creator's acceleration or travel speed above stock: take it as it is, instead of only when lower.
   const keptHigher = [...keep].filter((key) => p.minComparisonKeys.has(key));
-  const { newSettings: mergedSettings, notCarried, keptFromFile: fileKept } = buildProjectSettings(
+  const { newSettings: mergedSettings, notCarried, keptFromFile: fileKept, creatorHighFlow, tooFastForStandard } = buildProjectSettings(
     p.baselineProjectSettings,
     request.projectSettings,
     filamentKeyArrays,
@@ -390,6 +391,7 @@ export function runConvertPipeline(
     if (keep.has(key) && p.minComparisonKeys.has(key)) return { reason: "yours", note: "you chose to keep the creator's value" };
     if (keptFromFile.has(key)) return { reason: "yours", note: "you chose to keep this file's print settings" };
     if (p.minComparisonKeys.has(key)) return { reason: "creator", note: "lower than Snapmaker's stock value" };
+    if (tooFastForStandard.some(([k]) => k === key)) return { reason: "creator", note: "set for a high-flow nozzle; a standard hotend doesn't get the faster value" };
     return { reason: "creator" };
   });
   if (filamentKeyArrays && slots.length > 0) {
@@ -434,6 +436,14 @@ export function runConvertPipeline(
   }
   const presetChanges = options.presetChanges;
   if (presetChanges) tracker.step(mergedSettings, because("yours", "from your preset"), () => applyPresetChanges(mergedSettings, presetChanges, warnings));
+  // Snapmaker's stock value or the preset's, where chosen, replaces the creator's for a high-flow toolhead too.
+  for (const key of useStock) creatorHighFlow.delete(key);
+  for (const [key, value] of Object.entries(presetChanges ?? {})) {
+    if (typeof value === "string" && NOZZLE_VARIANT_KEYS.has(key)) creatorHighFlow.set(key, null);
+    else creatorHighFlow.delete(key);
+  }
+  const unusedHighFlow = tooFastForStandard.filter(([key]) => creatorHighFlow.get(key) != null);
+  if (unusedHighFlow.length > 0 && highFlowSelection === null && printer.highFlowSupported === true) warnings.push(highFlowSpeedsNote(unusedHighFlow));
   const newSettings = remapBrimType(mergedSettings, warnings);
   tracker.compare(mergedSettings, newSettings, because("firmware", "Bambu Studio's name for a painted brim means something else in Snapmaker Orca"));
   // When the source carries no filament settings at all, the filament count comes from its colors.
@@ -487,7 +497,7 @@ export function runConvertPipeline(
   }
   if (highFlowApplies && highFlowSelection) {
     tracker.step(newSettings, because("yours", "for the toolheads with the Liber High Flow Hotend"), () =>
-      applyHighFlowHotends(newSettings, highFlowSelection, highFlowTuning, warnings),
+      applyHighFlowHotends(newSettings, highFlowSelection, highFlowTuning, warnings, creatorHighFlow),
     );
   }
   tracker.step(newSettings, because("capped", "the U1's machine limit"), () =>
@@ -578,6 +588,7 @@ export function runConvertPipeline(
         return "higher than Snapmaker's stock value; only lower values are carried over";
       }
       if (notCarried.includes(key)) return "the creator changed it, but its values don't fit the U1's layout; Snapmaker's stock value is used";
+      if (tooFastForStandard.some(([k]) => k === key)) return "the creator set it for a high-flow nozzle, and it's faster than Snapmaker's stock value for a standard hotend";
       return "the creator's file doesn't mark it as changed";
     }, (key, reason) => {
       const choice = ABOVE_STOCK_DEFAULTS[key];

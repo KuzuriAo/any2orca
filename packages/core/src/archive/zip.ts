@@ -111,13 +111,13 @@ export function applyConvertResponse(
   const layerRanges = outputEntries[LAYER_RANGES_PATH];
   if (layerRanges && layerRanges.length <= MAX_LAYER_RANGES_BYTES) {
     const text = utf8Decoder.decode(layerRanges);
-    const adapted = adaptLayerRanges(text, nozzleColumns);
+    const adapted = adaptLayerRanges(text, nozzleColumns, response.projectSettings);
     if (adapted !== text) outputEntries[LAYER_RANGES_PATH] = utf8Encoder.encode(adapted);
   }
 
   const modelSettingsBytes = zipEntries[MODEL_SETTINGS_PATH];
   if (modelSettingsBytes) {
-    const adapted = adaptModelSettings(utf8Decoder.decode(modelSettingsBytes), nozzleColumns);
+    const adapted = adaptModelSettings(utf8Decoder.decode(modelSettingsBytes), nozzleColumns, response.projectSettings);
     const recentered = recenterAssembleItems(adapted, response.shifts, warnings);
     outputEntries[MODEL_SETTINGS_PATH] = utf8Encoder.encode(recentered);
   }

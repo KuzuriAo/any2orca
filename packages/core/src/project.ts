@@ -10,6 +10,8 @@
  */
 import { applyPolicyB, policyBFallbackNote, type PolicyBApplied } from "./sources/prusa/policyB.js";
 import { applyConvertResponse, prepareConvertRequest } from "./archive/zip.js";
+import { nameHybridNozzles } from "./archive/hybridNozzles.js";
+import { MODEL_SETTINGS_PATH } from "./archive/paths.js";
 import type { ParsedProject } from "./sources/index.js";
 import { unwrapIfBundle, type BundleEntry } from "./archive/unwrapBundle.js";
 import { DEFAULT_NOZZLE, detectNozzleDiameter, NOZZLE_CHOICES, sourceNozzleSizes, type NozzleChoice } from "./engine/detectNozzleDiameter.js";
@@ -100,6 +102,8 @@ export interface ConvertOptions {
    * Snapmaker's stock values: settings to keep at the creator's value
    * (accelerations and travel speed above stock, uncapped max volumetric
    * speed) and settings to set to Snapmaker's stock value (print speeds).
+   * A faster speed set for a high-flow nozzle isn't one of these choices:
+   * `highFlowHotends` decides which toolheads get it.
    * The U1's machine limits still cap everything. Each "What changed?" item
    * that can be chosen differently has an `alternative`. Default: none.
    */
@@ -107,6 +111,12 @@ export interface ConvertOptions {
   /**
    * Which toolheads have the Liber High Flow Hotend: `true` for all, or one
    * entry per toolhead, T1 first (the U1 has four), e.g. `[true, false, false, false]`.
+   * These toolheads get the speeds the creator changed too: the ones they set
+   * for a high-flow nozzle, or their standard ones if they printed with that.
+   * Default none: the file is for standard hotends, whatever the creator
+   * printed with, and a speed they set for a high-flow nozzle is used only
+   * where it's slower than Snapmaker's stock one. A note says when that
+   * leaves out faster ones.
    * Ignored, with a warning, where the nozzle has no high-flow option.
    */
   highFlowHotends?: boolean | readonly boolean[];
@@ -524,6 +534,15 @@ export class Project {
     };
   }
 
+  /** The source's settings as the rules read them: a nozzle that changes tips named by what its filaments print on. */
+  private printedSettings(): ConvertRequest["projectSettings"] {
+    const modelSettings = () => {
+      const bytes = this.parsed.zipEntries[MODEL_SETTINGS_PATH];
+      return bytes ? new TextDecoder("utf-8").decode(bytes) : "";
+    };
+    return nameHybridNozzles(this.request.projectSettings, modelSettings, () => (this.sourcePlateFilaments ??= this.plateFilaments(this.request.projectSettings)));
+  }
+
   /**
    * The filaments each plate uses, read by `projectSettings`: the source's for what the creator's file says, a
    * converted project's for what the U1 prints. The meshes' paint is scanned once, on first use.
@@ -624,7 +643,7 @@ export class Project {
     const highFlowHotends = normalizeHighFlowOption(options.highFlowHotends);
     const request: ConvertRequest = {
       ...this.request,
-      ...(policyB ? { projectSettings: policyB.projectSettings } : {}),
+      projectSettings: policyB ? policyB.projectSettings : this.printedSettings(),
       ...(options.filamentComplianceMode ? { filamentComplianceMode: options.filamentComplianceMode } : {}),
       ...(highFlowHotends !== false ? { highFlowHotends } : {}),
       ...(options.hardenedNozzles === true ? { hardenedNozzles: true } : {}),
@@ -685,7 +704,7 @@ export class Project {
     const flattened = options.layerHeight !== undefined ? flattenLayers(this.parsed.zipEntries) : null;
     if (options.layerHeight !== undefined) response.projectSettings.layer_height = `${Number(options.layerHeight.toFixed(3))}`;
     const sourceEntries = flattened?.entries ?? this.parsed.zipEntries;
-    const output = applyConvertResponse({ ...this.parsed, zipEntries: sourceEntries, warnings: applyWarnings }, response, stamp ? { [STAMP_PATH]: encodeStamp(stamp) } : {});
+    const output = applyConvertResponse({ ...this.parsed, request, zipEntries: sourceEntries, warnings: applyWarnings }, response, stamp ? { [STAMP_PATH]: encodeStamp(stamp) } : {});
 
     // One list of every note, by topic, each topic's headline first (explain/notes.ts): the profile's own note, then
     // the pipeline's lead note, then each filament's preset detail, which goes with whatever explains why it has one.

@@ -23,6 +23,8 @@ export interface CollapsedNozzleVariants {
   conflicts: Map<string, unknown[]>;
   /** Which of the two values the project was sliced with (0 standard, 1 high flow), or null when its nozzles differ or it doesn't say. */
   variantIndex: number | null;
+  /** Whether a nozzle it was sliced with was a high-flow one; null when it names no columns. */
+  highFlowInstalled: boolean | null;
 }
 
 /**
@@ -40,8 +42,8 @@ export interface CollapsedNozzleVariants {
  */
 export function collapseNozzleVariants(source: JsonRecord): CollapsedNozzleVariants {
   const columns = readNozzleColumns(source);
-  if (!columns) return { settings: source, conflicts: new Map(), variantIndex: null };
-  const unchanged: CollapsedNozzleVariants = { settings: source, conflicts: new Map(), variantIndex: columns.installed };
+  if (!columns) return { settings: source, conflicts: new Map(), variantIndex: null, highFlowInstalled: null };
+  const unchanged: CollapsedNozzleVariants = { settings: source, conflicts: new Map(), variantIndex: columns.installed, highFlowInstalled: columns.highFlowInstalled };
   const [standard, highFlow] = [columns.standard, columns.highFlow];
   if (columns.count === 2 && standard.length === 1 && standard[0] === 0 && highFlow[0] === 1) return unchanged;
 
@@ -54,5 +56,5 @@ export function collapseNozzleVariants(source: JsonRecord): CollapsedNozzleVaria
     settings[key] = groups.map(lowestValue);
     if (groups.some((g) => g.some((v) => String(v) !== String(g[0])))) conflicts.set(key, value);
   }
-  return { settings, conflicts, variantIndex: columns.installed };
+  return { settings, conflicts, variantIndex: columns.installed, highFlowInstalled: columns.highFlowInstalled };
 }

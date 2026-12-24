@@ -74,13 +74,33 @@ export function activeNozzleVolumeType(bambuSettings: JsonRecord): string | null
  */
 export function detectVariantIndex(bambuSettings: JsonRecord): number | null {
   const active = activeNozzleVolumeType(bambuSettings);
-  if (active === null) return null;
+  // "Hybrid" is one nozzle that printed with both types (archive/hybridNozzles.ts), so neither column is the one.
+  if (active === null || active === "hybrid") return null;
 
   const names = extractVariantNames(bambuSettings);
   if (!names) return null;
 
   const index = names.findIndex((n) => variantKey(n).includes(active));
   return index >= 0 ? index : 0;
+}
+
+/**
+ * Which column of Bambu's per-variant filament arrays holds the standard
+ * nozzle's value, from the source's own variant names; the first when none
+ * is named so.
+ */
+export function detectStandardVariantIndex(bambuSettings: JsonRecord): number {
+  return Math.max(0, extractVariantNames(bambuSettings)?.findIndex((n) => variantKey(n).endsWith("standard")) ?? 0);
+}
+
+/**
+ * The high-flow nozzle type a source was sliced with ("highflow",
+ * "e3dhighflow"), as a {@link variantKey}, or null for none.
+ */
+export function installedHighFlowType(bambuSettings: JsonRecord): string | null {
+  const raw = bambuSettings.nozzle_volume_type ?? bambuSettings.default_nozzle_volume_type;
+  if (!Array.isArray(raw)) return null;
+  return raw.map((type) => (typeof type === "string" ? variantKey(type) : "")).find((type) => type.includes("highflow")) ?? null;
 }
 
 /**

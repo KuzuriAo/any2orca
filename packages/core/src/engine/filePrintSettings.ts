@@ -85,6 +85,8 @@ export function settingName(key: string): string {
   const info = Object.hasOwn(SETTINGS_CATALOG, key) ? SETTINGS_CATALOG[key] : undefined;
   if (!info?.label) return key;
   const label = info.page === "Support" && !/support|raft/i.test(info.label) ? `Support ${info.label}` : info.label;
+  // The overhang speeds are labeled by how much of the line hangs over ("75%"), which says nothing on its own.
+  if (/^\d+%$/.test(label)) return `${label} overhang`;
   return label.replace(/\b[A-Z][a-z]+\b/g, (word) => word.toLowerCase());
 }
 

@@ -69,14 +69,25 @@ describe("bambuFilamentVariantLayout", () => {
     });
   });
 
-  it("reads the variant the source was sliced with, or the filament's first value when it has none for it", () => {
+  it("reads the standard nozzle's value whichever nozzle the source was sliced with", () => {
     const slots = bambuFilamentVariantLayout({ ...source, nozzle_volume_type: ["High Flow"] }, 4)?.slots;
-    expect(slots?.map((slot) => slot.standard)).toEqual([1, 2, 4, 6]);
+    expect(slots).toEqual(bambuFilamentVariantLayout(source, 4)?.slots);
   });
 
-  it("reads each filament's first value when the source doesn't say which variant it used", () => {
+  it("takes the high-flow value of the nozzle the source was sliced with, else the maker's own", () => {
+    const E3D = "Direct Drive E3D High Flow";
+    const p2s = { filament_self_index: ["1", "1", "1", "2", "2"], filament_extruder_variant: [STANDARD, E3D, HIGH_FLOW, STANDARD, HIGH_FLOW] };
+    const highFlow = (type: unknown) => bambuFilamentVariantLayout({ ...p2s, nozzle_volume_type: type }, 2)?.slots.map((slot) => slot.highFlow);
+    expect(highFlow(["E3D High Flow"])).toEqual([1, 4]);
+    expect(highFlow(["High Flow"])).toEqual([2, 4]);
+    expect(highFlow([{ toString: 1 }, 7])).toEqual([1, 4]);
+  });
+
+  it("reads a filament's standard value by its name, and its first one when none has that name", () => {
     const twoNozzles = { ...source, nozzle_diameter: ["0.4", "0.4"], filament_extruder_variant: [HIGH_FLOW, STANDARD, STANDARD, STANDARD, HIGH_FLOW, STANDARD, HIGH_FLOW] };
-    expect(bambuFilamentVariantLayout(twoNozzles, 4)?.slots.map((slot) => slot.standard)).toEqual([0, 2, 3, 5]);
+    expect(bambuFilamentVariantLayout(twoNozzles, 4)?.slots.map((slot) => slot.standard)).toEqual([1, 2, 3, 5]);
+    const onlyHighFlow = { filament_self_index: ["1", "1", "2"], filament_extruder_variant: [HIGH_FLOW, "Direct Drive E3D High Flow", STANDARD] };
+    expect(bambuFilamentVariantLayout(onlyHighFlow, 2)?.slots[0]).toEqual({ standard: 0, highFlow: 0 });
     const { nozzle_volume_type: _, ...unsaid } = source;
     expect(bambuFilamentVariantLayout(unsaid, 4)?.slots.map((slot) => slot.standard)).toEqual([0, 2, 3, 5]);
   });

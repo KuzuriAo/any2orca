@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-import { activeNozzleVolumeType, variantKey } from "./detectVariantIndex.js";
+import { installedHighFlowType, variantKey } from "./detectVariantIndex.js";
 import type { JsonRecord } from "./types.js";
 
 /** Where one filament's values sit in a per-variant array of the source. */
 export interface FilamentVariantPositions {
-  /** Index of the value the converted file's standard value comes from: the filament's standard value (for a Bambu Studio source, the variant it was sliced with). */
+  /** Index of the filament's standard value, or its first when none is named so. */
   standard: number;
   /** Index of its high-flow value, or null when the filament has none. */
   highFlow: number | null;
@@ -95,20 +95,24 @@ export function bambuFilamentEntries(source: JsonRecord, slotCount: number): Bam
 
 /**
  * How a Bambu Studio source lays out its per-variant filament settings
- * (bambuFilamentEntries), or null. Each filament reads its entry for the
- * variant the source was sliced with (activeNozzleVolumeType), or its first
- * entry when it has none for that variant or the source doesn't say, as
- * the slicer does (get_index_for_extruder in PrintConfig.cpp).
+ * (bambuFilamentEntries), or null. The standard value is the one the
+ * filament has for a standard nozzle, whichever nozzle the source was
+ * sliced with: a U1 toolhead with the standard hotend can't melt what a
+ * high-flow nozzle does. The high-flow value is the one for the high-flow
+ * nozzle it was sliced with (an E3D one has its own), else the maker's own.
  */
 export function bambuFilamentVariantLayout(source: JsonRecord, slotCount: number): FilamentVariantLayout | null {
   const found = bambuFilamentEntries(source, slotCount);
   if (!found) return null;
   const names = (source.filament_extruder_variant as string[]).map(variantKey);
-  const active = activeNozzleVolumeType(source);
-  const find = (own: number[], variant: string) => own.find((index) => names[index].includes(variant));
+  const installed = installedHighFlowType(source);
+  const find = (own: number[], matches: (name: string) => boolean) => own.find((index) => matches(names[index]));
   const slots = found.entries.map((own) => ({
-    standard: (active === null ? undefined : find(own, active)) ?? own[0],
-    highFlow: find(own, "highflow") ?? null,
+    standard: find(own, (name) => name.endsWith("standard")) ?? own[0],
+    highFlow:
+      (installed === null ? undefined : find(own, (name) => name === `directdrive${installed}` || name === `bowden${installed}`)) ??
+      find(own, (name) => name.includes("highflow")) ??
+      null,
   }));
   return { length: found.length, slots };
 }

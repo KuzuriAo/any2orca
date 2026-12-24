@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { FILAMENT_FLOW_VARIANT_KEYS } from "./applyFilamentFlowVariants.js";
-import { detectVariantIndex } from "./detectVariantIndex.js";
+import { detectStandardVariantIndex } from "./detectVariantIndex.js";
 import { bambuFilamentVariantLayout, filamentVariantLayout } from "./filamentVariantLayout.js";
 import { reshapeToCount } from "./reshapeToCount.js";
 import type { JsonRecord } from "./types.js";
@@ -51,7 +51,7 @@ export function extractFilamentSlots(
     .filter((k) => !filamentKeyBlocklist.has(k))
     .sort();
 
-  const variantIndex = detectVariantIndex(bambuSettings) ?? 0;
+  const variantIndex = detectStandardVariantIndex(bambuSettings);
   // A source saved by an Orca-family slicer says where each filament's standard value sits, even when filaments carry different numbers of values.
   const layout = filamentVariantLayout(bambuSettings, filamentCount);
   // A Bambu Studio source names each value's filament and variant instead, so filaments with different numbers of values are read correctly too.

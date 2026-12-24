@@ -26,8 +26,10 @@ export interface NozzleColumns {
   highFlow: number[];
   /** The standard columns of the nozzles left out above (the X2D's Bowden one). */
   otherStandard: number[];
-  /** The nozzle type the project was sliced with: 0 standard, 1 high flow, null when it doesn't say or its nozzles differ. */
+  /** The nozzle type the project was sliced with: 0 standard, 1 high flow, null when it doesn't say or it printed with both. */
   installed: 0 | 1 | null;
+  /** Whether any of those nozzles was a high-flow one. */
+  highFlowInstalled: boolean;
 }
 
 /** More columns than any printer has (the H2D has 7); a longer list isn't a nozzle layout. */
@@ -54,10 +56,14 @@ export function readNozzleColumns(source: JsonRecord): NozzleColumns | null {
   const nozzles = [...byNozzle.values()].map((own, i) => {
     const names = [...own.keys()];
     const named = (type: string) => names.find((name) => name === type || name === `directdrive${type}` || name === `bowden${type}`);
-    const type = types[i] ?? "";
+    // One type for several nozzles counts for all of them.
+    const typeName = types[i] ?? (types.length === 1 ? types[0] : "");
+    // "Hybrid" is one nozzle that printed with both types (archive/hybridNozzles.ts).
+    const type: 0 | 1 | "both" | null = typeName === "" ? null : typeName === "hybrid" ? "both" : typeName.includes("highflow") ? 1 : 0;
     // A high-flow nozzle of another make (E3D) has a column of its own, which is the one its owner sets.
-    const highFlow = (type.includes("highflow") ? named(type) : undefined) ?? named("highflow") ?? names.find((name) => name.endsWith("highflow"));
+    const highFlow = (type === 1 ? named(typeName) : undefined) ?? named("highflow") ?? names.find((name) => name.endsWith("highflow"));
     return {
+      type,
       bowden: names.every((name) => name.startsWith("bowden")),
       standard: own.get(named("standard") ?? names[0])!,
       highFlow: highFlow === undefined ? undefined : own.get(highFlow),
@@ -66,13 +72,19 @@ export function readNozzleColumns(source: JsonRecord): NozzleColumns | null {
   const direct = nozzles.filter((n) => !n.bowden);
   const followed = direct.length > 0 ? direct : nozzles;
 
-  const same = types.length > 0 && types.every((t) => t === types[0]);
+  // With a standard and a high-flow nozzle installed, each one's own column is the one it printed with.
+  const printing = (type: 0 | 1) => {
+    const own = followed.filter((n) => n.type === type || n.type === "both");
+    return own.length > 0 ? own : followed;
+  };
+  const installed = followed[0].type;
   return {
     count: ids.length,
-    standard: followed.map((n) => n.standard),
-    highFlow: followed.flatMap((n) => n.highFlow ?? []),
+    standard: printing(0).map((n) => n.standard),
+    highFlow: printing(1).flatMap((n) => n.highFlow ?? []),
     otherStandard: nozzles.filter((n) => !followed.includes(n)).map((n) => n.standard),
-    installed: same ? (types[0].includes("highflow") ? 1 : 0) : null,
+    installed: installed !== "both" && followed.every((n) => n.type === installed) ? installed : null,
+    highFlowInstalled: followed.some((n) => n.type === 1 || n.type === "both"),
   };
 }
 
@@ -81,4 +93,49 @@ export function lowestValue(values: readonly unknown[]): unknown {
   if (values.length === 0) return null;
   const numbers = values.map((v) => Number(v));
   return numbers.every((n) => Number.isFinite(n)) ? values[numbers.indexOf(Math.min(...numbers))] : values[0];
+}
+
+/** A setting whose value is a speed or an acceleration, where the lower one is the safe one. */
+const isSpeed = (key: string): boolean => /_(?:speed|acceleration)(?:_z)?$/.test(key);
+
+/**
+ * How fast a speed setting's value prints, for comparing two of them, or NaN when it isn't a number. 0 means no limit
+ * (an overhang speed of 0 doesn't slow down), and turning the overhang slowdown off is the faster choice.
+ */
+function speedOf(key: string, value: unknown, outerWallSpeed: number): number {
+  const text = typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+  const n = text.endsWith("%") ? (Number(text.slice(0, -1)) / 100) * outerWallSpeed : text === "" ? NaN : Number(text);
+  if (key === "enable_overhang_speed") return n > 0 ? 0 : Infinity;
+  return n === 0 ? Infinity : n > 0 ? n : NaN;
+}
+
+export interface CreatorValues {
+  /** What a standard toolhead prints with when the creator changes nothing. */
+  stock: unknown;
+  /** The project's standard-nozzle value, or null for none. */
+  standard: unknown;
+  /** The value the creator printed with on a high-flow nozzle, or null for none. */
+  highFlow: unknown;
+  installed: NozzleColumns["installed"];
+  /** The outer wall speed of the standard toolheads, which a percentage is taken of. */
+  outerWallSpeed: number;
+}
+
+/**
+ * What a standard toolhead uses for a setting changed by a creator who
+ * printed with a high-flow nozzle. A speed is the slowest of the stock one
+ * and the project's own two, so a wall slowed down on the high-flow nozzle
+ * is slow here too, and a speed only that nozzle can melt for stays off a
+ * standard one (`tooFast`). Any other setting is the creator's value.
+ *
+ * With both kinds of nozzle installed, the standard column is one the
+ * creator printed with as well, so it carries as from any standard nozzle.
+ */
+export function standardToolheadValue(key: string, { stock, standard, highFlow, installed, outerWallSpeed }: CreatorValues): { value: unknown; tooFast: boolean } {
+  const printedBoth = installed === null && standard !== null;
+  if (!isSpeed(key)) return { value: printedBoth ? standard : (highFlow ?? standard), tooFast: false };
+  const speed = (value: unknown) => speedOf(key, value, outerWallSpeed);
+  const tooFast = speed(highFlow) > speed(stock);
+  const choices = [...(printedBoth ? [standard] : [stock, standard]), ...(tooFast ? [] : [highFlow])].filter((value) => !Number.isNaN(speed(value)));
+  return { value: choices.length > 0 ? choices.reduce((a, b) => (speed(b) < speed(a) ? b : a)) : stock, tooFast };
 }
