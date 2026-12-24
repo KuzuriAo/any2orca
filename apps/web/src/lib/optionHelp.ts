@@ -9,7 +9,7 @@ export const NOZZLE_SIZE_FAQ_HTML = `<p>Your file converts for the nozzle size s
         <p>A filament the creator's printer took at another diameter (a 2.85 mm TPU tool) is set to Snapmaker's preset for its material, because the U1 takes 1.75 mm filament; the first note says to load 1.75 mm filament.</p>`;
 
 export const HIGH_FLOW_HELP =
-  "Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns.";
+  "Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. Speeds the creator set for a high-flow nozzle are used on these toolheads too. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns.";
 
 export const HIGH_FLOW_STORE_URL = "https://shop.snapmaker.com/products/liber-high-flow-hotend";
 

@@ -171,7 +171,7 @@
             "name": "What's the High Flow Hotend option, and should I turn it on?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Turn this option on for each toolhead where you have fitted the Snapmaker Liber High Flow Hotend, and leave it off for stock hotends. Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns. View the Snapmaker Liber High Flow Hotend. It is only available for the 0.4mm nozzle."
+              "text": "Turn this option on for each toolhead where you have fitted the Snapmaker Liber High Flow Hotend, and leave it off for stock hotends. Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. Speeds the creator set for a high-flow nozzle are used on these toolheads too. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns. View the Snapmaker Liber High Flow Hotend. It is only available for the 0.4mm nozzle."
             }
           },
           {
@@ -179,7 +179,7 @@
             "name": "Why does only 0.20mm Standard get faster speeds?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "That's the only profile Snapmaker currently includes high-flow speeds for. Other profiles still work with high-flow hotends at their normal speeds, exactly as they do in Snapmaker Orca. If Snapmaker adds high-flow speeds to more profiles, conversions will pick them up automatically."
+              "text": "That's the only profile Snapmaker currently includes high-flow speeds for. Other profiles still work with high-flow hotends at their normal speeds, as they do in Snapmaker Orca, except for speeds the creator set for a high-flow nozzle of their own. If Snapmaker adds high-flow speeds to more profiles, conversions will pick them up automatically."
             }
           },
           {
@@ -227,7 +227,7 @@
             "name": "Are multi-color painted meshes and custom slicer settings preserved?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes: multi-color painting and filament slot assignments are carried over, and the print settings the creator customized carry over within the limits below. Byte-for-byte on meshes: any2orca never touches <mesh>, <triangles>, or vertex paint XML structures (a PrusaSlicer project is the one exception: its mesh is rewritten into Snapmaker Orca's layout, one mesh per part, with the painting carried along). All multi-color paint, brush strokes, and filament slot assignments remain identical to the original designer's model. Custom Slicer Settings: Infill Density: Always carries over from your source file (sparse, skin, and skeleton infill). Object Orientation: Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn. Customized Print Settings: Supports, support painting, and custom print settings carry over whenever explicitly customized by the author. Speed & Acceleration: print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them."
+              "text": "Yes: multi-color painting and filament slot assignments are carried over, and the print settings the creator customized carry over within the limits below. Byte-for-byte on meshes: any2orca never touches <mesh>, <triangles>, or vertex paint XML structures (a PrusaSlicer project is the one exception: its mesh is rewritten into Snapmaker Orca's layout, one mesh per part, with the painting carried along). All multi-color paint, brush strokes, and filament slot assignments remain identical to the original designer's model. Custom Slicer Settings: Infill Density: Always carries over from your source file (sparse, skin, and skeleton infill). Object Orientation: Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn. Customized Print Settings: Supports, support painting, and custom print settings carry over whenever explicitly customized by the author. Speed & Acceleration: print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. If the creator printed with a high-flow nozzle, a speed they made slower than Snapmaker's stock goes to every toolhead. A faster one goes only to the toolheads you mark as having the Liber High Flow Hotend. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them."
             }
           },
           {
@@ -375,11 +375,11 @@
           <section id="high-flow-hotend">
             <h2>What's the High Flow Hotend option, and should I turn it on?</h2>
             <p>Turn this option on for each toolhead where you have fitted the Snapmaker Liber High Flow Hotend, and leave it off for stock hotends.</p>
-        <p>Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns. View the <a href="https://shop.snapmaker.com/products/liber-high-flow-hotend" target="_blank" rel="noopener noreferrer">Snapmaker Liber High Flow Hotend</a>. It is only available for the 0.4mm nozzle.</p>
+        <p>Select the toolheads that have the Snapmaker Liber High Flow Hotend installed. Your converted file will record them, so Snapmaker Orca matches your printer. When you slice, Snapmaker Orca asks which colors print on which nozzle. Currently, only the 0.20mm Standard profile has faster high-flow speeds included. Speeds the creator set for a high-flow nozzle are used on these toolheads too. High-flow hotends help most on large prints with long, continuous paths; gains are smaller on fine detail, curves and frequent turns. View the <a href="https://shop.snapmaker.com/products/liber-high-flow-hotend" target="_blank" rel="noopener noreferrer">Snapmaker Liber High Flow Hotend</a>. It is only available for the 0.4mm nozzle.</p>
           </section>
           <section id="high-flow-speeds">
             <h2>Why does only 0.20mm Standard get faster speeds?</h2>
-            <p>That's the only profile Snapmaker currently includes high-flow speeds for. Other profiles still work with high-flow hotends at their normal speeds, exactly as they do in Snapmaker Orca. If Snapmaker adds high-flow speeds to more profiles, conversions will pick them up automatically.</p>
+            <p>That's the only profile Snapmaker currently includes high-flow speeds for. Other profiles still work with high-flow hotends at their normal speeds, as they do in Snapmaker Orca, except for speeds the creator set for a high-flow nozzle of their own. If Snapmaker adds high-flow speeds to more profiles, conversions will pick them up automatically.</p>
           </section>
           <section id="hardened-steel-nozzles">
             <h2>When should I turn on "Hardened steel nozzles", and why does it only appear for 0.4mm?</h2>
@@ -423,7 +423,7 @@
           <li><strong>Infill Density:</strong> Always carries over from your source file (sparse, skin, and skeleton infill).</li>
           <li><strong>Object Orientation:</strong> Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn.</li>
           <li><strong>Customized Print Settings:</strong> Supports, support painting, and custom print settings carry over whenever explicitly customized by the author.</li>
-          <li><strong>Speed & Acceleration:</strong> print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them.</li>
+          <li><strong>Speed & Acceleration:</strong> print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. If the creator printed with a high-flow nozzle, a speed they made slower than Snapmaker's stock goes to every toolhead. A faster one goes only to the toolheads you mark as having the Liber High Flow Hotend. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them.</li>
         </ul>
           </section>
           <section id="more-than-four-filaments">
