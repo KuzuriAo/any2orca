@@ -81,6 +81,15 @@ describe("bambuFilamentVariantLayout", () => {
     expect(bambuFilamentVariantLayout(unsaid, 4)?.slots.map((slot) => slot.standard)).toEqual([0, 2, 3, 5]);
   });
 
+  it("reads an X2D save, with six values for one filament and two for the next", () => {
+    const x2d = ["Direct Drive Standard", "Direct Drive High Flow", "Direct Drive E3D High Flow", "Bowden Standard", "Bowden High Flow", "Bowden E3D High Flow"];
+    const uneven = { nozzle_diameter: ["0.4", "0.4"], filament_self_index: ["1", "1", "2", "2", "2", "2", "2", "2"], filament_extruder_variant: ["Direct Drive Standard", "Bowden Standard", ...x2d] };
+    expect(bambuFilamentVariantLayout(uneven, 2)?.slots).toEqual([
+      { standard: 0, highFlow: null },
+      { standard: 2, highFlow: 3 },
+    ]);
+  });
+
   it("goes by the filament index, not the position", () => {
     const slots = bambuFilamentVariantLayout({ ...source, filament_self_index: [2, 2, 1], filament_extruder_variant: [STANDARD, HIGH_FLOW, STANDARD] }, 2)?.slots;
     expect(slots).toEqual([
@@ -98,7 +107,7 @@ describe("bambuFilamentVariantLayout", () => {
     expect(bambuFilamentVariantLayout({ ...source, filament_self_index: ["1", "1", "2", "3", "3", "0", "4"] }, 4)).toBeNull();
     expect(bambuFilamentVariantLayout({ ...source, filament_self_index: ["1", "1", "2", "3", "3", "4", "4.5"] }, 4)).toBeNull();
     expect(bambuFilamentVariantLayout({ ...source, filament_self_index: ["1", "1", "2", "3", "3", "4", { valueOf: () => 4 }] }, 4)).toBeNull();
-    expect(bambuFilamentVariantLayout({ ...source, filament_self_index: ["1", "1", "1", "1", "1", "2"], filament_extruder_variant: Array(6).fill(STANDARD) }, 2)).toBeNull(); // five values for one filament
+    expect(bambuFilamentVariantLayout({ ...source, filament_self_index: [...Array(11).fill("1"), "2"], filament_extruder_variant: Array(12).fill(STANDARD) }, 2)).toBeNull(); // eleven values for one filament
     expect(bambuFilamentVariantLayout({ ...source, filament_extruder_variant: [...source.filament_extruder_variant.slice(0, 6), 7] }, 4)).toBeNull();
     expect(bambuFilamentVariantLayout({ ...source, filament_self_index: "1,1,2" }, 2)).toBeNull();
     expect(bambuFilamentVariantLayout(source, 0)).toBeNull();

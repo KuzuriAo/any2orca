@@ -144,9 +144,10 @@ export function buildProjectSettings(
   // printer/preset's own unmodified default for a key.
   const bambuCustomizedKeys = parseDifferentSettingsToSystem(bambuSettings.different_settings_to_system);
 
-  // A two-nozzle source's per-nozzle values, reduced to the one-value-per-variant layout every step below expects.
-  const { settings: source, conflicts, variantIndex: sharedNozzleVariant } = collapseNozzleVariants(bambuSettings);
-  const variantIndex = detectVariantIndex(bambuSettings) ?? sharedNozzleVariant;
+  // The source's per-nozzle values, reduced to the [standard, high flow] pair every step below expects. Its own
+  // columns say which was used; the filament columns only stand in for them when a file names no print columns.
+  const { settings: source, conflicts, variantIndex: usedVariant } = collapseNozzleVariants(bambuSettings);
+  const variantIndex = usedVariant ?? detectVariantIndex(bambuSettings);
   const sharedKeys = Object.keys(bambuSettings).filter((k) => Object.hasOwn(baselineSettings, k));
 
   // Ordinary transfer: only keys the creator explicitly customized in

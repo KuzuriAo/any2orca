@@ -3,16 +3,20 @@ import { zipSync } from "fflate";
 import { Any2orcaError } from "../errors.js";
 import type { ConvertResponse } from "../schema.js";
 import { findSourceReader, type ParsedProject } from "../sources/index.js";
-import { adaptModelSettings } from "./adaptModelSettings.js";
+import { adaptLayerRanges, adaptModelSettings } from "./adaptModelSettings.js";
 import { setApplicationMetadata } from "./setApplicationMetadata.js";
-import { MODEL_SETTINGS_PATH, PROJECT_SETTINGS_PATH, SPECIAL_HANDLING, TOP_MODEL_PATH } from "./paths.js";
+import { LAYER_RANGES_PATH, MODEL_SETTINGS_PATH, PROJECT_SETTINGS_PATH, SPECIAL_HANDLING, TOP_MODEL_PATH } from "./paths.js";
 import { recenterAssembleItems } from "./recenterAssembleItems.js";
 import { recenterBuildItems } from "./recenterBuildItems.js";
 import { formatSize, LARGE_PROJECT_BYTES, safeUnzipSync } from "./safeUnzip.js";
+import { readNozzleColumns } from "../engine/nozzleColumns.js";
 import { shouldDropFromBambu } from "./shouldDropFromBambu.js";
 
 const utf8Decoder = new TextDecoder("utf-8");
 const utf8Encoder = new TextEncoder();
+
+/** The same limit the plate reading puts on this small settings file; a larger one is copied as it is. */
+const MAX_LAYER_RANGES_BYTES = 16 * 1024 * 1024;
 
 /** Where PrusaSlicer and the slicers built on it keep a project's print settings. */
 const OTHER_FORMAT_SETTINGS_PATH = "Metadata/Slic3r_PE.config";
@@ -103,9 +107,17 @@ export function applyConvertResponse(
     outputEntries[name] = data;
   }
 
+  const nozzleColumns = readNozzleColumns(parsed.request.projectSettings);
+  const layerRanges = outputEntries[LAYER_RANGES_PATH];
+  if (layerRanges && layerRanges.length <= MAX_LAYER_RANGES_BYTES) {
+    const text = utf8Decoder.decode(layerRanges);
+    const adapted = adaptLayerRanges(text, nozzleColumns);
+    if (adapted !== text) outputEntries[LAYER_RANGES_PATH] = utf8Encoder.encode(adapted);
+  }
+
   const modelSettingsBytes = zipEntries[MODEL_SETTINGS_PATH];
   if (modelSettingsBytes) {
-    const adapted = adaptModelSettings(utf8Decoder.decode(modelSettingsBytes));
+    const adapted = adaptModelSettings(utf8Decoder.decode(modelSettingsBytes), nozzleColumns);
     const recentered = recenterAssembleItems(adapted, response.shifts, warnings);
     outputEntries[MODEL_SETTINGS_PATH] = utf8Encoder.encode(recentered);
   }

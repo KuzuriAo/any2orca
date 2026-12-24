@@ -14,7 +14,7 @@
  * Everything read here comes from the file, which is untrusted: numbers are range-checked, lists are capped, and a
  * file that names more than the caps allow is read up to them.
  */
-import { MODEL_SETTINGS_PATH, TOP_MODEL_PATH } from "./paths.js";
+import { LAYER_RANGES_PATH, MODEL_SETTINGS_PATH, TOP_MODEL_PATH } from "./paths.js";
 import { hasPaintAttribute, scanMeshPaint, type MeshPaint, type PaintRequest } from "./meshPaint.js";
 import type { PartPlacement } from "./objectWorldBboxXY.js";
 import { xmlBlocks, xmlTags } from "./xmlBlocks.js";
@@ -163,7 +163,6 @@ export interface PlateFilaments {
 
 const utf8Decoder = new TextDecoder("utf-8");
 
-const LAYER_RANGES_PATH = "Metadata/layer_config_ranges.xml";
 const LAYER_PROFILES_PATH = "Metadata/layer_heights_profile.txt";
 const CUSTOM_GCODE_PATH = "Metadata/custom_gcode_per_layer.xml";
 /** Small settings files; a larger one isn't read. */

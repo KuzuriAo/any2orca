@@ -55,9 +55,44 @@ describe("collapseNozzleVariants", () => {
   it("changes nothing for a single-nozzle file or a layout it can't read", () => {
     const single = { nozzle_diameter: ["0.4"], print_extruder_id: ["1", "1"], print_extruder_variant: [STD, HF], outer_wall_speed: ["210", "350"] };
     expect(collapseNozzleVariants(single).settings).toBe(single);
-    const uneven = h2c({ print_extruder_id: ["1", "1", "2"], print_extruder_variant: [STD, HF, STD], outer_wall_speed: ["50", "60", "50"] });
-    expect(collapseNozzleVariants(uneven).settings).toBe(uneven);
     const mismatched = h2c({ print_extruder_variant: [STD, HF, STD, STD] });
     expect(collapseNozzleVariants(mismatched).settings).toBe(mismatched);
+    const endless = h2c({ print_extruder_id: Array.from({ length: 100_000 }, (_, i) => String(i)), print_extruder_variant: Array(100_000).fill(STD) });
+    expect(collapseNozzleVariants(endless).settings).toBe(endless);
+  });
+
+  // The columns each printer has in Bambu Studio 2.9.2's own profiles. The creator set 50 on the standard nozzle; the
+  // other columns keep Bambu's values.
+  const E3D = "Direct Drive E3D High Flow";
+  const TPU_HF = "Direct Drive TPU High Flow";
+  const TPU285 = "Direct Drive TPU285";
+  const LAYOUTS: [string, string[], string[], string[]][] = [
+    ["P2S and H2S", ["1", "1", "1"], [STD, HF, E3D], ["50", "500", "450"]],
+    ["H3C and P3C", ["1", "1", "1"], [STD, HF, TPU285], ["50", "500", "200"]],
+    ["H2C", ["1", "1", "1", "2", "2"], [STD, HF, E3D, STD, HF], ["50", "500", "450", "50", "500"]],
+    ["H2D", ["1", "1", "1", "2", "2", "2", "2"], [STD, HF, E3D, STD, HF, TPU_HF, E3D], ["50", "500", "450", "50", "500", "300", "450"]],
+    ["X2D", ["1", "1", "1", "2", "2", "2"], [STD, HF, E3D, "Bowden Standard", "Bowden High Flow", "Bowden E3D High Flow"], ["50", "500", "450", "30", "40", "45"]],
+  ];
+  it.each(LAYOUTS)("finds the standard and high-flow columns of the %s", (_, ids, variants, values) => {
+    const source = { print_extruder_id: ids, print_extruder_variant: variants, outer_wall_speed: values, travel_short_distance_acceleration: values };
+    const { settings, conflicts } = collapseNozzleVariants(source);
+    expect(settings.outer_wall_speed).toEqual(["50", "500"]);
+    expect(settings.travel_short_distance_acceleration).toEqual(["50", "500"]);
+    expect(conflicts.size).toBe(0);
+  });
+
+  it("takes the E3D column as the high-flow one when that nozzle is installed", () => {
+    const p2s = { nozzle_volume_type: ["E3D High Flow"], print_extruder_id: ["1", "1", "1"], print_extruder_variant: [STD, HF, E3D], outer_wall_speed: ["200", "500", "80"] };
+    expect(collapseNozzleVariants(p2s)).toMatchObject({ settings: { outer_wall_speed: ["200", "80"] }, variantIndex: 1 });
+  });
+
+  it("reads a mix of nozzle types on one extruder (the H3C's Hybrid) as standard", () => {
+    const h3c = { nozzle_volume_type: ["Hybrid"], print_extruder_id: ["1", "1", "1"], print_extruder_variant: [STD, HF, TPU285], outer_wall_speed: ["50", "60", "60"] };
+    expect(collapseNozzleVariants(h3c).variantIndex).toBe(0);
+  });
+
+  it("gives one value when no nozzle has a high-flow column", () => {
+    const four = { print_extruder_id: ["1", "2", "3", "4"], print_extruder_variant: [STD, STD, STD, STD], outer_wall_speed: ["50", "50", "50", "50"] };
+    expect(collapseNozzleVariants(four).settings.outer_wall_speed).toEqual(["50"]);
   });
 });

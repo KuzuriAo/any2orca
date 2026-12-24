@@ -17,8 +17,10 @@ export interface FilamentVariantLayout {
   slots: FilamentVariantPositions[];
 }
 
-/** Most variants a slicer stores for one filament (standard and high flow today). */
+/** Most variants an Orca-family slicer stores for one filament (standard and high flow today). */
 const MAX_STEP = 4;
+/** Most variants Bambu Studio can store for one filament: its five nozzle types, direct drive and Bowden (the X2D has six). */
+const MAX_BAMBU_VARIANTS = 10;
 
 /**
  * How a source saved by Snapmaker Orca (or another Orca-family slicer)
@@ -79,7 +81,7 @@ export function bambuFilamentEntries(source: JsonRecord, slotCount: number): Bam
   const owners = source.filament_self_index;
   const variants = source.filament_extruder_variant;
   if (!Array.isArray(owners) || !Array.isArray(variants) || slotCount < 1 || owners.length !== variants.length) return null;
-  if (owners.length <= slotCount || owners.length > slotCount * MAX_STEP || !variants.every((v) => typeof v === "string")) return null;
+  if (owners.length <= slotCount || owners.length > slotCount * MAX_BAMBU_VARIANTS || !variants.every((v) => typeof v === "string")) return null;
 
   const entries: number[][] = Array.from({ length: slotCount }, () => []);
   for (const [index, owner] of owners.entries()) {
@@ -87,7 +89,7 @@ export function bambuFilamentEntries(source: JsonRecord, slotCount: number): Bam
     if (!Number.isInteger(n) || n < 1 || n > slotCount) return null;
     entries[n - 1].push(index);
   }
-  if (entries.some((own) => own.length === 0 || own.length > MAX_STEP)) return null;
+  if (entries.some((own) => own.length === 0 || own.length > MAX_BAMBU_VARIANTS)) return null;
   return { length: owners.length, entries };
 }
 

@@ -7,10 +7,9 @@
  * Everything here reads a file's text, which is untrusted: only matching lines are removed, nothing is run or built
  * from it, and a file past the size limit is left as it is.
  */
+import { LAYER_RANGES_PATH, MODEL_SETTINGS_PATH } from "./paths.js";
 
 const LAYER_PROFILES_PATH = "Metadata/layer_heights_profile.txt";
-const LAYER_RANGES_PATH = "Metadata/layer_config_ranges.xml";
-const MODEL_SETTINGS_PATH = "Metadata/model_settings.config";
 /** The same limit the plate reading puts on these small settings files. */
 const MAX_BYTES = 16 * 1024 * 1024;
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { adaptModelSettings } from "./adaptModelSettings.js";
+import { readNozzleColumns } from "../engine/nozzleColumns.js";
+import { adaptLayerRanges, adaptModelSettings } from "./adaptModelSettings.js";
 
 describe("adaptModelSettings", () => {
   it("strips the filament_volume_maps line, leaving everything else untouched", () => {
@@ -56,6 +57,57 @@ describe("adaptModelSettings", () => {
 
     it("preserves CRLF line endings on a collapsed line", () => {
       expect(adaptModelSettings('<metadata key="x" value="50,nil"/>\r\nkeep\r\n')).toBe('<metadata key="x" value="50"/>\r\nkeep\r\n');
+    });
+  });
+
+  describe("with the source printer's column names", () => {
+    const [STD, HF, E3D, TPU] = ["Direct Drive Standard", "Direct Drive High Flow", "Direct Drive E3D High Flow", "Direct Drive TPU285"];
+    const h2c = readNozzleColumns({ print_extruder_id: ["1", "1", "1", "2", "2"], print_extruder_variant: [STD, HF, E3D, STD, HF] });
+    const h3c = readNozzleColumns({ print_extruder_id: ["1", "1", "1"], print_extruder_variant: [STD, HF, TPU] });
+    const x2d = readNozzleColumns({ print_extruder_id: ["1", "1", "2", "2"], print_extruder_variant: [STD, HF, "Bowden Standard", "Bowden High Flow"] });
+    const line = (value: string) => `<metadata key="outer_wall_speed" value="${value}"/>\n`;
+
+    it("keeps an override set only for the second nozzle", () => {
+      expect(adaptModelSettings(line("nil,nil,nil,50,nil"), h2c)).toBe(line("50"));
+      expect(adaptModelSettings(line("nil,nil,40,nil"), x2d)).toBe(line("40"));
+    });
+
+    it("uses the lower value when both nozzles have one", () => {
+      expect(adaptModelSettings(line("80,nil,nil,50,nil"), h2c)).toBe(line("50"));
+    });
+
+    it("keeps a high-flow value next to the standard one, and drops the other columns", () => {
+      expect(adaptModelSettings(line("50,60,nil"), h3c)).toBe(line("50,60"));
+      expect(adaptModelSettings(line("50,60,40"), h3c)).toBe(line("50,60"));
+      expect(adaptModelSettings(line("nil,nil,40"), h3c)).toBe("");
+    });
+
+    it("leaves a list of another length, a single value and a setting that isn't per nozzle as they are", () => {
+      for (const text of [line("50"), line("50,60"), '<metadata key="matrix" value="1,0,1"/>\n']) expect(adaptModelSettings(text, h3c)).toBe(text);
+    });
+  });
+
+  // Snapmaker Orca 2.4.0 refuses the file for a `nil` in a height range too, with the same message.
+  describe("settings of a height range", () => {
+    const range = (value: string) => `<objects>\n <object id="1">\n  <range min_z="1" max_z="3">\n   <option opt_key="layer_height">0.2</option>\n${value}  </range>\n </object>\n</objects>\n`;
+    const option = (value: string) => `   <option opt_key="outer_wall_speed">${value}</option>\n`;
+    const h3c = readNozzleColumns({ print_extruder_id: ["1", "1", "1"], print_extruder_variant: ["Direct Drive Standard", "Direct Drive High Flow", "Direct Drive TPU285"] });
+
+    it("writes the standard value of a list with nil, with or without column names", () => {
+      expect(adaptLayerRanges(range(option("50,nil,nil")), h3c)).toBe(range(option("50")));
+      expect(adaptLayerRanges(range(option("50,nil")))).toBe(range(option("50")));
+    });
+
+    it("drops an option with no standard value and leaves the rest of the file alone", () => {
+      expect(adaptLayerRanges(range(option("nil,nil,40")), h3c)).toBe(range("   "));
+      expect(adaptLayerRanges(range(option("50")), h3c)).toBe(range(option("50")));
+    });
+
+    it("stays fast on a crafted file", () => {
+      const hostile = `${" ".repeat(500_000)}${"<option ".repeat(100_000)}<option${" ".repeat(500_000)}`;
+      const start = performance.now();
+      expect(adaptLayerRanges(hostile)).toBe(hostile);
+      expect(performance.now() - start).toBeLessThan(2_000);
     });
   });
 });
