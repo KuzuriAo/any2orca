@@ -18,7 +18,7 @@ import { NOZZLE_VARIANT_KEYS } from "../engine/collapseNozzleVariants.js";
 /**
  * - `u1-hotends`: two values, the U1's standard hotend, then the Liber High Flow Hotend.
  * - `flow-variants`: two values, another printer's standard nozzle, then its high-flow nozzle.
- * - `nozzle-variants`: one value per nozzle of a two-nozzle printer, standard then high flow for each.
+ * - `nozzle-variants`: a two-nozzle printer's values, one per nozzle type for its first nozzle, then for its second.
  */
 export const VALUE_LAYOUTS = ["u1-hotends", "flow-variants", "nozzle-variants"] as const;
 /** One of {@link VALUE_LAYOUTS}, the values this release knows; {@link ValueLayout} also allows ones a later release adds. */
@@ -30,7 +30,7 @@ export type ValueLayout = KnownValueLayout | (string & {});
 export const VALUE_LAYOUT_TEXT: Readonly<Record<KnownValueLayout, string>> = {
   "u1-hotends": "Two values: standard hotend, then Liber High Flow Hotend.",
   "flow-variants": "Two values: the original printer's standard nozzle, then its high-flow nozzle.",
-  "nozzle-variants": "One value per nozzle of the original printer, standard then high flow for each.",
+  "nozzle-variants": "One value per nozzle type (standard, high flow and so on) of the original printer's first nozzle, then of its second.",
 };
 
 const FILAMENT_PAIRS: ReadonlySet<string> = new Set(FILAMENT_FLOW_VARIANT_KEYS);

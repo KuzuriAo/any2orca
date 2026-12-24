@@ -58,10 +58,22 @@ The comparison follows Snapmaker Orca's own rules, so a difference is a real one
 - **A setting only one file has** is shown as "only in source (A)" or "only in target (B)": the source is the first file you give, the target is the second file or the stock profile. A setting Snapmaker Orca doesn't have at all (usually another slicer's own setting, which may exist in Snapmaker Orca under a different name) is shown as "not a Snapmaker Orca setting". The comparison never guesses that two differently named settings are the same.
 - **Values worth a look are marked.** Each value is measured against a U1 profile: the stock profile you compare with, or, for two files, the profile the first file would convert with. A speed or acceleration above the U1's machine limits is marked "above the U1's limit (capped)" (the conversion caps it), and a speed, acceleration or filament max volumetric speed above Snapmaker's stock value is marked "above stock" (22 mm³/s, or 40 with a high-flow hotend, for max volumetric speed). Snapmaker's own stock values are never marked, even where its 0.20mm Standard high-flow speeds are above the machine limit by design. These rows come first; in JSON each has `attention: "above-limit"` or `"above-stock"`.
 - **Rows follow Snapmaker Orca's settings pages,** in the order the pages show them. Each row in the JSON carries its `page` and `section` (for example "Speed" and "Acceleration"), so a screen can group rows under those headings; a setting Snapmaker Orca shows on no page has neither.
-- **Paired values are explained.** Some settings hold two values: the U1 stores some speeds and filament values once for the standard hotend and once for the Liber High Flow Hotend, and other Bambu-lineage printers once per flow variant of their nozzle. A two-nozzle printer such as the H2D stores them per nozzle. A group that has such values gets a note under its heading (for example "Two values: standard hotend, then Liber High Flow Hotend."), and in JSON each such row has `layout: { "a": ..., "b": ... }` with `"u1-hotends"`, `"flow-variants"` or `"nozzle-variants"` for each side. The layout comes from each side's own settings, never from a file's name, and a list of one value per filament has none. `valueLayoutNotes(group.rows)` gives the notes.
+- **Paired values are explained.** A setting with one value per hotend or nozzle type gets a note saying which is which. See [Paired values](#paired-values).
 - **Bookkeeping is left out:** entries that record how a file was saved rather than how it prints, such as preset inheritance and the changed-settings list.
 
 The names, groups and stock values come from the Snapmaker Orca release the profiles are pinned to, recorded in every result.
+
+### Paired values
+
+Some settings hold more than one value, and what each one is for depends on the printer. A group with such values gets a note under its heading, for example "Two values: standard hotend, then Liber High Flow Hotend." In JSON, each such row has `layout: { "a": ..., "b": ... }`, with one of these for each side:
+
+| `layout` | Whose values | What they are |
+|---|---|---|
+| `"u1-hotends"` | The U1's | The standard hotend's, then the Liber High Flow Hotend's |
+| `"flow-variants"` | Another printer's with one nozzle and two values | The standard nozzle's, then the high-flow nozzle's |
+| `"nozzle-variants"` | A two-nozzle printer's, such as the H2D or H2C | One per nozzle type for the first nozzle, then for the second |
+
+The layout comes from each side's own settings, never from a file's name. A list of one value per filament has none, and neither has one nozzle's list of three or more types (a P2S or H3C). `valueLayoutNotes(group.rows)` gives the notes.
 
 ## In your own code
 

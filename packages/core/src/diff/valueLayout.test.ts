@@ -14,6 +14,12 @@ describe("valueLayout", () => {
     expect(valueLayout("outer_wall_speed", 2, {})).toBe("u1-hotends");
     expect(valueLayout("outer_wall_speed", 2, p1s)).toBe("flow-variants");
     expect(valueLayout("outer_wall_speed", 4, h2d)).toBe("nozzle-variants");
+    const h2c = { printer_model: "Bambu Lab H2C", print_extruder_id: ["1", "1", "1", "2", "2"] };
+    expect(valueLayout("outer_wall_speed", 5, h2c)).toBe("nozzle-variants");
+  });
+
+  it("gives no layout to one nozzle's three types, which no note describes", () => {
+    expect(valueLayout("outer_wall_speed", 3, { printer_model: "Bambu Lab P2S", print_extruder_id: ["1", "1", "1"] })).toBeUndefined();
   });
 
   it("gives no layout to single values, unpaired settings or lists of filaments", () => {
