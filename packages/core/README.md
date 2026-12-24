@@ -35,11 +35,9 @@ The full reference, with exit codes, the state file and `telemetry`, is in [`doc
 
 ## Library
 
-Every exported function and type is in the [API reference](https://docs.any2orca.com). The common paths:
+Every exported function and type is in the [API reference](https://docs.any2orca.com). The common paths are below.
 
-What stays stable: everything the library exports is supported, and a release only adds to it. A new option is optional, a result can gain fields, an interface you implement yourself (such as `ProfileSource`) only gains optional members, and a list of values the library returns (a source maker, an error code, a change reason, a conversion stage, a diff status) can gain values, so handle one you don't recognize; each list's known values are exported next to its type, for example `SOURCE_VENDORS` beside `SourceVendor`. A file format (the output stamp, a presets file, the profile catalog, the stats event) changes shape only with a new version number, and older ones keep being read. Nothing is removed or renamed outside a major release, and only after a deprecation notice. The same holds for the CLI's commands, flags, exit codes and JSON output, and for the partner hand-off. Checks in CI compare the API's shape, and the CLI's commands and options, with committed records, so a change to either is deliberate.
-
-Every filament in the source stays in the output: all of them, with their colors, brands, types and order, however many. The U1 loads four at a time, but a project can use many more, swapped in at the pauses the user plans in Snapmaker Orca, and that planning depends on the file's own order. A project with fewer filaments than the U1's four toolheads gets copies of its last filament up to four, as Snapmaker Orca adds them when a project is switched to the U1, each in a new color; no object uses them, and What changed says so. `report.filaments` lists each of the source's slots with the name it had and the name it has. The model's own metadata in `3D/3dmodel.model` (designer, license, copyright, title, description) stays as it was; only `Application` changes, to the Snapmaker Orca release the file is made for.
+### Convert a file
 
 ```js
 import { readFile, writeFile } from "node:fs/promises";
@@ -51,7 +49,9 @@ await writeFile("model_U1.3mf", output);
 console.log(report.profile.displayName, report.notes);
 ```
 
-In a UI, open once and convert as often as the user changes options:
+### Convert in a UI
+
+Open the project once, and convert as often as the user changes options:
 
 ```js
 import { openProject } from "any2orca";
@@ -62,7 +62,88 @@ const choice = await project.matchProfile(profiles);
 const { output, report } = await project.convert({ profiles, profileId: choice.profileId });
 ```
 
-`info.plateFilaments` says which filaments each plate uses, how (its objects, a part, paint, a filament set for a range of heights, supports, a tool change at a layer) and between which heights, with the most a plate needs at the same height (`mostAtOnce`, and on a plate with several objects the most any one of them needs, `mostAtOnceInOneObject`: moving objects can only help when that fits). The U1 prints with four at a time, so this is what to load for each plate; `report.plateFilaments` is the same for the converted file, and `report.notes` says in words when a plate needs more at once than the U1 has toolheads, or needs filament changes at pauses. The heights are read from the model, not from a slice, so `mostAtOnce` is an estimate: a filament counts from the lowest to the highest point it is used at, except on the layers between two separate runs, where the layers are known (`spans` lists the runs of a filament that is done and comes back). Where the plate's layers can be worked out from the file, each filament also has `firstLayer` and `lastLayer`, numbered from 1 as Snapmaker Orca's layer slider numbers them, `pauses` lists the plate's pauses with the layer the slider shows each on (`layer`) and the layer the print stops before (`stopsBefore`), `markedLayers` lists the layers that already have a color change, a pause or custom G-code, and `hiddenMarks` lists the marks Snapmaker Orca's layer slider doesn't show, because an earlier one in the file is on the same layer: any edit on the slider deletes them. The `layerHeight` option (in mm, one of the heights the catalog's profiles for the nozzle have: `catalog.list({ nozzleDiameter })` and each one's `layerHeight`) converts the project with one layer height, replacing the creator's variable layer heights, the layer heights set for ranges of an object's height and the layer heights set on objects; `report.notes` says what it replaced, and the file's version note records it. Each plate also has `layerHeights`, the thinnest and thickest layer it prints in mm (the first layer aside; variable layer heights included), `layerRuns`, its layers from the bottom up as runs of equally thick ones, and a conversion whose layers fall outside the range Snapmaker's profiles use for your nozzle (0.08 to 0.32 mm for 0.4, 0.12 to 0.42 for 0.6, 0.04 to 0.14 for 0.2, 0.16 to 0.56 for 0.8) says so in a `nozzle` note, since Snapmaker Orca slices them as they are, with no warning. `planFilamentSwaps(plate, 4)` says how a plate with more filaments than the U1 has toolheads, but no more at the same height, prints on them: the filaments to load at the start, which share a toolhead one after the other, the layers the pause for each change can go on, which of the plate's pauses are already there, and, for a change with none, a layer to add one on (`suggestedLayer`: never a layer that has a color change, where Snapmaker Orca can't add a pause, and the same layer for several changes when one stop can serve them); `report.swapPlans` holds it for each such plate of the converted file, and its note says it in words. The layer numbers are worked out from the file, not from a slice, so the note asks for a check of the sliced preview before printing and says why. The [plate-filaments example](https://github.com/KuzuriAo/any2orca/tree/main/examples/plate-filaments) prints a loading plan from it. `swapSheet(plan, plate, info.filaments)` turns a plan into the steps to follow at the printer, in order, with each filament's name: what to set in Snapmaker Orca, what to load, and what to take out and load at each pause. `swapSheetText()` gives them as text to copy or print, which `any2orca inspect --swap-sheet` prints. `colorList(plate, info.filaments)` gives the colors a plate prints in by layer, with each pause, for a plate whose colors are set by layer alone (null otherwise), and `colorListText()` gives them as text to paste beside a shared model, which `any2orca inspect --color-list` prints. `catalog.sharedLayerFilamentLimit` is the highest filament number a Snapmaker Orca release prints in every layer shared with a lower-numbered filament (16 for 2.4.0 and 2.4.1, null for a release without the limit); a conversion notes a plate that goes past it, and [Snapmaker Orca releases](https://github.com/KuzuriAo/any2orca/blob/main/docs/snapmaker-orca-releases.md) says why.
+Never re-implement profile matching in a UI: use `matchProfile()`, so every UI picks the same profile for the same file.
+
+[Build your own UI](https://github.com/KuzuriAo/any2orca/blob/main/docs/build-your-own-ui.md) has the rules every front end must follow.
+
+### What a conversion keeps
+
+- **Every filament.** All of them stay in the output, with their colors, brands, types and order, however many. The U1 loads four at a time, but a project can use many more, swapped in at the pauses the user plans in Snapmaker Orca, and that planning depends on the file's own order.
+- **The model's own metadata.** The designer, license, copyright, title and description in `3D/3dmodel.model` stay as they were. Only `Application` changes, to the Snapmaker Orca release the file is made for.
+
+A project with fewer than four filaments gets copies of its last one, up to the U1's four toolheads, each in a new color. Snapmaker Orca adds the same ones when a project is switched to the U1. No object uses them, and What changed says so.
+
+`report.filaments` lists each of the source's slots with the name it had and the name it has.
+
+### Which filaments each plate uses
+
+The U1 prints with four filaments at a time. `info.plateFilaments` says what to load for each plate, and `report.plateFilaments` is the same for the converted file.
+
+| Field | What it says |
+|---|---|
+| `filaments` | Each filament the plate uses, how (`uses`: its objects, a part, paint, a range of heights, supports, a tool change at a layer) and between which heights (`from` and `to`, in mm) |
+| `mostAtOnce` | The most filaments the plate needs at the same height |
+| `mostAtOnceInOneObject` | The most any one object needs, on a plate with several. Moving objects to another plate can only help when this is four or fewer |
+| `pauses` | The plate's pauses, each with the layer Snapmaker Orca's layer slider shows it on (`layer`) and the layer the print stops before (`stopsBefore`) |
+| `markedLayers` | The layers that already have a color change, a pause or custom G-code |
+| `hiddenMarks` | The marks the layer slider doesn't show, because an earlier one in the file is on the same layer. Any edit on the slider deletes them |
+
+- **Layer numbers.** Where the plate's layers can be worked out from the file, each filament also has `firstLayer` and `lastLayer`, numbered from 1 as the layer slider numbers them. A filament that is done and comes back has `spans`, one for each run.
+- **`mostAtOnce` is an estimate.** The heights are read from the model, not from a slice. A filament counts from the lowest to the highest point it is used at, except between two separate runs where the layers are known.
+- **In words.** `report.notes` says when a plate needs more filaments at once than the U1 has toolheads, or needs filament changes at pauses.
+
+Every field is in the reference: [`PlateFilaments`](https://docs.any2orca.com/interfaces/index.PlateFilaments).
+
+### Plates with more than four filaments
+
+A plate can use more filaments than the U1 has toolheads, as long as it needs no more than four at the same height. Some filaments then share a toolhead, and the print pauses while you change them. `planFilamentSwaps()` works out how, and `swapSheet()` turns the plan into steps to follow at the printer:
+
+```js
+import { planFilamentSwaps, swapSheet, swapSheetText } from "any2orca";
+
+for (const plate of info.plateFilaments) {
+  const plan = planFilamentSwaps(plate, 4); // null when the plate needs no plan, or can't have one
+  const sheet = plan && swapSheet(plan, plate, info.filaments);
+  if (sheet) console.log(swapSheetText(sheet));
+}
+```
+
+A plan ([`SwapPlan`](https://docs.any2orca.com/interfaces/index.SwapPlan)) says:
+
+- which filaments to load at the start (`load`);
+- which filaments share a toolhead, one after the other (`shared`);
+- for each change, the layers its pause can go on (`pauseLayers`), and which of the plate's pauses are already there (`pauses`);
+- for a change with no pause yet, a layer to add one on (`suggestedLayer`). It is never a layer with a color change, where Snapmaker Orca can't add a pause, and several changes get the same layer when one stop can serve them.
+
+`report.swapPlans` holds the plan for each such plate of the converted file, and the plate's note says it in words. The layer numbers are worked out from the file, not from a slice, so check the sliced preview before printing.
+
+These give the steps or the colors as data, and as text to copy, print or share:
+
+| Function | What it gives | Command line |
+|---|---|---|
+| `swapSheet()`, `swapSheetText()` | The steps in order, with each filament's name: what to set in Snapmaker Orca, what to load, and what to take out and load at each pause | `any2orca inspect --swap-sheet` |
+| `colorList()`, `colorListText()` | The colors a plate prints in by layer, with each pause, to paste beside a shared model. Null unless the plate's colors are set by layer alone | `any2orca inspect --color-list` |
+
+The [plate-filaments example](https://github.com/KuzuriAo/any2orca/tree/main/examples/plate-filaments) prints a loading plan, the steps and the color list.
+
+**Filament 17 and up.** Snapmaker Orca 2.4.0 to 2.4.3 can leave a filament numbered 17 or higher out of some layers when the filament 16 numbers below it prints on the same plate. A conversion notes a plate this can happen on. `catalog.sharedLayerFilamentLimit` is the limit for a release: 16 for these, null for a release without it. [Snapmaker Orca releases](https://github.com/KuzuriAo/any2orca/blob/main/docs/snapmaker-orca-releases.md) says why.
+
+### Layer heights
+
+Snapmaker's U1 profiles use these layer heights:
+
+| Nozzle | Layer heights |
+|---|---|
+| 0.2 mm | 0.04 to 0.14 mm |
+| 0.4 mm | 0.08 to 0.32 mm |
+| 0.6 mm | 0.12 to 0.42 mm |
+| 0.8 mm | 0.16 to 0.56 mm |
+
+- **The creator's layers are kept.** When some fall outside your nozzle's range, a note under the topic `layers` says so, since Snapmaker Orca slices them as they are, with no warning.
+- **One layer height instead.** The `layerHeight` option (in mm) replaces the creator's variable layer heights and the ones set on objects or for ranges of an object's height. Pick a height that one of the nozzle's profiles has: `catalog.list({ nozzleDiameter })` gives the profiles, each with its `layerHeight`. `report.notes` says what was replaced, and the file's version note records it.
+- **What a plate prints.** Each entry of `info.plateFilaments` has `layerHeights`, its thinnest and thickest layer in mm (the first layer aside), and `layerRuns`, its layers from the bottom up as runs of equally thick ones.
+
+### Profiles
 
 Profiles come from a source you pass in; the library never fetches anything on its own:
 
@@ -72,7 +153,14 @@ Profiles come from a source you pass in; the library never fetches anything on i
 | `dirProfileSource(dir)` from `any2orca/node` | A catalog folder (newer or custom profiles) |
 | `fetchProfileSource(url)` | A copy of `any2orca-profiles/data` served by your site |
 | `memoryProfileSource({ index, profiles })` | Data you already have in memory |
-| Your own `{ readIndex, readProfile }` | Anything else; add `release(path)` to serve older Snapmaker Orca releases, and `readSource(path)` to serve the PrusaSlicer presets (`sources/prusaslicer/*.json`), without which a PrusaSlicer project has every mapped print setting carried |
+| Your own `{ readIndex, readProfile }` | Anything else |
+
+Your own source can have two more functions:
+
+- `release(path)` serves older Snapmaker Orca releases.
+- `readSource(path)` serves the PrusaSlicer presets (`sources/prusaslicer/*.json`). Without it, a PrusaSlicer project has every mapped print setting carried.
+
+### Snapmaker Orca releases
 
 A catalog holds the profiles of each Snapmaker Orca release any2orca supports, and conversions use the newest unless you pass `snapmakerOrcaVersion`:
 
@@ -88,9 +176,9 @@ const { output } = await convert(bytes, { profiles: catalog, snapmakerOrcaVersio
 
 More in [Snapmaker Orca releases](https://github.com/KuzuriAo/any2orca/blob/main/docs/snapmaker-orca-releases.md).
 
-Never re-implement profile matching in a UI: use `matchProfile()`, so every UI picks the same profile for the same file.
+### Presets
 
-Presets (your own tuned print settings, applied to other files; see [`docs/presets.md`](https://github.com/KuzuriAo/any2orca/blob/main/docs/presets.md)):
+A preset is your own tuned print settings, applied to other files:
 
 ```js
 import { extractPreset } from "any2orca";
@@ -99,13 +187,26 @@ const { preset, changes, notes } = await extractPreset(tunedBytes, { profiles })
 const { output, report } = await project.convert({ profiles, preset: { ...preset, name: "My settings" } });
 ```
 
-More tools:
+`parsePresetFile()` and `serializePresets()` read and write the `any2orca-presets` file format, with size and count limits. More in [Presets](https://github.com/KuzuriAo/any2orca/blob/main/docs/presets.md).
+
+### Compare settings
 
 | Function | What it does | Guide |
 |---|---|---|
-| `parsePresetFile()`, `serializePresets()` | Read and write the `any2orca-presets` file format, with size and count limits | [Presets](https://github.com/KuzuriAo/any2orca/blob/main/docs/presets.md) |
 | `report.whatChanged`, `formatWhatChanged()` | What the conversion changed, grouped by why; as text with `formatWhatChanged()`, and with every difference when you pass `explain: true` | [What changed](https://github.com/KuzuriAo/any2orca/blob/main/docs/what-changed.md) |
 | `diffSettings()` | Compare any two sets of settings | [Compare settings](https://github.com/KuzuriAo/any2orca/blob/main/docs/compare-settings.md) |
+
+### What stays stable
+
+Everything the library exports is supported, and a release only adds to it:
+
+- **Options and results.** A new option is optional, and a result can gain fields.
+- **Interfaces you implement yourself**, such as `ProfileSource`, only gain optional members.
+- **Lists of values the library returns** (a source maker, an error code, a change reason, a conversion stage, a diff status) can gain values, so handle one you don't recognize. Each list's known values are exported next to its type, for example `SOURCE_VENDORS` beside `SourceVendor`.
+- **File formats** (the output stamp, a presets file, the profile catalog, the stats event) change shape only with a new version number, and older ones keep being read.
+- **Removals.** Nothing is removed or renamed outside a major release, and only after a deprecation notice.
+
+The same holds for the CLI's commands, flags, exit codes and JSON output, and for the partner hand-off. Checks in CI compare the API's shape, and the CLI's commands and options, with committed records, so a change to either is deliberate.
 
 ## Web Worker
 
@@ -140,9 +241,22 @@ A call that fails throws `Any2orcaError`. Its `code` is stable, so a UI can bran
 | `invalid_preset` | A preset or presets file that is malformed, over a limit, or can't be used with the options given |
 | `preset_base_unknown` | A preset can't be made from this file: it isn't set up for a profile in the catalog |
 
-The error's message, and every entry in `report.notes`, is written for the person converting and doesn't name the library. Any app can show it as it is. `notes` is one list sorted by topic (`NOTE_TOPICS`: `filament-diameter`, `plate-filaments`, `nozzle`, `profile`, `layers`, `filament-presets`, `source`, `settings`, `plates`), each topic's headline first, every note once, with the filament slots it names (`slots`, 1-based); `report.warnings`, `report.profileNotes` and `filamentNotes(report)` hold the same sentences in older shapes, so an app shows `notes` or those, not both. The wording can change in any release, so branch on the error's `code`, or on whether there are any notes at all, never on the text.
+### Showing messages and notes
 
-**A report to paste into a bug report.** `problemReport({ inspection, report, error, stage, options, catalog, app })` returns a text summary of what was converted and what came of it, for a "Copy report" button or a log: versions, where it ran (`describeEnvironment()`), the project's slicer, printer and counts, its filaments and each plate's, the options, the result or the error's code and step, and the notes. It holds no file name, object names, paths or error message, and includes a note's text only when the wording can't quote the file (`PLAIN_NOTES` lists them; any other note appears as its topic). It only builds the text: nothing is sent.
+The error's message, and every entry in `report.notes`, is written for the person converting and doesn't name the library. Any app can show it as it is.
+
+- **One list.** `notes` holds every note once, sorted by topic, each topic's headline first, with the filament slots it names (`slots`, 1-based).
+- **Topics**, in order (`NOTE_TOPICS`): `filament-diameter`, `plate-filaments`, `nozzle`, `profile`, `layers`, `filament-presets`, `source`, `settings`, `plates`.
+- **Older shapes.** `report.warnings`, `report.profileNotes` and `filamentNotes(report)` hold the same sentences, so show `notes` or those, not both.
+- **Never branch on the text.** The wording can change in any release. Use the error's `code`, or whether there are any notes at all.
+
+### A report to paste into a bug report
+
+`problemReport({ inspection, report, error, stage, options, catalog, app })` returns a text summary of what was converted and what came of it, for a "Copy report" button or a log.
+
+- **What's in it:** versions, where it ran (`describeEnvironment()`), the project's slicer, printer and counts, its filaments and each plate's, the options, the result or the error's code and step, and the notes.
+- **What isn't:** no file name, object names, paths or error message. A note's text is included only when the wording can't quote the file (`PLAIN_NOTES` lists them); any other note appears as its topic.
+- **Nothing is sent.** It only builds the text.
 
 ## Strict content security policies
 
