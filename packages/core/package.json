@@ -1,6 +1,7 @@
 {
   "name": "any2orca",
-  "version": "0.26.0",
+  "version": "0.27.0",
+  "outputAffecting": "a project printed with a high-flow nozzle is set up for the U1's standard hotends unless you mark toolheads as having the Liber High Flow Hotend; print speeds a creator changed are kept from every current Bambu printer",
   "description": "Convert Bambu Studio, OrcaSlicer, Creality Print, Anycubic Slicer Next, ElegooSlicer, Flash Studio, QIDI Studio and PrusaSlicer 3MF projects for the Snapmaker U1 (Snapmaker Orca), entirely on your own machine. Library, CLI and Web Worker in one package.",
   "keywords": [
     "3mf",

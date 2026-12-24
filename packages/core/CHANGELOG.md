@@ -1,5 +1,20 @@
 # any2orca
 
+## 0.27.0
+
+### Output-affecting
+
+- a project printed with a high-flow nozzle is set up for the U1's standard hotends unless you mark toolheads as having the Liber High Flow Hotend. A speed the creator changed for their high-flow nozzle reaches a standard toolhead where it's slower than Snapmaker's stock speed (an outer wall slowed to 50 mm/s prints at 50, not 200). A faster one goes only to the toolheads you mark, and a note says when there are some to gain. Filaments use the values the file has for a standard nozzle, such as a max volumetric speed of 16 mm³/s instead of the high-flow 25. On a toolhead you mark, the speeds the creator changed are now theirs: the ones they set for a high-flow nozzle, or, from a standard nozzle, the same speed as on the other toolheads (overhang speeds went back to the source printer's default before). Speeds set for one object or a height range follow the same rule. From a project that prints with both kinds of nozzle, standard toolheads get the speeds set for the standard one and marked toolheads the speeds set for the high-flow one. On a printer that changes nozzles (an H3C, a P3C or an H2C), what counts is the nozzle type each plate's filaments are set to print on, not what else is in the rack.
+- Print speeds a creator changed are kept from every current Bambu printer. Bambu Studio stores a speed once per nozzle type, and any2orca only read the X1C's two (standard and high flow). A project from an H3C, P3C, H2C, X2D, H2D, H2S or P2S can have three to seven, so a changed wall, infill, bridge, support, first layer or overhang speed went back to Snapmaker's stock value, with a note. Each value is now found by its nozzle type's name. Four related fixes: a speed set for a height range no longer makes Snapmaker Orca 2.4.0 refuse the file, a speed set for one object only on a printer's second nozzle is kept, accelerations and travel speed are read from the right nozzle type when the first filament has fewer values than the others, and so are an X2D project's filament settings when its filaments have different numbers of values.
+
+### Fixes
+
+- When you compare settings, the note about a two-nozzle printer's values no longer says each nozzle has only a standard and a high-flow one: an H2C, H2D or X2D can have more.
+
+### Other
+
+- Every function, type and constant the library exports now has a description, in the API reference and in your editor.
+
 ## 0.26.0
 
 ### Features
