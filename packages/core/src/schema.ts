@@ -102,6 +102,7 @@ export type Shifts = Record<string, [number, number]>;
 /** How a profile was picked, most confident first. */
 export const MATCH_SOURCES = ["auto-tier-name", "auto-exact", "auto-nearest", "default-fallback"] as const;
 export const MatchSourceSchema = z.enum(MATCH_SOURCES);
+/** One of {@link MATCH_SOURCES}, the values this release knows; {@link MatchSource} also allows ones a later release adds. */
 export type KnownMatchSource = (typeof MATCH_SOURCES)[number];
 /** One of {@link MATCH_SOURCES}, or a way a later any2orca release added: treat one you don't recognize like "auto-nearest". */
 export type MatchSource = KnownMatchSource | (string & {});

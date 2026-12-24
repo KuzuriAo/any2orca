@@ -4,7 +4,7 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
 export interface ConverterWorker {
     diff(a: DiffSide, b: DiffSide, options?: DiffOptions & WorkerReleaseOption): Promise<SettingsDiff>;
     listProfiles(filter?: {
@@ -27,12 +27,12 @@ export interface ConverterWorker {
     }> | null>;
 }
 
-// @public (undocumented)
+// @public
 export function createConverterWorker(worker: WorkerLike, options: {
     profilesUrl: string | URL;
 }): ConverterWorker;
 
-// @public (undocumented)
+// @public
 export interface DiffOptions {
     // Warning: (ae-forgotten-export) The symbol "DiffGroupName" needs to be exported by the entry point worker.d.ts
     groups?: readonly DiffGroupName[];
@@ -54,7 +54,7 @@ export type DiffSide = {
     preset: Preset;
 };
 
-// @public (undocumented)
+// @public
 export interface ExtractedPreset {
     // (undocumented)
     changes: PresetChange[];
@@ -65,7 +65,7 @@ export interface ExtractedPreset {
 // @public
 export type FilamentComplianceMode = "generic" | "snapmaker" | "polymaker";
 
-// @public (undocumented)
+// @public
 export interface Preset {
     base: string;
     baseInferred: boolean;
@@ -117,7 +117,7 @@ export interface ResolvedPreset {
     profileId: string;
 }
 
-// @public (undocumented)
+// @public
 export interface SettingsDiff {
     // (undocumented)
     aLabel: string;
@@ -145,7 +145,7 @@ export interface SlicerRelease {
     version: string;
 }
 
-// @public (undocumented)
+// @public
 export type WorkerConvertOptions = {
     snapmakerOrcaVersion?: string;
     nozzle?: string;
@@ -164,7 +164,7 @@ export type WorkerConvertOptions = {
     preset?: Preset;
 };
 
-// @public (undocumented)
+// @public
 export interface WorkerConvertResult {
     // (undocumented)
     output: Uint8Array;
@@ -188,7 +188,7 @@ export interface WorkerLike {
     terminate(): void;
 }
 
-// @public (undocumented)
+// @public
 export interface WorkerProject {
     close(): Promise<void>;
     // (undocumented)
@@ -211,8 +211,8 @@ export type WorkerReleaseOption = {
 
 // Warnings were encountered during analysis:
 //
-// dist/worker.d.ts:37:9 - (ae-forgotten-export) The symbol "ConvertStage" needs to be exported by the entry point worker.d.ts
-// dist/worker.d.ts:63:9 - (ae-forgotten-export) The symbol "Inspection" needs to be exported by the entry point worker.d.ts
+// dist/worker.d.ts:39:9 - (ae-forgotten-export) The symbol "ConvertStage" needs to be exported by the entry point worker.d.ts
+// dist/worker.d.ts:66:9 - (ae-forgotten-export) The symbol "Inspection" needs to be exported by the entry point worker.d.ts
 
 // (No @packageDocumentation comment for this package)
 

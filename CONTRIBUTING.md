@@ -64,7 +64,7 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Five rules that keep th
   - an export, option or field of the library: its doc comment, which becomes the [API reference](https://docs.any2orca.com), and `packages/core/README.md` or [`docs/build-your-own-ui.md`](docs/build-your-own-ui.md) where they cover it;
   - anything with a guide or an example of its own: that guide in [`docs/`](docs), and the example's README.
 
-  Give new detail its own short section, bullet or table row instead of adding to a long paragraph.
+  Tests fail when `docs/cli.md` is missing an option, or an export has no description. After describing one, run `npm run api -- --local` and commit the updated report. Give new detail its own short section, bullet or table row instead of adding to a long paragraph.
 - **Every feature ships with an example.** A feature people can use from the library or the CLI comes with working code in [`examples/`](examples), with tests like the others, in the same pull request. Extend an existing example when it's the natural home; otherwise add a small new one and list it in `examples/README.md`. Its README's commands run from the repository root (`npm run start -w @any2orca/example-<name> -- ...`), and npm runs the script in the example's own folder, so read paths the user types from `process.env.INIT_CWD` (see any existing example's `fromHere`).
 
 ## Changesets

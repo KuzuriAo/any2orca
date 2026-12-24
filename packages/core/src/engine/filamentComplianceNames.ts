@@ -106,6 +106,7 @@ export function currentPresetName(table: FilamentNameTable, printerId: string, n
   return Object.hasOwn(printer.presets, renamed[name]) ? renamed[name] : name;
 }
 
+/** What `resolveFilamentName()` returns: the preset a filament gets under a filament option, and how it was found. */
 export interface FilamentNameResult {
   /**
    * - "renamed": named after the line's preset for the chosen option.

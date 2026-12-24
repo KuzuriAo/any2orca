@@ -20,6 +20,10 @@
 import { EXTRUDING_ACCELERATION_KEYS, SPEED_KEYS } from "./clampToMachineLimits.js";
 import { BLOCKLIST, MIN_COMPARISON_KEYS } from "./policy.js";
 
+/**
+ * What happens to a value above Snapmaker's stock when nobody chooses: "keep" keeps the creator's value, "stock" uses
+ * Snapmaker's, and "capped" lowers it to a limit (22 mm³/s for a filament's max volumetric speed, 40 with a high-flow hotend).
+ */
 export type AboveStockDefault = "keep" | "stock" | "capped";
 
 /** What each covered setting does when nobody chooses. */

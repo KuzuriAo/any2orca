@@ -8,6 +8,10 @@ import type { Preset } from "./presets/preset.js";
 /** The Snapmaker Orca release a request is for (default: the newest the catalog holds). */
 export type WorkerReleaseOption = { snapmakerOrcaVersion?: string };
 
+/**
+ * The options of a conversion in the worker. They mean the same as in `ConvertOptions`, and the profiles come from the
+ * worker's `profilesUrl`.
+ */
 export type WorkerConvertOptions = {
   /** The Snapmaker Orca release to convert for (default: the newest the catalog holds). */
   snapmakerOrcaVersion?: string;

@@ -24,9 +24,11 @@ import { type BambuFilamentEntries, bambuFilamentEntries } from "../engine/filam
 import { SETTINGS_CATALOG, SETTINGS_CATALOG_SOURCE, type SettingGroup } from "./settingsCatalog.js";
 import { isOtherPrinter, valueLayout, type ValueLayout } from "./valueLayout.js";
 
+/** A group of settings in a diff: one of Snapmaker Orca's own groups, or "other" for a setting it doesn't have. */
 export type DiffGroupName = SettingGroup | "other";
 /** How a setting compares between the two sides. */
 export const DIFF_STATUSES = ["same", "changed", "only-a", "only-b", "unmatched"] as const;
+/** One of {@link DIFF_STATUSES}, the values this release knows; {@link DiffStatus} also allows ones a later release adds. */
 export type KnownDiffStatus = (typeof DIFF_STATUSES)[number];
 /** One of {@link DIFF_STATUSES}, or a status a later any2orca release added: show a row you don't recognize as changed. */
 export type DiffStatus = KnownDiffStatus | (string & {});
@@ -38,10 +40,12 @@ export type DiffStatus = KnownDiffStatus | (string & {});
  * stock value (22/40 mm³/s for max volumetric speed).
  */
 export const DIFF_ATTENTIONS = ["above-limit", "above-stock"] as const;
+/** One of {@link DIFF_ATTENTIONS}, the values this release knows; {@link DiffAttention} also allows ones a later release adds. */
 export type KnownDiffAttention = (typeof DIFF_ATTENTIONS)[number];
 /** One of {@link DIFF_ATTENTIONS}, or a kind a later any2orca release added: mark a row you don't recognize as worth a look. */
 export type DiffAttention = KnownDiffAttention | (string & {});
 
+/** One setting in a diff: its value on each side, and how the two compare. */
 export interface DiffRow {
   key: string;
   /** Where Snapmaker Orca shows the setting, for example "Speed > Acceleration > Outer wall", or the key itself. */
@@ -59,6 +63,7 @@ export interface DiffRow {
   layout?: { a?: ValueLayout; b?: ValueLayout };
 }
 
+/** The rows of one group of settings. Filament settings have one group per filament slot. */
 export interface DiffGroup {
   group: DiffGroupName;
   /** For filament settings: the filament slot, 1 first. */
@@ -66,6 +71,7 @@ export interface DiffGroup {
   rows: DiffRow[];
 }
 
+/** What `diffSettings()` returns: the settings that differ, by group, or all of them with `includeUnchanged`. */
 export interface SettingsDiff {
   format: "any2orca-diff";
   version: 1;
@@ -78,12 +84,14 @@ export interface SettingsDiff {
   identical: boolean;
 }
 
+/** One side of a comparison: its settings, and the name to show for it. */
 export interface SettingsSide {
   /** Shown as the side's name, for example a file name or `Snapmaker's stock 0.20mm Standard @Snapmaker U1 (0.4 nozzle) profile`. */
   label: string;
   settings: Readonly<Record<string, unknown>>;
 }
 
+/** Which settings `diffSettings()` compares, and what it measures their values against. */
 export interface DiffOptions {
   /** Which groups to compare. Default: all. */
   groups?: readonly DiffGroupName[];

@@ -35,11 +35,13 @@ export interface WorkerLike {
   terminate(): void;
 }
 
+/** What converting in the worker returns: the converted file, and the report on it. */
 export interface WorkerConvertResult {
   output: Uint8Array;
   report: ConvertReport;
 }
 
+/** A project open in the worker. Convert it as often as the user changes options, and close it when done. */
 export interface WorkerProject {
   readonly inspection: Inspection;
   /**
@@ -57,6 +59,7 @@ export interface WorkerProject {
 /** One side of a settings diff: an open project (with the name to show for it), Snapmaker's stock profile by id, or a preset as it converts. */
 export type DiffSide = { project: WorkerProject; label: string } | { stock: string } | { preset: Preset };
 
+/** The library's functions, run in a Web Worker: what {@link createConverterWorker} returns. */
 export interface ConverterWorker {
   /**
    * Opens a file in the worker. Pass `transfer: true` to move the bytes
@@ -90,6 +93,13 @@ type Pending = {
 
 type RequestBody = WorkerRequest extends infer R ? (R extends { id: number } ? Omit<R, "id"> : never) : never;
 
+/**
+ * Runs conversions in a Web Worker, so a large file never blocks the page.
+ *
+ * @param worker a worker started from `any2orca/worker-entry`
+ * @param options `profilesUrl` is where your site serves a copy of `any2orca-profiles`' `data/` folder. The worker fetches
+ *   `index.json` and only the profile files it needs, and makes no other request
+ */
 export function createConverterWorker(worker: WorkerLike, options: { profilesUrl: string | URL }): ConverterWorker {
   const pending = new Map<number, Pending>();
   let nextId = 1;

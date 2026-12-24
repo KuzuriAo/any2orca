@@ -23,10 +23,15 @@ export const ANY2ORCA_ERROR_CODES = [
   "invalid_preset",
   "preset_base_unknown",
 ] as const;
+/** One of {@link ANY2ORCA_ERROR_CODES}, the values this release knows; {@link Any2orcaErrorCode} also allows ones a later release adds. */
 export type KnownAny2orcaErrorCode = (typeof ANY2ORCA_ERROR_CODES)[number];
 /** One of {@link ANY2ORCA_ERROR_CODES}, or a code a later any2orca release added: treat one you don't recognize as a failure of the same kind as `invalid_file`. */
 export type Any2orcaErrorCode = KnownAny2orcaErrorCode | (string & {});
 
+/**
+ * The error the library throws. Branch on its `code`: the `message` is written to show to the person converting, and its
+ * wording can change in any release.
+ */
 export class Any2orcaError extends Error {
   override name = "Any2orcaError";
   readonly code: Any2orcaErrorCode;

@@ -18,6 +18,7 @@ import { HighFlowHotendsSchema, type HighFlowHotends } from "./schema.js";
 const NozzleStampSchema = z.object({ choice: z.string().max(16), size: z.string().max(16) }).strict();
 import { SOURCE_FORMATS, type SourceFormat } from "./sources/reader.js";
 
+/** Where the output stamp is inside a converted file. */
 export const STAMP_PATH = "Metadata/any2orca.json";
 
 const AboveStockStampSchema = z

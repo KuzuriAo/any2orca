@@ -341,6 +341,7 @@ Makes a preset from a project you tuned in Snapmaker Orca (only the print settin
 - **Values above stock.** `add` and `import` list any speeds or accelerations above stock and need a choice for them: `--above-stock keep`, `--above-stock stock`, or `--keep <setting,...>` to keep only some.
 - **Where they're saved:** `presets/` inside the [config folder](#config-file).
 - **`--snapmaker-orca-version <x.y.z>`** checks a preset against that release's profiles (default: the newest).
+- **`--profiles-dir <dir>`** uses a profile catalog folder instead of the bundled one.
 
 Exit codes: `0` done, `1` an error, or for `import`, any preset skipped. What a preset holds and leaves out: [Presets](presets.md).
 

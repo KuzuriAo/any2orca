@@ -2,6 +2,7 @@
 import { PROJECT_SETTINGS_PATH } from "./paths.js";
 import { safeUnzipSync } from "./safeUnzip.js";
 
+/** One .3mf found inside a bundle zip. */
 export interface BundleEntry {
   /** Display/output filename -- the entry's own basename, directory prefixes stripped. */
   name: string;

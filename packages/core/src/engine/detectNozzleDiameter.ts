@@ -3,6 +3,7 @@ import type { JsonRecord } from "./types.js";
 
 /** Nozzle diameters we carry a Snapmaker U1 profile for, smallest first. */
 export const SUPPORTED_NOZZLE_DIAMETERS = ["0.2", "0.4", "0.6", "0.8"] as const;
+/** One of {@link SUPPORTED_NOZZLE_DIAMETERS}, the values this release knows; {@link SupportedNozzleDiameter} also allows ones a later release adds. */
 export type KnownNozzleDiameter = (typeof SUPPORTED_NOZZLE_DIAMETERS)[number];
 /** One of {@link SUPPORTED_NOZZLE_DIAMETERS}, or a size a later catalog added. */
 export type SupportedNozzleDiameter = KnownNozzleDiameter | (string & {});
@@ -37,6 +38,7 @@ export function detectNozzleDiameter(projectSettings: JsonRecord): SupportedNozz
 
 /** What a conversion can be asked to convert for: a U1 nozzle size, or the creator's own ("match"). */
 export const NOZZLE_CHOICES = [...SUPPORTED_NOZZLE_DIAMETERS, "match"] as const;
+/** One of {@link NOZZLE_CHOICES}, the values this release knows; {@link NozzleChoice} also allows ones a later release adds. */
 export type KnownNozzleChoice = (typeof NOZZLE_CHOICES)[number];
 /** One of {@link NOZZLE_CHOICES}, or a size a later catalog added. */
 export type NozzleChoice = KnownNozzleChoice | (string & {});

@@ -27,8 +27,11 @@ import { Any2orcaError } from "../errors.js";
 import { catalogEngine, type ProfileCatalog } from "../profiles.js";
 import { isPresetKey, PRESET_EXCLUDED_KEYS, PRESET_KEYS } from "./presetKeys.js";
 
+/** The most characters a preset's name can have. */
 export const MAX_PRESET_NAME_LENGTH = 40;
+/** The most presets a presets file can hold. */
 export const MAX_PRESETS_PER_FILE = 100;
+/** The largest presets file `parsePresetFile()` reads, in bytes. */
 export const MAX_PRESETS_FILE_BYTES = 1024 * 1024;
 const MAX_VALUE_LENGTH = 4000;
 const MAX_LIST_ENTRIES = 64;
@@ -36,6 +39,10 @@ const MAX_LIST_ENTRIES = 64;
 /** A setting value as Snapmaker Orca writes it: text, or a list of text for a list setting. */
 export type PresetValue = string | string[];
 
+/**
+ * A user's own print settings: a base profile, and the settings they changed from it. `extractPreset()` makes one from a
+ * project they tuned, and `convert()` applies it with the `preset` option.
+ */
 export interface Preset {
   /** The user's name for it. Shown as plain text only; never written into a converted file. */
   name: string;
@@ -65,6 +72,7 @@ export interface PresetChange {
   cappedAt?: number;
 }
 
+/** What `extractPreset()` returns: the preset, and what to show the user before saving it. */
 export interface ExtractedPreset {
   /** The preset, without a name: the caller asks the user for one. */
   preset: Omit<Preset, "name">;
@@ -284,6 +292,7 @@ export const PresetFileSchema = z
   })
   .strict();
 
+/** The contents of a presets file. `parsePresetFile()` reads one, and `serializePresets()` writes one. */
 export interface PresetFile {
   format: "any2orca-presets";
   version: 1;

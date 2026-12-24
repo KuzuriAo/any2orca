@@ -20,10 +20,12 @@ import type { JsonRecord } from "../engine/types.js";
 
 /** Why a setting changed, in the order the explanation lists them. */
 export const CHANGE_REASONS = ["creator", "stock", "capped", "firmware", "layout", "yours"] as const;
+/** One of {@link CHANGE_REASONS}, the values this release knows; {@link ChangeReason} also allows ones a later release adds. */
 export type KnownChangeReason = (typeof CHANGE_REASONS)[number];
 /** One of {@link CHANGE_REASONS}, or a reason a later any2orca release added: show one you don't recognize as it is. */
 export type ChangeReason = KnownChangeReason | (string & {});
 
+/** One change a conversion made: usually one setting, with its value before and after. */
 export interface ChangeItem {
   /** The setting's key, or absent for an item that isn't one setting (an object moved, a summary). */
   key?: string;
@@ -45,6 +47,7 @@ export interface ChangeItem {
   layout?: { before?: ValueLayout; after?: ValueLayout };
 }
 
+/** The changes made for one reason, with a title and a description to show above them. */
 export interface ChangeGroup {
   reason: ChangeReason;
   title: string;
@@ -53,6 +56,7 @@ export interface ChangeGroup {
   items: ChangeItem[];
 }
 
+/** What a conversion changed, grouped by why: `report.whatChanged`. `formatWhatChanged()` gives it as text. */
 export interface WhatChanged {
   format: "any2orca-what-changed";
   version: 1;

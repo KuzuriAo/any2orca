@@ -12,13 +12,13 @@ export interface AboveStockChoice {
     stock?: readonly string[];
 }
 
-// @public (undocumented)
+// @public
 export type AboveStockDefault = "keep" | "stock" | "capped";
 
 // @public
 export const ANY2ORCA_ERROR_CODES: readonly ["invalid_file", "unsupported_slicer", "too_large", "invalid_project", "profile_not_found", "release_not_found", "profile_data", "invalid_preset", "preset_base_unknown"];
 
-// @public (undocumented)
+// @public
 export class Any2orcaError extends Error {
     constructor(code: Any2orcaErrorCode, message: string, options?: {
         cause?: unknown;
@@ -37,7 +37,7 @@ export type Any2orcaErrorCode = KnownAny2orcaErrorCode | (string & {});
 // @public
 export function buildStatsEvent(input: StatsEventInput): StatsEvent;
 
-// @public (undocumented)
+// @public
 export interface BundleEntry {
     // (undocumented)
     bytes: Uint8Array;
@@ -47,7 +47,7 @@ export interface BundleEntry {
 // @public
 export const CHANGE_REASONS: readonly ["creator", "stock", "capped", "firmware", "layout", "yours"];
 
-// @public (undocumented)
+// @public
 export interface ChangeGroup {
     description: string;
     // (undocumented)
@@ -58,7 +58,7 @@ export interface ChangeGroup {
     title: string;
 }
 
-// @public (undocumented)
+// @public
 export interface ChangeItem {
     after: string | null;
     alternative?: "keep" | "stock";
@@ -129,7 +129,7 @@ export interface ConvertObject {
     sequence?: number;
 }
 
-// @public (undocumented)
+// @public
 export interface ConvertOptions {
     aboveStock?: AboveStockChoice;
     explain?: boolean;
@@ -147,7 +147,7 @@ export interface ConvertOptions {
     stamp?: boolean;
 }
 
-// @public (undocumented)
+// @public
 export interface ConvertReport {
     filamentComplianceBrandFallback?: string[];
     filamentComplianceBrandSizes?: string[];
@@ -185,7 +185,7 @@ export interface ConvertReport {
     whatChanged: WhatChanged;
 }
 
-// @public (undocumented)
+// @public
 export interface ConvertResult {
     output: Uint8Array;
     // (undocumented)
@@ -219,7 +219,7 @@ export const DIFF_STATUSES: readonly ["same", "changed", "only-a", "only-b", "un
 // @public
 export type DiffAttention = KnownDiffAttention | (string & {});
 
-// @public (undocumented)
+// @public
 export interface DiffGroup {
     // (undocumented)
     group: DiffGroupName;
@@ -228,10 +228,10 @@ export interface DiffGroup {
     slot?: number;
 }
 
-// @public (undocumented)
+// @public
 export type DiffGroupName = SettingGroup | "other";
 
-// @public (undocumented)
+// @public
 export interface DiffOptions {
     groups?: readonly DiffGroupName[];
     includeBookkeeping?: boolean;
@@ -245,7 +245,7 @@ export interface DiffOptions {
 // @public
 export function diffReference(catalog: ProfileCatalog, profileId: string): Promise<NonNullable<DiffOptions["reference"]>>;
 
-// @public (undocumented)
+// @public
 export interface DiffRow {
     a: string | null;
     attention?: DiffAttention;
@@ -271,7 +271,7 @@ export function diffSettings(a: SettingsSide, b: SettingsSide, options?: DiffOpt
 // @public
 export type DiffStatus = KnownDiffStatus | (string & {});
 
-// @public (undocumented)
+// @public
 export interface ExtractedPreset {
     // (undocumented)
     changes: PresetChange[];
@@ -350,7 +350,7 @@ export function filamentModeHasPresets(table: FilamentNameTable | undefined, mod
 // @public
 export function filamentModeNozzleSizes(table: FilamentNameTable | undefined, mode: FilamentComplianceMode): string[];
 
-// @public (undocumented)
+// @public
 export interface FilamentNameResult {
     brand?: {
         id: string;
@@ -416,7 +416,7 @@ export interface FilamentPresetNote {
 // @public
 export function filamentPresetNotes(report: NotesReport, group?: (slot: number) => string): FilamentPresetNote[];
 
-// @public (undocumented)
+// @public
 export interface FilamentSlotInfo {
     color: string;
     colorName?: FilamentColorMatch;
@@ -479,7 +479,7 @@ export type HighFlowHotends = boolean | boolean[];
 // @public
 export function inspect(bytes: Uint8Array, options?: OpenOptions): Inspection;
 
-// @public (undocumented)
+// @public
 export interface Inspection {
     // (undocumented)
     filaments: FilamentSlotInfo[];
@@ -505,46 +505,46 @@ export interface Inspection {
     warnings: string[];
 }
 
-// @public (undocumented)
+// @public
 export type KnownAny2orcaErrorCode = (typeof ANY2ORCA_ERROR_CODES)[number];
 
-// @public (undocumented)
+// @public
 export type KnownChangeReason = (typeof CHANGE_REASONS)[number];
 
-// @public (undocumented)
+// @public
 export type KnownConvertStage = (typeof CONVERT_STAGES)[number];
 
-// @public (undocumented)
+// @public
 export type KnownDiffAttention = (typeof DIFF_ATTENTIONS)[number];
 
-// @public (undocumented)
+// @public
 export type KnownDiffStatus = (typeof DIFF_STATUSES)[number];
 
 // @public
 export type KnownFilamentUse = (typeof FILAMENT_USES)[number];
 
-// @public (undocumented)
+// @public
 export type KnownMatchSource = (typeof MATCH_SOURCES)[number];
 
 // @public
 export type KnownNoteTopic = (typeof NOTE_TOPICS)[number];
 
-// @public (undocumented)
+// @public
 export type KnownNozzleChoice = (typeof NOZZLE_CHOICES)[number];
 
-// @public (undocumented)
+// @public
 export type KnownNozzleDiameter = (typeof SUPPORTED_NOZZLE_DIAMETERS)[number];
 
-// @public (undocumented)
+// @public
 export type KnownSourceFormat = (typeof SOURCE_FORMATS)[number];
 
-// @public (undocumented)
+// @public
 export type KnownSourceVendor = (typeof SOURCE_VENDORS)[number];
 
-// @public (undocumented)
+// @public
 export type KnownStatsMatchSource = (typeof STATS_MATCH_SOURCES)[number];
 
-// @public (undocumented)
+// @public
 export type KnownValueLayout = (typeof VALUE_LAYOUTS)[number];
 
 // @public
@@ -580,13 +580,13 @@ export function matchProfile(projectSettings: Record<string, unknown>, profiles:
 // @public
 export type MatchSource = KnownMatchSource | (string & {});
 
-// @public (undocumented)
+// @public
 export const MAX_PRESET_NAME_LENGTH = 40;
 
-// @public (undocumented)
+// @public
 export const MAX_PRESETS_FILE_BYTES: number;
 
-// @public (undocumented)
+// @public
 export const MAX_PRESETS_PER_FILE = 100;
 
 // @public
@@ -745,7 +745,7 @@ export interface PlatePause {
     stopsBefore?: number;
 }
 
-// @public (undocumented)
+// @public
 export interface Preset {
     base: string;
     baseInferred: boolean;
@@ -775,7 +775,7 @@ export function presetDiffSide(preset: Preset, catalog: ProfileCatalog): Promise
     profileId: string;
 }>;
 
-// @public (undocumented)
+// @public
 export interface PresetFile {
     // (undocumented)
     format: "any2orca-presets";
@@ -852,7 +852,7 @@ export class ProfileCatalog {
     get sharedLayerFilamentLimit(): number | null;
 }
 
-// @public (undocumented)
+// @public
 export interface ProfileChoice {
     carrySourceLayerHeight: boolean;
     notes: string[];
@@ -1091,10 +1091,10 @@ export interface RetiredProfile {
 // @public
 export function serializePresets(presets: readonly Preset[]): string;
 
-// @public (undocumented)
+// @public
 export type SettingGroup = "print" | "filament" | "machine";
 
-// @public (undocumented)
+// @public
 export interface SettingInfo {
     readonly choiceLabels?: readonly string[] | null;
     readonly choices: readonly string[] | null;
@@ -1110,7 +1110,7 @@ export interface SettingInfo {
     readonly type: string | null;
 }
 
-// @public (undocumented)
+// @public
 export interface SettingsDiff {
     // (undocumented)
     aLabel: string;
@@ -1129,7 +1129,7 @@ export interface SettingsDiff {
     version: 1;
 }
 
-// @public (undocumented)
+// @public
 export interface SettingsSide {
     label: string;
     // (undocumented)
@@ -1164,13 +1164,13 @@ export type SourceFormat = KnownSourceFormat | (string & {});
 // @public
 export type SourceVendor = KnownSourceVendor | (string & {});
 
-// @public (undocumented)
+// @public
 export const STAMP_PATH = "Metadata/any2orca.json";
 
 // @public
 export const STATS_MATCH_SOURCES: readonly ["explicit", "auto-tier-name", "auto-exact", "auto-nearest", "default-fallback"];
 
-// @public (undocumented)
+// @public
 export interface StatsConsent {
     // (undocumented)
     enabled: boolean;
@@ -1204,7 +1204,7 @@ export interface StatsEvent {
     v: 1;
 }
 
-// @public (undocumented)
+// @public
 export interface StatsEventInput {
     date?: Date;
     // (undocumented)
@@ -1284,10 +1284,10 @@ export function valueLayoutNotes(rows: Iterable<{
     layout?: Partial<Record<string, ValueLayout>>;
 }>): string[];
 
-// @public (undocumented)
+// @public
 export const VERSION: string;
 
-// @public (undocumented)
+// @public
 export interface WhatChanged {
     catalog: {
         tag: string;

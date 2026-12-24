@@ -15,6 +15,7 @@ import type { ConvertObject } from "./schema.js";
 
 /** The printer makers any2orca recognizes, from a project's printer and preset names; "other" for any it doesn't. */
 export const SOURCE_VENDORS = ["bambu", "creality", "anycubic", "snapmaker", "elegoo", "prusa", "flashforge", "qidi", "other"] as const;
+/** One of {@link SOURCE_VENDORS}, the values this release knows; {@link SourceVendor} also allows ones a later release adds. */
 export type KnownSourceVendor = (typeof SOURCE_VENDORS)[number];
 /**
  * The printer maker a source file was set up for: one of {@link SOURCE_VENDORS}, or a maker a later any2orca
@@ -33,6 +34,7 @@ const VENDOR_PATTERNS: ReadonlyArray<{ vendor: SourceVendor; pattern: RegExp }> 
   { vendor: "qidi", pattern: /^qidi\b/i },
 ];
 
+/** One filament of a project, as `inspect()` reads it. */
 export interface FilamentSlotInfo {
   /** 1-based slot number, as slicers show it. */
   slot: number;
@@ -52,6 +54,7 @@ export interface FilamentSlotInfo {
   colorName?: FilamentColorMatch;
 }
 
+/** What `inspect()` reads from a project, to show before converting it. */
 export interface Inspection {
   /** Distinct plate numbers that have objects, ascending. */
   plates: number[];

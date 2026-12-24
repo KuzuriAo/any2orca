@@ -58,6 +58,7 @@ export interface OpenOptions {
   maxUnpackedBytes?: number;
 }
 
+/** The options of a conversion. Only `profiles` is required. */
 export interface ConvertOptions {
   /** Where profiles come from. Pass the same catalog for every conversion so profiles load once. */
   profiles: ProfileSource | ProfileCatalog;
@@ -157,6 +158,7 @@ export interface ConvertOptions {
 
 /** The steps of a conversion, in order. */
 export const CONVERT_STAGES = ["matching", "loading-profile", "merging", "writing"] as const;
+/** One of {@link CONVERT_STAGES}, the values this release knows; {@link ConvertStage} also allows ones a later release adds. */
 export type KnownConvertStage = (typeof CONVERT_STAGES)[number];
 /** One of {@link CONVERT_STAGES}, or a step a later any2orca release added: a progress display can show one it doesn't recognize as it is. */
 export type ConvertStage = KnownConvertStage | (string & {});
@@ -180,6 +182,7 @@ export interface ReportFilament {
   outputName: string;
 }
 
+/** What a conversion did: the profile it used, the notes to show the user, and the file's filaments, plates and changes. */
 export interface ConvertReport {
   /** The profile the file was converted with. */
   profile: ProfileSummary;
@@ -286,6 +289,7 @@ export interface ReportFilamentPreset {
   changed: Array<{ key: string; before: string; after: string }>;
 }
 
+/** What `convert()` returns: the converted file, and the report on it. */
 export interface ConvertResult {
   /** The converted .3mf. */
   output: Uint8Array;
@@ -302,6 +306,7 @@ export interface NozzleUsed {
   sourceSizes: string[];
 }
 
+/** The profile `matchProfile()` picks for a project, and how it was matched. */
 export interface ProfileChoice {
   profileId: string;
   profileMatch: ProfileMatch;

@@ -21,6 +21,7 @@ import { NOZZLE_VARIANT_KEYS } from "../engine/collapseNozzleVariants.js";
  * - `nozzle-variants`: one value per nozzle of a two-nozzle printer, standard then high flow for each.
  */
 export const VALUE_LAYOUTS = ["u1-hotends", "flow-variants", "nozzle-variants"] as const;
+/** One of {@link VALUE_LAYOUTS}, the values this release knows; {@link ValueLayout} also allows ones a later release adds. */
 export type KnownValueLayout = (typeof VALUE_LAYOUTS)[number];
 /** One of {@link VALUE_LAYOUTS}, or a layout a later any2orca release added: show the values of one you don't recognize as they are. */
 export type ValueLayout = KnownValueLayout | (string & {});

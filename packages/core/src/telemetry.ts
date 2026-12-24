@@ -23,6 +23,7 @@ export const REF_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
 /** How the profile was chosen, as the event says it: "explicit" for a profile the user picked, else the match source. */
 export const STATS_MATCH_SOURCES = ["explicit", ...MATCH_SOURCES] as const;
+/** One of {@link STATS_MATCH_SOURCES}, the values this release knows; {@link StatsMatchSource} also allows ones a later release adds. */
 export type KnownStatsMatchSource = (typeof STATS_MATCH_SOURCES)[number];
 /** One of {@link STATS_MATCH_SOURCES}, or "other" in a collector for a way a later any2orca release added. */
 export type StatsMatchSource = KnownStatsMatchSource | (string & {});
@@ -107,6 +108,7 @@ export const NEVER_SENT: readonly string[] = [
   "the time of day (only the date)",
 ];
 
+/** What `buildStatsEvent()` makes an event from: the profile used, counts, and the source printer's maker. */
 export interface StatsEventInput {
   profileId: string;
   /** Omitted when the profile was chosen explicitly. */
@@ -150,6 +152,7 @@ export interface StatsConsentState {
 
 export const NO_STATS_CHOICE: StatsConsentState = { choice: null, gpcAtChoice: false };
 
+/** Whether stats may be sent, and why, as `resolveStatsConsent()` decides it. */
 export interface StatsConsent {
   enabled: boolean;
   /**

@@ -15,6 +15,7 @@ import type { ConvertRequest } from "../schema.js";
 
 /** The file formats any2orca reads: Bambu Studio's and the slicers built on it, and PrusaSlicer's. */
 export const SOURCE_FORMATS = ["bambu-family", "prusaslicer"] as const;
+/** One of {@link SOURCE_FORMATS}, the values this release knows; {@link SourceFormat} also allows ones a later release adds. */
 export type KnownSourceFormat = (typeof SOURCE_FORMATS)[number];
 /** One of {@link SOURCE_FORMATS}, or a format a later any2orca release added. */
 export type SourceFormat = KnownSourceFormat | (string & {});
