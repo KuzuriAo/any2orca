@@ -207,7 +207,7 @@ export function getFaqItems(isOfficial: boolean = isOfficialBuild()): FaqItem[] 
           <li><strong>Infill Density:</strong> Always carries over from your source file (sparse, skin, and skeleton infill).</li>
           <li><strong>Object Orientation:</strong> Never rotated during conversion, so orientation-relative settings like seam position stay correct exactly as the creator set them. Objects may shift slightly in X/Y for bed-fit centering, but never turn.</li>
           <li><strong>Customized Print Settings:</strong> Supports, support painting, and custom print settings carry over whenever explicitly customized by the author.</li>
-          <li><strong>Speed & Acceleration:</strong> print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. If the creator printed with a high-flow nozzle, a speed they made slower than Snapmaker's stock goes to every toolhead. A faster one goes only to the toolheads you mark as having the Liber High Flow Hotend. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them.</li>
+          <li><strong>Speed & Acceleration:</strong> print speeds the creator changed carry over, up to the U1's machine limits, and you can set any that are above Snapmaker's stock back to stock. If the creator printed only with a high-flow nozzle, a speed they made slower than Snapmaker's stock goes to every toolhead. A faster one goes only to the toolheads you mark as having the Liber High Flow Hotend. Accelerations and travel speed carry over only when they're lower than Snapmaker's stock, unless you choose to keep them.</li>
         </ul>`,
     },
     {
