@@ -31,6 +31,7 @@
   import StampToggle from "./StampToggle.svelte";
   import PlateVisualizer from "./PlateVisualizer.svelte";
   import CopyReportButton from "./CopyReportButton.svelte";
+  import CommunityVote from "./CommunityVote.svelte";
   import type { webProblemReport } from "../problemReport";
   import { buildBatchLoadedFiles, type LoadedProjectFile } from "../presetLoadedFiles";
   import { loadedFilesStore } from "../loadedFilesState.svelte";
@@ -1255,6 +1256,7 @@
             {isRefreshing ? "Updating for your new settings..." : `Download ${batchZipFilename}`}
           </button>
         </div>
+        <CommunityVote variant="complete" />
       {:else if !batchCompleted}
         <!-- Action Run Bar -->
         <div class="batch-action-bar">

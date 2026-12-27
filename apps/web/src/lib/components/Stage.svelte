@@ -10,6 +10,7 @@
   import StatusBanner from "./StatusBanner.svelte";
   import PlateVisualizer from "./PlateVisualizer.svelte";
   import BatchConversionView from "./BatchConversionView.svelte";
+  import CommunityVote from "./CommunityVote.svelte";
 
   let {
     convState,
@@ -245,6 +246,9 @@
         </div>
       {/if}
     </section>
+    {#if !isReadingOrParsing && convState.stage !== "error" && !convState.errorMessage}
+      <CommunityVote variant="idle" />
+    {/if}
   {:else}
     <!-- Active Stage: Print Bed Canvas & Visualizer -->
     <div class="canvas-stage glass-card">
