@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { VOTE_ANY2ORCA_URL, VOTE_ANY2U1_URL } from "../src/lib/communityVote";
-import { SCHEMES, convertAndWait, openProject, removeSavePicker } from "./helpers";
+import { SCHEMES, convertAndWait, demoModel, file, openProject, removeSavePicker } from "./helpers";
 
 async function routeOfficialHost(context: BrowserContext, page: Page, baseURL: string) {
   const origin = baseURL.replace(/\/$/, "");
@@ -74,6 +74,19 @@ test("community vote line shows on any2orca.com before Jan 3, hides while loaded
   await expect(vote).toContainText("If any2orca or any2u1 helped, please consider voting in Snapmaker's Innovation Fund by January 3.");
   await expect(vote.getByRole("link", { name: /Vote for any2orca/ })).toHaveAttribute("href", VOTE_ANY2ORCA_URL);
   await expect(vote.getByRole("link", { name: "any2u1" })).toHaveAttribute("href", VOTE_ANY2U1_URL);
+
+  // Batch view: hidden while staged, shown after batch conversion completes
+  await page.goto("https://any2orca.com/");
+  await page.getByTestId("file-input").setInputFiles([
+    file("one.3mf", demoModel),
+    file("two.3mf", demoModel),
+  ]);
+  await expect(page.getByRole("button", { name: /Convert All/i })).toBeVisible();
+  await expect(page.getByTestId("community-vote")).toHaveCount(0);
+  await page.getByRole("button", { name: /Convert All/i }).click();
+  await expect(page.getByTestId("download-batch-zip")).toBeVisible({ timeout: 30_000 });
+  await expect(vote).toBeVisible();
+  await expect(vote).toContainText("If any2orca or any2u1 helped, please consider voting in Snapmaker's Innovation Fund by January 3.");
 
   // Never shown on /faq
   await page.goto("https://any2orca.com/faq");
