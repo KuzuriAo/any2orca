@@ -7,6 +7,7 @@
   import Stage from "./Stage.svelte";
   import Inspector from "./Inspector.svelte";
   import ActionBar from "./ActionBar.svelte";
+  import CommunityVote from "./CommunityVote.svelte";
   import BeyondWebApp from "./BeyondWebApp.svelte";
   import FaqSection from "./FaqSection.svelte";
   import Footer from "./Footer.svelte";
@@ -226,6 +227,9 @@
               onDownload={onDownload}
               onReconvert={onReconvert}
             />
+            {#if convState.stage === "complete"}
+              <CommunityVote variant="complete" />
+            {/if}
           </div>
           <div class="grid-inspector">
             <Inspector

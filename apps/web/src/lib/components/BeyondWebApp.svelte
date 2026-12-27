@@ -7,11 +7,38 @@
 <section class="beyond-section" aria-label="Beyond the web app">
   <div class="section-header">
     <h3 class="section-title">Beyond the Web App</h3>
-    <p class="section-desc">Same guarantee that your files never leave your device, minus the web UI. No server to stand up. Just an open-source CLI and library, for whatever you're building.</p>
+    <p class="section-desc">The same conversion outside this page: when you download a file, from the command line, or in your own project. Your files still never leave your device.</p>
   </div>
 
-  <div class="beyond-grid">
-    <!-- Card 1: CLI / npm package -->
+  <div class="beyond-grid" class:three-cards={isSectionHidden("integrate")}>
+    <!-- Card 1: Browser Extension (any2u1) -->
+    <div class="beyond-card" data-testid="beyond-any2u1-card">
+      <div class="card-icon icon-emerald">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"></path>
+        </svg>
+      </div>
+      <h4 class="card-title">Browser Extension</h4>
+      <p class="card-text">
+        Download a 3MF the way you always do, and any2u1 offers to convert it for the Snapmaker U1. It works on any site with a 3MF download, and your files stay on your device.
+      </p>
+      <div class="card-action-group">
+        <a class="card-link card-link-primary" href="https://any2u1.kuzuriao.com/" target="_blank" rel="noopener noreferrer">
+          See how any2u1 works <span class="arrow">→</span>
+        </a>
+        <a class="card-sublink" href="https://chromewebstore.google.com/detail/any2u1-3mf-to-snapmaker-u/bjjicgfpooegokebfimgbkabinlbhidk" target="_blank" rel="noopener noreferrer">
+          Chrome and Brave <span class="sub-arrow">↗</span>
+        </a>
+        <a class="card-sublink" href="https://microsoftedge.microsoft.com/addons/detail/any2u1-3mf-to-snapmaker-/cfninckbfcdecfaogpaiifjhmpkghgfi" target="_blank" rel="noopener noreferrer">
+          Edge <span class="sub-arrow">↗</span>
+        </a>
+        <a class="card-sublink" href="https://addons.mozilla.org/firefox/addon/any2u1/" target="_blank" rel="noopener noreferrer">
+          Firefox <span class="sub-arrow">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Card 2: CLI / npm package -->
     <div class="beyond-card">
       <div class="card-icon icon-violet">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -110,12 +137,17 @@
 
   .beyond-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 1.25rem;
   }
 
+  .beyond-grid.three-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   @media (max-width: 900px) {
-    .beyond-grid {
+    .beyond-grid,
+    .beyond-grid.three-cards {
       grid-template-columns: 1fr;
     }
   }
