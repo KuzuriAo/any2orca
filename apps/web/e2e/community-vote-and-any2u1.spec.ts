@@ -52,7 +52,7 @@ test("community vote line shows on any2orca.com before Jan 3, hides while loaded
   await page.goto("https://any2orca.com/");
   const vote = page.getByTestId("community-vote");
   await expect(vote).toBeVisible();
-  await expect(vote).toContainText("any2orca is in Snapmaker's Innovation Fund vote until January 3.");
+  await expect(vote).toContainText("If any2orca or any2u1 has helped you, please consider voting in Snapmaker's Innovation Fund by January 3.");
   await expect(vote).toContainText("A ballot needs 10 projects");
 
   const any2orcaLink = vote.getByRole("link", { name: /Vote for any2orca/ });
@@ -71,7 +71,7 @@ test("community vote line shows on any2orca.com before Jan 3, hides while loaded
   // After conversion: shown under ActionBar with complete wording
   await convertAndWait(page);
   await expect(vote).toBeVisible();
-  await expect(vote).toContainText("If any2orca helped, vote for it in Snapmaker's Innovation Fund by January 3.");
+  await expect(vote).toContainText("If any2orca or any2u1 helped, please consider voting in Snapmaker's Innovation Fund by January 3.");
   await expect(vote.getByRole("link", { name: /Vote for any2orca/ })).toHaveAttribute("href", VOTE_ANY2ORCA_URL);
   await expect(vote.getByRole("link", { name: "any2u1" })).toHaveAttribute("href", VOTE_ANY2U1_URL);
 
